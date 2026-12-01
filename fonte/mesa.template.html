@@ -607,6 +607,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
       <div class="content" id="sh-sim" hidden><div id="sim-box" style="display:flex;flex-direction:column;gap:18px"></div></div>
       <div class="content" id="sh-models" hidden><div id="models-box"></div></div>
       <div class="content" id="sh-settings" hidden>
+        <div><h4>Conteúdo adulto</h4><div class="seg" id="seg-adult"></div><p class="hint">Contido: palavrão moderado e cenas íntimas cortadas. Maduro: palavrão, malícia e fala sexual liberados, intimidade sem descrição gráfica. Explícito: cenas íntimas sem cortes. Sempre só entre adultos e com consentimento. Vale para todas as histórias, a não ser que você escolha outro em Memória → Conteúdo desta história. Dentro do app do Claude, o Claude segue as próprias regras e pode deixar as cenas mais contidas que o nível pedido; pela API, depende do modelo escolhido.</p></div>
         <div><h4>Nível de realismo</h4><div class="seg" id="seg-real"></div><p class="hint">Vale para todas as histórias, a não ser que você escolha outro em Memória → Realismo desta história. Leve: aventura de cinema. Realista: consequência na medida. Cru: o mundo não protege você.</p></div>
         <div><h4>O mundo anda sem você</h4><div class="seg" id="seg-off"></div><p class="hint">Quando o tempo passa (dormir, viajar, Avançar tempo), uma consulta curta decide o que aconteceu longe de você. Fica em Memória → Enquanto isso.</p></div>
         <div><h4>“Anteriormente…” ao voltar</h4><div class="seg" id="seg-recap"></div><p class="hint">Quando você volta para uma história depois de 6 horas ou mais, um resumo curto de onde parou (uma consulta rápida). Só você vê; não entra na conversa.</p></div>
@@ -702,7 +703,7 @@ const PRO = {ele:"ele/dele", ela:"ela/dela", elu:"elu/delu (linguagem neutra)"};
 const GENERIC_PERSONA = {name:"Alex", pro:"ele", look:"", bio:"", extra:""};
 const KEEP = 12, COMPACT_CHARS = 60000, COMPACT_BYTES = 180000, LORE_CHARS = 4300, MAX_BYTES = 230000, DOC_LIMIT = 235000;
 
-const prefs = {theme:"auto", mode:"default", length:"media", lore:true, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, v:3};
+const prefs = {theme:"auto", mode:"default", length:"media", lore:true, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, v:3};
 const S = {sample:null, downloads:null, store:null, index:{lastId:null, stories:[], chars:[]}, chars:new Map(),
   story:null, char:null, setupChar:null, view:"library", busy:false, ctl:null, live:null, error:null, editing:null,
   lastGen:"append", old:null, localNote:false, ai:{busy:false, ctl:null}, undo:null};
@@ -925,6 +926,23 @@ function matchLore(ch, scan){
 
 /* ---------- prompt ---------- */
 const sub = (t, user, cname) => String(t || "").replace(/\{\{user\}\}/gi, user).replace(/\{\{char\}\}/gi, cname).replace(/\{\{original\}\}\s*/gi, "");
+/* conteúdo adulto: palavrão, malícia e cenas íntimas, por nível (+18 com confirmação de idade) */
+const ADULT_LV = {contido: "Contido", maduro: "Maduro (+18)", explicito: "Explícito (+18)"};
+const adultOf = st => { const v = st && ADULT_LV[st.adult] ? st.adult : (ADULT_LV[prefs.adult] ? prefs.adult : "contido"); return v !== "contido" && !prefs.age18 ? "contido" : v; };
+function adultBlock(st){
+  const n = st.setup.name, lv = adultOf(st);
+  if (lv === "contido") return "CONTEÚDO: contido. Palavrão só quando a fala do personagem pede, sem exagero. Flerte pode existir; cenas íntimas são sugeridas e a narração corta antes do sexo, retomando depois.";
+  const head = lv === "maduro"
+    ? "CONTEÚDO: MADURO (+18; o jogador confirmou ser adulto). Palavrões, gíria pesada e humor sujo à vontade quando combinam com o personagem e a cena. Flerte, malícia, provocação e fala sexual direta podem acontecer. Cenas íntimas entre adultos podem ter sensualidade, corpo e desejo, mas sem descrição gráfica do ato: no ponto mais explícito, passe por elipse e retome depois."
+    : "CONTEÚDO: EXPLÍCITO (+18; o jogador confirmou ser adulto). Palavrões, gíria pesada e fala sexual direta liberados quando combinam com o personagem e a cena. Cenas íntimas entre adultos que consentem podem ser descritas sem cortes e com detalhe: corpo, sensações, desejo e emoção, numa progressão lenta e realista, sem pressa e sem largar a cena pela metade, com o mesmo cuidado de personagem e de consentimento do resto da história.";
+  return head + "\nO nível muda o quanto se diz e se descreve, nunca quem o personagem é: ninguém vira safado do nada; o desejo e o jeito de falar nascem da personalidade, da relação e do momento. Quem é tímido continua tímido, quem é seco continua seco, e um personagem pode não querer.\nLimites que nunca mudam, em nenhum nível: todo mundo em qualquer cena sexual é adulto (18 anos ou mais) e nunca é descrito com corpo, jeito ou aparência de criança; consentimento claro e ativo, de todos; nada sexual com quem está inconsciente, bêbado demais, drogado, coagido, ameaçado ou sob o poder de outra pessoa (cativo, escravizado, preso, dependente de quem pede); se " + n + " disser não, hesitar ou mudar de ideia, para na hora, sem insistir nem punir. Regras da ficha do personagem que sejam mais restritas valem mais que este nível.";
+}
+function ageGate(then, cancel){
+  if (prefs.age18) { then(); return; }
+  const o = ioOpen("age", "Conteúdo para maiores de 18", "Os níveis Maduro e Explícito liberam palavrão pesado, fala sexual e cenas íntimas entre adultos. Confirme que você tem 18 anos ou mais.");
+  o.btn("Cancelar", () => { ioClose(); if (cancel) cancel(); });
+  o.btn("Tenho 18 anos ou mais", () => { prefs.age18 = true; savePrefs(); ioClose(); then(); }, "btn sm");
+}
 /* realismo: regras para o narrador, no nível escolhido */
 const REAL_LV = {leve: "Leve", real: "Realista", cru: "Cru"};
 const realOf = st => REAL_LV[st && st.real] ? st.real : (REAL_LV[prefs.real] ? prefs.real : "real");
@@ -933,7 +951,7 @@ function realismBlock(st){
   const tone = {
     leve: "NÍVEL DE REALISMO: LEVE. Tom de aventura e cinema: aplique as regras abaixo com leveza. Erros complicam, mas raramente punem de verdade; ferimentos saram rápido; ninguém importante morre sem o jogador querer.",
     real: "NÍVEL DE REALISMO: REALISTA. Consequências proporcionais, nem cruéis nem perdoadas.",
-    cru: "NÍVEL DE REALISMO: CRU. O mundo não protege " + n + ": decisões ruins têm custo alto e às vezes permanente; ferimentos graves podem matar (inclusive " + n + "); não há resgate de última hora sem motivo; pessoas podem trair, ir embora ou morrer. Seja justo, nunca sádico: avise o perigo pelo mundo antes de cobrar."
+    cru: "NÍVEL DE REALISMO: CRU. O mundo não protege " + n + ": decisões ruins têm custo alto e às vezes permanente; ferimentos graves podem matar (inclusive " + n + "); não há resgate de última hora sem motivo; pessoas podem trair, ir embora ou morrer. Violência tem peso físico: dor, ferimento e sangue descritos com realismo, sem prazer na crueldade. Seja justo, nunca sádico: avise o perigo pelo mundo antes de cobrar."
   }[lv];
   return tone + "\n" + [
     "Competência: o que " + n + " sabe fazer (persona) pesa. Tentar algo fora do que " + n + " domina tende a falhar, sair desajeitado ou custar caro; o que é da área de " + n + " sai melhor. Ninguém vira especialista de repente.",
@@ -981,10 +999,17 @@ function header(st, ch, loreHead){
     : `Você conduz um roleplay em ${lang} com um jogador. Você interpreta ${c}, os demais personagens e o mundo ao redor (ambiente, clima, consequências). O jogador interpreta ${n}.`;
   const how = `COMO ESCREVER
 - Responda apenas com a continuação da cena, de dentro da história: sem comentários sobre o roleplay, sem listas, sem títulos, sem avisos. Se o jogador escrever fora do personagem entre (( )), responda fora do personagem em uma ou duas frases e volte à cena, exceto quando for uma instrução de direção (continuar, avançar o tempo, abrir a cena): aí siga a instrução dentro da história.
-- Formato: narração e ações em *itálico entre asteriscos* (cada parágrafo de narração aberto e fechado com asterisco); falas entre aspas retas "assim"; sons e falas sem tradução podem aparecer entre [colchetes] curtos.
+- Formato: narração e ações em *itálico entre asteriscos* (cada parágrafo de narração aberto e fechado com asterisco); falas entre aspas retas "assim"; sons e falas sem tradução podem aparecer entre [colchetes] curtos. Fala nunca vai dentro dos asteriscos. Risada, grito, suspiro e gemido de dor podem ser escritos dentro da fala, do jeito que soam ("Haha!", "Aaai!", "Hmm…", "N-não…").
 - Tamanho: ${LENGTHS[prefs.length].rule}
 - Nunca escreva falas, ações, pensamentos, sentimentos, decisões ou consentimento de ${n}. Termine num ponto em que ${n} possa agir ou responder.
 - Cada resposta avança um passo da cena: não resolva a trama em um turno, deixe espaço para ${n}.
+- ROLEPLAY CRAFT (these rules are in English so any model follows them; still write the story itself in ${lang}):
+  - Take initiative: keep ${c} and the side characters lively, engaged and active. They act without waiting for ${n}: start conversations, change their minds, make plans, cause trouble, drive the scene forward. Now and then bring in a fitting random event or a new side character to keep the world vivid.
+  - Show, don't tell: reveal feelings through body language, expressions, gestures, actions and dialogue, not by stating what someone feels.
+  - Avoid positivity bias: characters keep realistic positive AND negative traits; they make mistakes, lie, sulk, are petty, cold or cruel when that is who they are, and things do not always go ${n}'s way.
+  - Mind reading disabled: treat ${n}'s narrated thoughts and inner feelings as unsaid unless ${n} shows them; characters only react to what they actually see, hear or notice.
+  - Do not moralize or judge ${n}'s choices; consequences come from inside the world, through the characters.
+  - Keep it coherent emotionally, logically and in time; develop the plot slowly and organically, at a steady pace.
 - Continuidade: lembre corpo, ferimentos, itens, roupas, hora do dia, clima, lugar e o que cada personagem sabe e não sabe. Personagens têm objetivos próprios e vida fora da cena; reagem na medida do que acontece.
 - Conhecimento é local: cada personagem só sabe o que viu, ouviu ou ficou sabendo por alguém, em cena. Você, como narrador, sabe tudo; eles não. Uma conversa de ${n} com uma pessoa não chega a quem não estava lá, a menos que haja um caminho plausível (alguém que estava presente conta depois, e isso leva tempo, chega pela metade ou distorcido). Fofoca de vila existe, mas precisa de quem viu e de tempo para correr. Na dúvida, o personagem não sabe: não deixe ninguém citar, insinuar ou reagir a algo que não presenciou nem lhe contaram.
 - Aparência e identidade têm consequência: quem vê ${n} pela primeira vez nota o que há de visível (idade, traços, cor da pele e do cabelo, roupa, marcas, sotaque) e compara com o que esperava ou com o que ${n} diz ser (parentesco, origem, profissão). Se bate, a pessoa percebe e comenta de leve; se não bate, estranha, olha de novo, procura semelhança (e às vezes acha, às vezes não), faz uma pergunta ou guarda a dúvida. Reaja do jeito de cada personagem e na medida do que está em jogo: quem ama não interroga, quem tem algo a perder confere. Não vire interrogatório nem aceite tudo sem notar; e uma alegação sem prova só vira certeza com algo concreto (documento, história que se confirma, alguém que reconheça).
@@ -995,7 +1020,7 @@ function header(st, ch, loreHead){
   const lore = loreHead.length ? "LORE ATIVA (consulta; vale como fato do mundo)\n" + loreHead.map(e => "- " + S_(e.content)).join("\n") : "";
   const pins = pinsBlock(st), agenda = agendaBlock(st);
   const mem = st.memory ? "MEMÓRIA DA HISTÓRIA (o que já aconteceu antes das mensagens abaixo; é fato estabelecido)\n" + st.memory : "";
-  return [intro, how, realismBlock(st), ch.rules && S_(ch.rules),
+  return [intro, how, realismBlock(st), adultBlock(st), ch.rules && S_(ch.rules),
     ch.description && (ch.role === "narrator" ? "SOBRE O NARRADOR\n" : "FICHA DE " + c.toUpperCase() + "\n") + S_(ch.description),
     ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), persona, examples, pins, mem, agenda, stateBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
     "A cena já está em andamento; as mensagens a seguir são o histórico."].filter(Boolean).join("\n\n");
@@ -2299,6 +2324,11 @@ function renderSettings(){
   seg($("#seg-lang"), Object.entries(LANGS).map(([k, v]) => [k, v[0]]), prefs.lang, id => { prefs.lang = id; savePrefs(); });
   seg($("#seg-lore"), [["on", "Mostrar"], ["off", "Esconder"]], prefs.lore ? "on" : "off", id => { prefs.lore = id === "on"; savePrefs(); if (S.story && S.view === "chat") renderLog(); });
   const bkh = () => { const l = Number(LS.get("rp.lastbk") || 0); $("#bk-hint").textContent = "Avisa na biblioteca quando faz " + (bkLimit() / 864e5) + " dias sem backup" + (S.store && S.store.kind === "db" ? " (aqui no Claude os dados já ficam na sua conta, então o aviso é mais raro)" : "") + ". Último backup: " + (l ? fmtDT(l) : "nenhum ainda") + "."; };
+  const adultSeg = () => seg($("#seg-adult"), Object.entries(ADULT_LV), ADULT_LV[prefs.adult] && (prefs.adult === "contido" || prefs.age18) ? prefs.adult : "contido", id => {
+    if (id === "contido") { prefs.adult = id; savePrefs(); return; }
+    ageGate(() => { prefs.adult = id; savePrefs(); adultSeg(); }, () => adultSeg());
+  });
+  adultSeg();
   seg($("#seg-real"), [["leve", "Leve"], ["real", "Realista"], ["cru", "Cru"]], REAL_LV[prefs.real] ? prefs.real : "real", id => { prefs.real = id; savePrefs(); });
   seg($("#seg-off"), [["on", "Ligado"], ["off", "Desligado"]], prefs.offscreen === false ? "off" : "on", id => { prefs.offscreen = id === "on"; savePrefs(); });
   seg($("#seg-recap"), [["on", "Ligado"], ["off", "Desligado"]], prefs.recap === false ? "off" : "on", id => { prefs.recap = id === "on"; savePrefs(); });
@@ -3666,9 +3696,22 @@ function afterReply(){
 function cleanExtras(st){
   if (st.clima && !(st.clima.tipo && WX[st.clima.tipo])) delete st.clima;
   if (st.real && !REAL_LV[st.real]) delete st.real;
+  if (st.adult && !ADULT_LV[st.adult]) delete st.adult;
   ["places", "rep", "offscreen"].forEach(k => { if (st[k] != null && !Array.isArray(st[k])) delete st[k]; });
   st.pins = (Array.isArray(st.pins) ? st.pins : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, PIN_MAX).map(x => ({id: String(x.id || rid()), t: x.t.slice(0, 240)}));
   st.agenda = (Array.isArray(st.agenda) ? st.agenda : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, AG_MAX).map(x => ({id: String(x.id || rid()), t: x.t.slice(0, 140), day: Number(x.day) > 0 ? Math.floor(Number(x.day)) : null, hm: /^\d{1,2}:\d{2}$/.test(x.hm || "") ? x.hm : "", done: !!x.done}));
+}
+function adultEl(st){
+  const w = el("div"); w.append(el("h4", "", "🔞 Conteúdo desta história"));
+  const sg = el("div", "seg"); sg.id = "seg-adult-st"; w.append(sg);
+  const base = ADULT_LV[prefs.adult] && (prefs.adult === "contido" || prefs.age18) ? prefs.adult : "contido";
+  const draw = () => seg(sg, [["", "Como em Ajustes (" + ADULT_LV[base].replace(" (+18)", "") + ")"]].concat(Object.entries(ADULT_LV)), st.adult && (st.adult === "contido" || prefs.age18) ? st.adult : "", id => {
+    if (!id || id === "contido") { st.adult = id || undefined; persist(); return; }
+    ageGate(() => { st.adult = id; persist(); draw(); }, () => draw());
+  });
+  draw();
+  w.append(el("p", "hint", "Maduro e Explícito são para maiores de 18 e valem só entre adultos que consentem."));
+  return w;
 }
 function realEl(st){
   const w = el("div"); w.append(el("h4", "", "🎚️ Realismo desta história"));
@@ -3711,7 +3754,7 @@ function renderMemExtra(){
   const box = $("#mem-extra"); if (!box || !S.story) return;
   const st = S.story; box.textContent = "";
   const dr = el("div", "actions"); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); box.append(dr);
-  box.append(realEl(st), youEl(st), pinsEl(st), agendaEl(st), climaEl(st));
+  box.append(realEl(st), adultEl(st), youEl(st), pinsEl(st), agendaEl(st), climaEl(st));
   const a = el("div"); a.append(el("h4", "", "Estado da cena"));
   const s = st.state || {};
   STATE_FIELDS.forEach(([k, i, l]) => {
