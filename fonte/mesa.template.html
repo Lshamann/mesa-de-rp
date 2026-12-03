@@ -357,9 +357,41 @@ ol.steps a{color:var(--accent)}
 .chip:hover{border-color:var(--accent);color:var(--fg)}
 .chip[disabled]{opacity:.4;cursor:default}
 .pop{position:relative}
-#timemenu,#trmenu{position:absolute;bottom:calc(100% - 4px);left:max(16px,env(safe-area-inset-left,0px));z-index:5;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column}
-#timemenu button,#trmenu button,#trmenu a{background:none;border:0;text-align:left;padding:9px 10px;border-radius:6px;font:500 13px/1 var(--f-mono);color:var(--fg)}
-#timemenu button:hover,#trmenu button:hover,#trmenu a:hover{background:var(--surface-2)}
+#timemenu,#trmenu,#dirmenu,#twistmenu{position:absolute;bottom:calc(100% - 4px);left:max(16px,env(safe-area-inset-left,0px));z-index:5;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column}
+#timemenu button,#trmenu button,#trmenu a,#twistmenu button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:6px;font:500 13px/1 var(--f-mono);color:var(--fg)}
+#timemenu button:hover,#trmenu button:hover,#trmenu a:hover,#twistmenu button:hover{background:var(--surface-2)}
+#dirmenu{width:min(360px,calc(100vw - 32px));padding:12px;gap:10px}
+#dirmenu b{font:600 13px/1.3 var(--f-mono);color:var(--fg)}
+#dirmenu .dchips{display:flex;flex-wrap:wrap;gap:6px}
+#dirmenu textarea{width:100%;box-sizing:border-box;min-height:58px;resize:vertical;font:400 14px/1.45 var(--f-body);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#dirmenu .dacts{display:flex;flex-wrap:wrap;gap:6px}
+#dirmenu .hint{margin:0;font-size:12px}
+#twistmenu small{display:block;padding:2px 10px 6px;color:var(--muted);font:400 12px/1.35 var(--f-body)}
+.dirpill{display:flex;align-items:center;gap:10px;font:500 12px/1.35 var(--f-mono);color:var(--accent);border:1px dashed var(--accent);border-radius:10px;padding:6px 10px;min-width:0}
+.dirpill span{flex:1;min-width:0;overflow-wrap:anywhere}
+.bond{display:flex;flex-direction:column;gap:8px}
+.brow{display:grid;grid-template-columns:7.5em 1fr 4.2em;gap:10px;align-items:center;font:500 13px/1.3 var(--f-mono)}
+.brow .bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.brow .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.brow .bar i.t{background:var(--ochre)}
+.brow .bv{text-align:right;color:var(--muted)}
+.newsnote{border:1px solid var(--accent);border-radius:12px;padding:12px 14px;margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
+.news ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.news summary{cursor:pointer}
+pre.inspect{margin:0;max-height:58vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pchips .hint{margin:0}
+.qa{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.qa>b{font:500 13px/1.4 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+.qa .body p{margin:0 0 .4em}
+.qa .btn{align-self:flex-start}
+#io textarea#qa-in{width:100%;box-sizing:border-box;font:400 15px/1.45 var(--f-body);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.dirtag{margin-top:6px;font:500 11px/1.4 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+.thbox{margin-top:10px;border-left:2px dashed var(--accent);padding:4px 0 4px 12px;font:400 14px/1.55 var(--f-body);color:var(--muted)}
+.thbox p{margin:0 0 .45em}.thbox p:last-child{margin:0}
+.thbox b{font-weight:600;color:var(--fg)}
+.thbox .thn{font:500 11px/1.4 var(--f-mono);letter-spacing:.04em;color:var(--muted)}
+.msg .thbox{border-radius:0}
 .send-row{display:flex;gap:8px;align-items:flex-end}
 #in{flex:1;min-width:0;resize:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:400 17px/1.5 var(--f-body);max-height:40vh;overflow-y:auto}
 #in::placeholder{color:var(--faint)}
@@ -530,20 +562,28 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
           <button class="chip" type="button" data-wrap="*|*" title="Ação em itálico">*ação*</button>
           <button class="chip" type="button" data-wrap='"|"' title="Fala entre aspas">“fala”</button>
           <button class="chip" type="button" data-wrap="((|))" title="Fora do personagem">(( fora do RP ))</button>
+          <span id="quick" class="quick" style="display:contents" hidden></span>
           <button class="chip" type="button" id="b-img" title="Mostrar uma imagem na cena" hidden>📷 Imagem</button>
           <button class="chip" type="button" id="b-ideas" title="Três sugestões do que fazer agora">💡 Ideias</button>
+          <button class="chip" type="button" id="b-imp" title="A IA escreve sua próxima ação, a partir do seu rascunho ou do zero; você revisa antes de enviar">✍️ Por mim</button>
           <button class="chip" type="button" id="b-tr" aria-expanded="false" aria-controls="trmenu" title="Traduz as falas que você escreveu entre aspas">🌐 Traduzir ▾</button>
           <button class="chip" type="button" id="b-vocab" title="Palavras de outros idiomas que os personagens aprenderam nesta história" hidden>📖 Palavras</button>
           <button class="chip" type="button" id="b-dice" title="Rolar dados; o resultado vai junto com a sua ação">🎲 Dados</button>
+          <button class="chip" type="button" id="b-ask" title="Pergunta fora da história; a resposta não entra na conversa">❓ Perguntar</button>
           <button class="chip" type="button" id="b-polish" title="Deixa sua ação mais viva e bem formatada, sem mudar o que você decidiu">✨ Melhorar</button>
+          <span class="pop"><button class="chip" type="button" id="b-dir" aria-expanded="false" aria-controls="dirmenu" title="Uma instrução escondida para a próxima resposta">🧭 Direção ▾</button></span>
+          <span class="pop"><button class="chip" type="button" id="b-twist" aria-expanded="false" aria-controls="twistmenu" title="Faz algo inesperado acontecer na cena">⚡ Reviravolta ▾</button></span>
           <button class="chip" type="button" id="b-cont" title="Deixa a cena seguir sem uma ação sua">Continuar</button>
           <span class="pop"><button class="chip" type="button" id="b-time" aria-expanded="false" aria-controls="timemenu">Avançar tempo ▾</button></span>
           <button class="chip" type="button" id="b-model" title="Trocar de modelo">Modelo</button>
         </div>
         <div class="pop" id="timemenu" hidden></div>
+        <div class="pop" id="dirmenu" hidden></div>
+        <div class="pop" id="twistmenu" hidden></div>
         <div class="pop" id="trmenu" hidden></div>
         <div class="ideas" id="ideas" hidden></div>
         <div class="att" id="att" hidden></div>
+        <div class="dirpill" id="dirpill" hidden></div>
         <div class="send-row">
           <textarea id="in" rows="1" placeholder="O que você faz ou diz?" aria-label="Sua ação ou fala"></textarea>
           <button class="btn" type="button" id="b-send">Enviar</button>
@@ -571,6 +611,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
             <button class="btn ghost sm" type="button" id="b-diary">📜 Diário</button>
             <button class="btn ghost sm" type="button" id="b-epub">Baixar como livro (.epub)</button>
           </div>
+          <p class="hint" id="st-stats" hidden></p>
           <p class="hint">O backup guarda a história inteira, as mensagens antigas, o personagem, as palavras aprendidas e os pontos de volta do estado. “Copiar backup” serve quando o download não funciona: cole o texto em outro aparelho.</p>
         </div>
         <div>
@@ -619,6 +660,10 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
         <div><h4>Rosto e voz</h4><div id="look-entry"></div></div>
         <div id="sec-mode"><h4>Velocidade e cuidado</h4><div class="seg" id="seg-mode"></div><p class="hint" id="mode-hint"></p></div>
         <div><h4>Tamanho das respostas</h4><div class="seg" id="seg-len"></div></div>
+        <div><h4>Pensar antes de escrever</h4><div class="seg" id="seg-plan"></div><p class="hint">O narrador faz um plano rápido e escondido antes de cada resposta (quem está na cena, o que cada um sabe e quer agora, qual o próximo passo). Deixa as respostas mais coerentes e um pouco mais lentas. O plano não aparece nem fica guardado.</p></div>
+        <div><h4>Anti-repetição</h4><div class="seg" id="seg-antirep"></div><p class="hint">Quando o narrador começa a repetir as mesmas expressões (“um sorriso brincou nos lábios…”), o app percebe e pede para variar. Sem custo extra.</p>
+          <textarea class="big" id="ban-in" style="min-height:70px;margin-top:10px" placeholder="Expressões que você não quer ler, uma por linha. Ex.:&#10;um arrepio percorreu&#10;soltou o ar que nem sabia que prendia"></textarea></div>
+        <div><h4>Atalhos de texto</h4><textarea class="big" id="quick-in" style="min-height:84px" placeholder="Um por linha. Ex.:&#10;*acende um cigarro*&#10;*olha em volta, desconfiado*&#10;&quot;Tá bom, vamos.&quot;"></textarea><p class="hint">Cada linha vira um botão na barra da conversa que coloca o texto na caixa de mensagem. Até 12.</p></div>
         <div><h4>Idioma da narração</h4><div class="seg" id="seg-lang"></div></div>
         <div><h4>Nota de cena</h4><textarea class="big" id="notes" style="min-height:96px" placeholder="Ex.: mais tensão, ritmo lento, mais humor seco. Vale só para esta história."></textarea></div>
         <div><h4>Lore ativada</h4><div class="seg" id="seg-lore"></div><p class="hint">Mostra, abaixo de cada resposta, quais entradas do lorebook entraram na consulta.</p></div>
@@ -626,6 +671,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
         <div><h4>Estado da cena automático</h4><div class="seg" id="seg-keeper"></div><p class="hint">Anota lugar, hora, corpo, itens, relação e quem sabe o quê a cada 3 respostas e sugere lore nova. Usa uma consulta curta extra. Voltar, Regerar, trocar de versão e Ramificar levam esse estado junto.</p></div>
         <div><h4>Dicionário de palavras</h4><div class="seg" id="seg-vocab"></div><p class="hint">Guarda as palavras de outros idiomas que os personagens aprendem de verdade em cena (alguém ensina ou explica) e faz o narrador respeitar o que cada um entende. Vai junto das consultas da simulação e do estado da cena; sem elas, só consulta quando a cena tem cara de aula.</p></div>
         <div><h4>Fichas de NPC e boatos</h4><div class="seg" id="seg-npcs"></div><p class="hint">O anotador do estado da cena também mantém fichas das pessoas com nome (aparência, jeito, rotina, o que sabem, o que acham de você) e os boatos que podem correr. Deixa a consulta curta um pouco maior.</p></div>
+        <div><h4>Vínculo</h4><div class="seg" id="seg-bond"></div><p class="hint">O anotador do estado da cena também mede confiança, afeto e tensão do personagem com você (0 a 100) e avisa quando muda muito. Fica em Memória. Não vale para narradores.</p></div>
         <div><h4>Diário automático</h4><div class="seg" id="seg-diary"></div><p class="hint">Um capítulo com título e resumo a cada 24 mensagens (uma consulta). Fica em Histórias → Diário.</p></div>
         <div><h4>Tradução</h4><div class="seg" id="seg-treng"></div><p class="hint" id="treng-hint">Quem traduz as falas das respostas quando você toca em Traduzir.</p></div>
         <div><h4>Tradutor offline</h4><div id="bmt-box" style="display:flex;flex-direction:column;gap:10px"></div></div>
@@ -703,7 +749,7 @@ const PRO = {ele:"ele/dele", ela:"ela/dela", elu:"elu/delu (linguagem neutra)"};
 const GENERIC_PERSONA = {name:"Alex", pro:"ele", look:"", bio:"", extra:""};
 const KEEP = 12, COMPACT_CHARS = 60000, COMPACT_BYTES = 180000, LORE_CHARS = 4300, MAX_BYTES = 230000, DOC_LIMIT = 235000;
 
-const prefs = {theme:"auto", mode:"default", length:"media", lore:true, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, v:3};
+const prefs = {theme:"auto", mode:"default", length:"media", lore:true, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, plan:false, quick:[], antirep:true, ban:[], bond:true, v:3};
 const S = {sample:null, downloads:null, store:null, index:{lastId:null, stories:[], chars:[]}, chars:new Map(),
   story:null, char:null, setupChar:null, view:"library", busy:false, ctl:null, live:null, error:null, editing:null,
   lastGen:"append", old:null, localNote:false, ai:{busy:false, ctl:null}, undo:null};
@@ -970,7 +1016,20 @@ function pinsBlock(st){
   const p = (st.pins || []).filter(x => x && x.t); if (!p.length) return "";
   return "FATOS FIXOS (o jogador os marcou como verdade da história: nunca os contradiga, nem os esqueça)\n" + p.map(x => "- " + x.t).join("\n");
 }
-function agClock(st){ return st.sim && st.sim.ready && st.sim.clock ? st.sim.clock : null; }
+function agClock(st){ return st.sim && st.sim.ready && st.sim.clock ? st.sim.clock : (st.clock && st.clock.day > 0 && Number.isFinite(st.clock.min) ? st.clock : null); }
+/* relógio simples sem a simulação: o anotador do estado da cena diz o dia e a hora */
+function clockSpec(st){
+  if (st.sim && st.sim.ready) return null;
+  return {json: `,"relogio":{"dia":número do dia da história (1 = o primeiro dia; só aumenta),"hora":"HH:MM aproximada"}`,
+    rules: "Relógio da história: " + (st.clock ? "estava em " + clockText(st.clock) + "; o dia nunca diminui" : "comece no dia 1, a menos que as mensagens mostrem que dias já passaram") + ". Diga que dia e que hora aproximada são agora, pelo que as mensagens mostram (manhã cedo ~06:30, almoço ~12:30, fim de tarde ~17:30, noite ~21:00)."};
+}
+function applyClock(st, v){
+  if (!v || typeof v !== "object" || (st.sim && st.sim.ready)) return;
+  const d = Math.floor(Number(v.dia)), m = /^(\d{1,2}):(\d{2})$/.exec(String(v.hora || "").trim());
+  if (!(d > 0) || d > 99999) return;
+  const day = Math.max(d, st.clock ? st.clock.day : 1), min = m ? Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2])) : (st.clock ? st.clock.min : 8 * 60);
+  st.clock = {day, min};
+}
 function agMin(a){ if (a.day == null) return null; const m = /^(\d{1,2}):(\d{2})$/.exec(a.hm || ""); return a.day * 1440 + (m ? Number(m[1]) * 60 + Number(m[2]) : 0); }
 function agState(st, a){
   const c = agClock(st), at = agMin(a); if (!c || at == null) return "";
@@ -1022,10 +1081,10 @@ function header(st, ch, loreHead){
   const mem = st.memory ? "MEMÓRIA DA HISTÓRIA (o que já aconteceu antes das mensagens abaixo; é fato estabelecido)\n" + st.memory : "";
   return [intro, how, realismBlock(st), adultBlock(st), ch.rules && S_(ch.rules),
     ch.description && (ch.role === "narrator" ? "SOBRE O NARRADOR\n" : "FICHA DE " + c.toUpperCase() + "\n") + S_(ch.description),
-    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), persona, examples, pins, mem, agenda, stateBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
+    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), persona, examples, pins, goalsBlock(st), mem, agenda, stateBlock(st), bondBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
     "A cena já está em andamento; as mensagens a seguir são o histórico."].filter(Boolean).join("\n\n");
 }
-function tail(st, ch, loreTail){
+function tail(st, ch, loreTail, dir){
   const n = st.setup.name;
   const parts = ["[Orientações internas para esta resposta; não as cite]",
     `Continue a cena a partir do que já foi estabelecido: confira quem está presente, o que cada um sabe de fato (só o que viu, ouviu ou lhe contaram; nada do que aconteceu longe dele), quanto tempo passou e o estado do corpo e do ambiente. Não escreva nada por ${n}. Varie o ritmo e não repita fórmulas das respostas anteriores.`];
@@ -1036,10 +1095,14 @@ function tail(st, ch, loreTail){
   const lu = [...st.messages].reverse().find(m => m.role === "user" && m.kind !== "cmd");
   if (lu && /\[🎲 [^\]]+\]/.test(lu.text)) parts.push("Rolagem: a mensagem de " + n + " traz um dado rolado de verdade (" + (lu.text.match(/\[🎲 [^\]]+\]/g) || []).join(" ") + "). Respeite o resultado ao narrar a consequência da ação: resultado baixo falha ou complica, médio funciona com custo, alto dá certo; em d20, 20 é um sucesso marcante e 1 uma falha marcante. Não role de novo nem mude o número; descreva só o efeito, sem citar o dado.");
   if (loreTail.length) parts.push("Lore ativa:\n" + loreTail.map(e => "- " + sub(e.content, n, ch.name)).join("\n"));
+  const ar = antiRepTail(st); if (ar) parts.push(ar);
+  if (dir && dir.length) parts.push("Direção do jogador para ESTA resposta (siga com naturalidade, de dentro da história, sem citar nem comentar a instrução): " + dir.map(d => dirExpand(d, n)).join(" "));
+  if (prefs.plan) parts.push("Before writing, plan silently inside <plan>...</plan> (at most 80 words, in English): who is present, what each one knows and wants right now, what just changed, and the next beat. Then close </plan> and write only the scene. The plan is hidden from the player.");
   return "\n\n---\n" + parts.join("\n");
 }
-function buildTurns(st, ch, upto){
+function buildTurns(st, ch, upto, o = {}){
   const msgs = st.messages.slice(0, upto);
+  const lm = msgs[msgs.length - 1], dir = [lm && lm.role === "user" && lm.dir, o.dir].filter(Boolean);
   const scan = msgs.slice(-4).map(m => m.text).join("\n");
   const lore = matchLore({lore: loreAll(st, ch)}, scan);
   let turns = [{role:"user", content: header(st, ch, lore.filter(e => e.pos !== 1))}];
@@ -1052,7 +1115,7 @@ function buildTurns(st, ch, upto){
     }
     turns.push({role: m.role, content: t});
   });
-  turns[turns.length - 1].content += tail(st, ch, lore.filter(e => e.pos === 1));
+  turns[turns.length - 1].content += tail(st, ch, lore.filter(e => e.pos === 1), dir);
   let total = turns.reduce((a, t) => a + bytes(t.content), 0);
   while (total > maxBytes() && turns.length > 3) { total -= bytes(turns[1].content); turns.splice(1, 1); }
   turns = mergeTurns(turns);
@@ -1101,7 +1164,7 @@ function showView(name){
   if (!$("#io").hidden) ioClose();
   VIEWS.forEach(v => { $("#v-" + v).hidden = v !== name; });
   if (name !== "chat" && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch {} VOICE.on = null; }
-  renderScene(); renderSimBar();
+  renderScene(); renderSimBar(); renderDirPill();
   updateHeader(); updateComposer();
 }
 function updateHeader(){
@@ -1124,6 +1187,8 @@ function updateComposer(){
   const ok = !!(hasAI() && S.char);
   $("#b-send").disabled = !ok; $("#in").disabled = !ok || S.busy;
   $("#b-dice").disabled = !ok; $("#b-cont").disabled = !ok || S.busy; $("#b-tr").disabled = !ok || TRX.inBusy; $("#b-ideas").disabled = !ok || S.busy || AUX.ideas; $("#b-polish").disabled = !ok || AUX.polish; $("#b-time").disabled = !ok || S.busy;
+  $("#b-ask").disabled = !ok; $("#b-imp").disabled = !ok || S.busy || AUX.imp; $("#b-dir").disabled = !ok; $("#b-twist").disabled = !ok || S.busy;
+  document.querySelectorAll("#quick button").forEach(b => { b.disabled = !ok || S.busy; });
 }
 
 /* ---------- biblioteca ---------- */
@@ -1183,6 +1248,7 @@ function renderLibrary(){
       box.append(rc);
     }
   }
+  const nw = newsEl(); if (nw) box.append(nw);
   const bk = bkInfo();
   if (bk) {
     const n = el("div", "bknote"); n.setAttribute("role", "status");
@@ -1250,8 +1316,12 @@ function showSetup(ch){
   const r1 = el("div", "row"); const wn = fld("Nome", "s-name", "input", p.name); wn.querySelector("input").required = true; wn.querySelector("input").maxLength = 40;
   const wp = el("div", "field"); const lp = el("label", "", "Pronome na narração"); lp.htmlFor = "s-pro"; const sp = el("select"); sp.id = "s-pro";
   Object.entries(PRO).forEach(([k, v]) => { const o = el("option", "", v.replace(" (linguagem neutra)", "")); o.value = k; sp.append(o); }); sp.value = p.pro || "ele"; wp.append(lp, sp);
+  const pc = personaChips(x => { $("#s-name").value = x.name; $("#s-pro").value = x.pro || "ele"; $("#s-look").value = x.look || ""; $("#s-bio").value = x.bio || ""; $("#s-extra").value = x.extra || ""; toast("Persona “" + x.name + "” carregada."); }); if (pc) f.append(pc);
   r1.append(wn, wp); f.append(r1);
   f.append(fld("Aparência", "s-look", "textarea", p.look, 2), fld("Quem é e o que sabe fazer", "s-bio", "textarea", p.bio, 3), fld("Itens e notas", "s-extra", "textarea", p.extra, 3));
+  const sv = el("button", "btn ghost sm", "Salvar como persona"); sv.type = "button"; sv.id = "s-savep"; sv.title = "Guarda este personagem seu para reusar em outras histórias"; sv.style.alignSelf = "flex-start";
+  sv.addEventListener("click", () => { const nm = $("#s-name").value.trim(); if (!nm) { toast("Dê um nome primeiro."); $("#s-name").focus(); return; } const upd = savePersona({name: nm, pro: $("#s-pro").value, look: $("#s-look").value, bio: $("#s-bio").value, extra: $("#s-extra").value}); toast(upd ? "Persona “" + nm + "” atualizada." : "Persona “" + nm + "” salva. Ela aparece aqui em qualquer personagem."); });
+  f.append(sv);
   f.append(el("h3", "", "Como começa"));
   const ops = el("div", "opts"); ops.setAttribute("role", "radiogroup"); ops.setAttribute("aria-label", "Abertura");
   ch.openings.forEach((o, i) => {
@@ -1260,6 +1330,7 @@ function showSetup(ch){
     lab.append(inp, card); ops.append(lab);
   });
   f.append(ops);
+  if (hasAI()) { const cw = fld("Ou descreva um começo seu (opcional)", "s-custom", "textarea", "", 3); const ct = cw.querySelector("textarea"); ct.maxLength = 1200; ct.placeholder = "Ex.: Uma viagem de 12 amigos para um sítio perto de Morretes; " + ch.name + " está lá e eu chego atrasado."; cw.append(el("p", "note", "Se você escrever aqui, a primeira cena é criada a partir disso em vez da abertura escolhida acima.")); f.append(cw); }
   S.setupSim = prefs.sim === true;
   f.append(el("h3", "", "Simulação"));
   const sg = el("div", "seg"); f.append(sg);
@@ -1525,7 +1596,7 @@ ${trunc(msgs, 7000)}`;
 /* ---------- conversa ---------- */
 function msgNode(m, i){
   const st = S.story;
-  if (m.role === "user" && m.kind === "cmd") return el("div", "msg cmd", "↳ " + (m.label || "Continuar"));
+  if (m.role === "user" && m.kind === "cmd") return el("div", "msg cmd", "↳ " + (m.label || "Continuar") + (m.dir ? " · 🧭 " + m.dir : ""));
   const isTau = m.role === "assistant";
   const art = el("article", "msg " + (isTau ? "tau" : "you") + (m.star ? " starred" : "")); art.dataset.i = i; if (m.id) art.dataset.mid = m.id;
   const who = el("div", "who");
@@ -1543,6 +1614,7 @@ function msgNode(m, i){
   if (m.imgId) art.append(imgEl(m.imgId));
   const body = el("div", "body"); body.innerHTML = m.imgId && m.text === "[imagem]" ? "" : fmt(m.text); markVocab(body, st); art.append(body);
   if (m.cut) art.append(el("div", "cutnote", "Resposta interrompida. Use Continuar ou Regerar."));
+  if (!isTau && m.dir) { const dg = el("div", "dirtag", "🧭 Direção: " + m.dir); dg.title = "Instrução escondida que foi junto com esta mensagem"; art.append(dg); }
   if (!S.busy) {
     const a = el("div", "acts");
     if (isTau && m.alts && m.alts.length > 1) {
@@ -1556,14 +1628,17 @@ function msgNode(m, i){
     if (isTau && i >= 0 && hasAI()) { const tb = el("button", "", m.tr ? (m.trHide ? "Mostrar tradução" : "Esconder tradução") : (TRX.busy === m.id ? "Traduzindo…" : "Traduzir")); tb.dataset.act = "tr-msg"; tb.dataset.i = i; a.append(tb); }
     if ((i >= 1 || (i < 0 && m.id)) && S.char) { const rw = el("button", "", "⏪ Voltar até aqui"); rw.dataset.act = "rewind"; rw.dataset.mid = m.id || ""; rw.title = "Desfaz este momento e tudo o que veio depois, e limpa a memória do que foi desfeito"; a.append(rw); }
     if (i >= 0 && S.char) { const br = el("button", "", "Ramificar"); br.dataset.act = "branch"; br.dataset.i = i; br.title = "Cria uma história nova que segue daqui, sem mexer nesta"; a.append(br); }
+    if (isTau && i >= 0 && hasAI() && S.char) { const thOk = m.th && m.thAi === (m.ai || 0); const th = el("button", "", TH.busy === m.id ? "💭 Lendo…" : thOk ? (m.thHide ? "💭 Mostrar pensamentos" : "💭 Esconder pensamentos") : "💭 Pensamentos"); th.dataset.act = "thoughts"; th.dataset.i = i; th.title = "O que os personagens pensam neste momento; só você vê"; th.disabled = !!TH.busy; a.append(th); }
     if (isTau && i >= 0 && window.speechSynthesis) { const sp = el("button", "", VOICE.on === i ? "Parar voz" : "Ouvir"); sp.dataset.act = "speak"; sp.dataset.i = i; a.append(sp); }
     if (isTau && i === lastAssistantIdx() && i > 0 && S.char) {
       const rg = el("button", "", "Regerar"); rg.dataset.act = "regen"; a.append(rg);
+      const rd = el("button", "", "🧭 Regerar com pedido"); rd.dataset.act = "regen-dir"; rd.title = "Refaz ou corrige esta resposta seguindo uma instrução sua"; a.append(rd);
       const bk = el("button", "", "Voltar"); bk.dataset.act = "undo"; bk.title = "Apaga esta resposta e devolve sua ação para a caixa de texto"; a.append(bk);
     }
     art.append(a);
   }
   if (isTau && m.tr && !m.trHide) { const tb = el("div", "trbox"); tb.innerHTML = fmt(m.tr); art.append(tb); }
+  if (isTau && m.th && m.thAi === (m.ai || 0) && !m.thHide) { const tb = el("div", "thbox"); tb.append(el("p", "thn", "💭 Pensamentos · só você vê; o narrador não lê isto")); m.th.forEach(x => { const p = el("p"); p.append(el("b", "", x.n + ": "), el("em", "", x.t)); tb.append(p); }); art.append(tb); }
   if (isTau && prefs.lore && m.lore && m.lore.length && S.char) {
     const pool = loreAll(st, S.char); const names = m.lore.map(id => (pool.find(e => e.id === id) || {}).name).filter(Boolean);
     if (names.length) { const tg = el("div", "tag clip", "Lore: " + names.map(x => sub(x, st.setup.name, S.char.name)).join(" · ")); tg.title = "Toque para ver tudo"; tg.onclick = () => tg.classList.toggle("clip"); art.append(tg); }
@@ -1580,7 +1655,7 @@ function makeLive(){
   const timer = setInterval(() => { if (!got) clock.textContent = "escrevendo… " + Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
   return {
     node,
-    set(text){ got = true; const stick = nearBottom(); body.innerHTML = fmt(text, true); if (stick) toBottom(); },
+    set(text){ const t = stripPlan(text, true); if (t == null || (!got && !t.trim())) { if (t == null) clock.textContent = "planejando a cena… " + Math.round((Date.now() - t0) / 1000) + " s"; return; } got = true; const stick = nearBottom(); body.innerHTML = fmt(t, true); if (stick) toBottom(); },
     stop(){ clearInterval(timer); }
   };
 }
@@ -1639,7 +1714,7 @@ const ERR_TEXT = {
 const NO_RETRY = new Set(["not_granted", "sampling_disabled", "session_expired", "capability_disabled", "not_declared", "api_auth", "api_notfound", "api_credit", "api_bad", "no_model"]);
 function lastIsUser(){ const ms = S.story.messages; return ms.length && ms[ms.length - 1].role === "user"; }
 function finishAssistant(text, lore, o){
-  const st = S.story; text = text.trim();
+  const st = S.story; text = stripPlan(text).trim();
   if (o.regen) {
     const m = st.messages[lastAssistantIdx()];
     m.alts = m.alts || [m.text]; m.alts.push(text); m.ai = m.alts.length - 1; m.text = text;
@@ -1648,10 +1723,10 @@ function finishAssistant(text, lore, o){
     st.messages.push({id: rid(), role:"assistant", text, alts:[text], ai:0, lore: lore.map(e => e.id), cut: !!o.cut});
   }
 }
-async function generate(kind){
+async function generate(kind, o = {}){
   if (S.busy || !hasAI() || !S.story || !S.char) return;
   const st = S.story;
-  S.error = null; S.lastGen = kind;
+  S.error = null; S.lastGen = kind; S.lastGenO = o;
   let upto = st.messages.length, liveAt = null, oldKey = null, hadOld = true;
   if (kind === "regen") { liveAt = lastAssistantIdx(); if (liveAt < 1) return; upto = liveAt; }
   else if (!lastIsUser()) return;
@@ -1666,7 +1741,7 @@ async function generate(kind){
       if (pre) { ckApply(st, pre); refreshDerived(); }
     }
   }
-  const built = buildTurns(st, S.char, upto);
+  const built = buildTurns(st, S.char, upto, {dir: o.dir});
   const ctl = new AbortController(); S.ctl = ctl;
   const live = makeLive(); S.live = live;
   renderLog({liveAt}); toBottom();
@@ -1699,6 +1774,7 @@ async function generate(kind){
     if (!changed && CK.map[oldKey]) { ckApply(st, CK.map[oldKey]); refreshDerived(); persist(); }
     else if (changed && !hadOld) delete CK.map[oldKey];
   }
+  if (!failed) readyNotice();
   if (!failed && changed) { afterReply(); simAfterReply(kind); ckMark(st); if (diaryDue(st)) setTimeout(() => { if (S.story === st && !S.busy) writeChapter(false); }, 6000); }
 }
 function draftSave(){
@@ -1718,6 +1794,7 @@ async function send(text, label){
   clearTimeout(S.draftT); LS.del("rp.draft"); S.recap = null; S.rewind = null;
   const m = {id: rid(), role:"user", text};
   if (label) { m.kind = "cmd"; m.label = label; }
+  const dt = dirText(); if (dt) { m.dir = dt; S.dir = null; renderDirPill(); }
   if (img) {
     const id = "g" + rid();
     try { await enqueue(() => S.store.setImg(id, img)); IMGS.set(id, img); m.imgId = id; }
@@ -2321,6 +2398,10 @@ function renderSettings(){
   const hint = () => { $("#mode-hint").textContent = (MODES.find(m => m.id === prefs.mode) || MODES[1]).hint; };
   seg($("#seg-mode"), MODES.map(m => [m.id, m.label]), prefs.mode, id => { prefs.mode = id; savePrefs(); hint(); });
   seg($("#seg-len"), Object.entries(LENGTHS).map(([k, v]) => [k, v.label]), prefs.length, id => { prefs.length = id; savePrefs(); });
+  seg($("#seg-plan"), [["on", "Ligado"], ["off", "Desligado"]], prefs.plan ? "on" : "off", id => { prefs.plan = id === "on"; savePrefs(); });
+  $("#quick-in").value = quickList().join("\n"); $("#ban-in").value = banList().join("\n");
+  seg($("#seg-bond"), [["on", "Ligado"], ["off", "Desligado"]], prefs.bond !== false ? "on" : "off", id => { prefs.bond = id === "on"; savePrefs(); });
+  seg($("#seg-antirep"), [["on", "Ligada"], ["off", "Desligada"]], prefs.antirep !== false ? "on" : "off", id => { prefs.antirep = id === "on"; savePrefs(); });
   seg($("#seg-lang"), Object.entries(LANGS).map(([k, v]) => [k, v[0]]), prefs.lang, id => { prefs.lang = id; savePrefs(); });
   seg($("#seg-lore"), [["on", "Mostrar"], ["off", "Esconder"]], prefs.lore ? "on" : "off", id => { prefs.lore = id === "on"; savePrefs(); if (S.story && S.view === "chat") renderLog(); });
   const bkh = () => { const l = Number(LS.get("rp.lastbk") || 0); $("#bk-hint").textContent = "Avisa na biblioteca quando faz " + (bkLimit() / 864e5) + " dias sem backup" + (S.store && S.store.kind === "db" ? " (aqui no Claude os dados já ficam na sua conta, então o aviso é mais raro)" : "") + ". Último backup: " + (l ? fmtDT(l) : "nenhum ainda") + "."; };
@@ -2389,6 +2470,7 @@ function renderStories(){
   const old = $("#trash"); if (old) old.remove(); ul.parentElement.append(trashEl());
   $("#store-note").textContent = S.store && S.store.kind === "db" && !S.localNote ? "Suas histórias e personagens ficam salvos na sua conta, neste app: abrindo o link dentro do Claude em qualquer aparelho, eles aparecem." : S.sample ? "Suas histórias e personagens estão salvos só neste navegador. Baixe backups de vez em quando." : (IN_CLAUDE ? "Você abriu uma cópia fora do Claude: o que for salvo aqui fica só neste navegador e pode se perder. Para jogar e guardar tudo na sua conta, abra o link do app dentro do Claude." : standNote());
   const im = $("#imp-msg"); if (im) im.hidden = true;
+  const ss = $("#st-stats"); if (ss) { ss.hidden = !S.story; if (S.story) ss.textContent = storyStats(S.story); }
   $("#b-diary").disabled = $("#b-exp-md").disabled = $("#b-exp-json").disabled = $("#b-copy").disabled = $("#b-copy-json").disabled = !S.story;
 }
 async function loadStory(id){
@@ -2495,17 +2577,18 @@ async function allJSON(){
   const chars = [...S.chars.values()].filter(c => !c.builtin);
   const personas = {};
   for (const c of S.chars.values()) { const p = LS.get("rp.persona." + c.id); if (p) personas[c.id] = p; }
-  const me = LS.get("rp.me");
+  const me = LS.get("rp.me"), saved = LS.get("rp.saved");
   const imgs = {};
   for (const it of stories) for (const m of it.story.messages.concat(it.archive)) if (m.imgId && !imgs[m.imgId]) { const d = await imgData(m.imgId); if (d) imgs[m.imgId] = d; }
   for (const L of Object.values(S.index.looks || {})) for (const id of Object.values((L && L.expr) || {})) if (id && !imgs[id]) { const d = await imgData(id); if (d) imgs[id] = d; }
-  return JSON.stringify({format:"mesa-rp-all-v1", exported: Date.now(), chars, stories, me: me || "", personas, imgs, gone: S.index.gone || [], looks: S.index.looks || {}});
+  return JSON.stringify({format:"mesa-rp-all-v1", exported: Date.now(), chars, stories, me: me || "", saved: saved || "", personas, imgs, gone: S.index.gone || [], looks: S.index.looks || {}});
 }
 async function importAllObj(j, o = {}){
   let nc = 0, ns = 0, skip = 0, fail = 0, repl = 0;
   if (Array.isArray(j.gone)) await applyGone(j.gone);
   if (j.looks && typeof j.looks === "object") { const cur = S.index.looks || {}; S.index.looks = Object.assign({}, cur); for (const [k, v] of Object.entries(j.looks)) if (v && typeof v === "object" && (!cur[k] || (v.upd || 0) > (cur[k].upd || 0))) S.index.looks[k] = v; }
   if (typeof j.me === "string" && j.me && !LS.get("rp.me")) LS.set("rp.me", j.me);
+  if (typeof j.saved === "string" && j.saved) { try { const l = JSON.parse(j.saved); if (Array.isArray(l)) l.forEach(p => { if (p && p.name && !savedPersonas().some(x => vnorm(x.name) === vnorm(p.name))) savePersona(p); }); } catch {} }
   if (j.imgs && typeof j.imgs === "object") for (const [id, d] of Object.entries(j.imgs)) { if (typeof d === "string" && d.startsWith("data:image/")) { try { await enqueue(() => S.store.setImg(id, d)); IMGS.set(id, d); } catch {} } }
   if (j.personas && typeof j.personas === "object") Object.entries(j.personas).forEach(([id, p]) => { if (typeof p === "string" && !LS.get("rp.persona." + id)) LS.set("rp.persona." + id, p); });
   for (const c0 of (Array.isArray(j.chars) ? j.chars : [])) {
@@ -2701,7 +2784,7 @@ function bind(){
   $("#b-memory").addEventListener("click", () => openSheet("memory"));
   $("#b-settings").addEventListener("click", () => openSheet("settings"));
   $("#b-models").addEventListener("click", () => openSheet("models"));
-  bindFeatures(); bindSim(); bindImages(); bindTranslate(); bindBmt(); bindLock(); bindVocab(); bindSync(); bindPeople(); bindDiary(); bindLook(); bindTry();
+  bindFeatures(); bindExtras(); bindSim(); bindImages(); bindTranslate(); bindBmt(); bindLock(); bindVocab(); bindSync(); bindPeople(); bindDiary(); bindLook(); bindTry();
   $("#banner").addEventListener("click", e => { const b = e.target.closest("[data-bact]"); if (!b) return; if (b.dataset.bact === "models") openSheet("models"); else { S.noModelHidden = true; showBanner(""); } });
   $("#b-model").addEventListener("click", () => openSheet("models"));
   bindModels();
@@ -2735,6 +2818,7 @@ function bind(){
       renderLibrary(); toast("Personagem excluído (fica 30 dias na Lixeira, em Histórias). As histórias dele continuam na lista.");
     }
     else if (act === "bk-now") { const ok = await saveFile("mesa-de-rp-tudo-" + new Date().toISOString().slice(0, 10) + ".json", await allJSON()); if (ok || !$("#io").hidden) { bkMark(); if (S.view === "library") renderLibrary(); } }
+    else if (act === "news-ok") { LS.set("rp.news", NEWS_V); renderLibrary(); }
     else if (act === "bk-later") { LS.set("rp.bksnooze", String(Date.now() + 3 * 864e5)); renderLibrary(); toast("Eu lembro de novo em 3 dias."); }
     else if (act === "resume") loadStory(id);
     else if (act === "chub") { const box = $("#chub-box"); if (box) { box.hidden = !box.hidden; if (!box.hidden) $("#chub-url").focus(); } }
@@ -2784,6 +2868,8 @@ function bind(){
     e.preventDefault();
     const ch = S.setupChar; const setup = readSetup();
     LS.set("rp.persona." + ch.id, JSON.stringify({name:setup.name, pro:setup.pro, look:setup.look, bio:setup.bio, extra:setup.extra}));
+    const prem = (($("#s-custom") || {}).value || "").trim();
+    if (prem && hasAI()) { customStart(ch, setup, prem, !!S.setupSim); return; }
     openStory(newStory(ch, setup, {sim: !!S.setupSim}));
   });
   $("#setup-box").addEventListener("click", e => { if (e.target.id === "s-back") showLibrary(); });
@@ -2866,6 +2952,8 @@ function bind(){
     }
     else if (act === "swipe") { const m = st.messages[i]; m.ai = Math.max(0, Math.min(m.alts.length - 1, m.ai + Number(b.dataset.d))); m.text = m.alts[m.ai]; persist(); renderLog(); afterSwipe(i); }
     else if (act === "regen") generate("regen");
+    else if (act === "regen-dir") openDirMenu("regen");
+    else if (act === "thoughts") thoughtsFor(i);
     else if (act === "speak") speak(i, b);
     else if (act === "undo") {
       await CK.ready;
@@ -2880,7 +2968,7 @@ function bind(){
       persist(); renderLog(); refreshDerived();
       if (!pre && had) toast("Resposta desfeita. Esta história ainda não tinha ponto de volta para o estado da cena aqui; se algo ficou errado, use Memória → Recalcular do zero.");
     }
-    else if (act === "retry") { S.error = null; generate(S.lastGen); }
+    else if (act === "retry") { S.error = null; generate(S.lastGen, S.lastGen === "regen" ? S.lastGenO || {} : {}); }
     else if (act === "planb") {
       const data = S.planB || await allJSON();
       try { await navigator.clipboard.writeText(data); b.textContent = "✓ Copiado"; toast("Tudo copiado. Agora abra o site."); }
@@ -2897,6 +2985,428 @@ function bind(){
   });
 }
 
+/* ---------- direção, correção, escrever por mim, reviravolta e pensamentos ---------- */
+const DIR_PRESETS = [["Mais curta", "Resposta mais curta e direta."], ["Mais longa", "Resposta mais longa e detalhada."], ["Mais diálogo", "Mais falas e conversa, menos descrição."], ["Mais ação", "Mais ação e movimento, menos conversa."], ["Mais devagar", "Desacelere: fique no momento, nos detalhes e nas reações, sem pular para a frente."], ["Mais emoção", "Mais emoção, mostrada no corpo, na voz e nas atitudes."], ["Mais humor", "Um pouco mais de humor, do jeito de cada personagem."], ["Mais tensão", "Mais tensão e risco na cena."], ["Não decida por mim", "Não escreva nenhuma fala, ação, pensamento ou decisão de {n}; pare antes."]];
+const DIRX = {mode:"next"}, TH = {busy:null};
+function dirExpand(t, n){ return String(t || "").split(/\s*;\s*/).filter(Boolean).map(x => { const p = DIR_PRESETS.find(d => d[0].toLowerCase() === x.toLowerCase()); return p ? p[1].replace("{n}", n) : x + (/[.!?…]$/.test(x) ? "" : "."); }).join(" "); }
+function dirText(){ return S.dir && S.story && S.dir.sid === S.story.id ? S.dir.t : ""; }
+function renderDirPill(){
+  const p = $("#dirpill"), t = dirText(); p.textContent = "";
+  if (!t || S.view !== "chat") { p.hidden = true; return; }
+  p.append(el("span", "", "🧭 Próxima resposta: " + t));
+  const x = el("button", "txt", "Tirar"); x.type = "button"; x.id = "dir-x"; p.append(x); p.hidden = false;
+}
+function closeDirMenu(){ $("#dirmenu").hidden = true; $("#b-dir").setAttribute("aria-expanded", "false"); }
+function closeTwist(){ $("#twistmenu").hidden = true; $("#b-twist").setAttribute("aria-expanded", "false"); }
+function openDirMenu(mode){
+  const m = $("#dirmenu"); DIRX.mode = mode; m.textContent = ""; closeTwist();
+  m.append(el("b", "", mode === "regen" ? "Refazer a última resposta" : "Para a próxima resposta"));
+  const ch = el("div", "dchips");
+  DIR_PRESETS.forEach(([l]) => { const b = el("button", "chip", l); b.type = "button"; b.dataset.dp = l; ch.append(b); });
+  const inp = el("textarea"); inp.id = "dir-in"; inp.rows = 2; inp.maxLength = 400; inp.setAttribute("aria-label", "Instrução para o narrador");
+  inp.placeholder = mode === "regen" ? "Ex.: ele não aceita tão fácil; o nome dela é Ana" : "Ex.: ele fica com ciúme; alguém bate na porta";
+  inp.value = mode === "regen" ? "" : dirText();
+  const ac = el("div", "dacts");
+  const mk = (label, go, cls) => { const b = el("button", cls || "btn sm", label); b.type = "button"; b.dataset.dgo = go; ac.append(b); };
+  if (mode === "regen") { mk("Regerar seguindo isso", "regen"); mk("Só corrigir o texto", "fix", "btn ghost sm"); }
+  else mk("Usar na próxima resposta", "next");
+  mk("Cancelar", "", "btn ghost sm");
+  m.append(ch, inp, ac, el("p", "hint", mode === "regen" ? "Regerar escreve outra versão seguindo o pedido. Corrigir mantém a resposta e muda só o que você pediu. As duas viram versões novas: a antiga continua em ‹." : "Fica escondida: o narrador segue sem citar. Vale só para a próxima resposta (inclusive Continuar, Reviravolta e Avançar tempo)."));
+  m.hidden = false; $("#b-dir").setAttribute("aria-expanded", "true");
+}
+async function dirGo(go){
+  const inp = $("#dir-in"), t = inp ? inp.value.trim().slice(0, 400) : "";
+  if (!go) { closeDirMenu(); return; }
+  if (!t) { toast(go === "next" ? "Escreva ou escolha uma direção." : "Diga o que mudar."); if (inp) inp.focus(); return; }
+  closeDirMenu();
+  if (go === "next") { S.dir = {sid: S.story.id, t}; renderDirPill(); toast("🧭 A próxima resposta segue essa direção."); return; }
+  if (S.busy || lastAssistantIdx() < 1) return;
+  if (go === "regen") generate("regen", {dir: t});
+  else fixReply(t);
+}
+async function fixReply(instr){
+  const st = S.story, i = lastAssistantIdx(); if (!st || i < 1 || S.busy || !hasAI() || !S.char) return;
+  const m = st.messages[i], n = st.setup.name, c = S.char.name, prev = st.messages[i - 1];
+  const prompt = `Você revisa uma resposta de roleplay escrita pelo narrador (que interpreta ${c} e o mundo; o jogador interpreta ${n}). Aplique SÓ a correção pedida e deixe todo o resto igual: mesmas falas, mesmos acontecimentos, mesmo tamanho aproximado, mesmo formato (narração entre *asteriscos*, falas entre aspas retas) e mesmo idioma. Se a correção exigir mudar uma parte, ajuste só o necessário para o texto continuar coerente. Nunca acrescente falas, ações, pensamentos ou decisões de ${n}.
+
+CORREÇÃO PEDIDA PELO JOGADOR: ${dirExpand(instr, n)}
+
+${prev && prev.role === "user" ? "AÇÃO ANTERIOR DE " + n.toUpperCase() + " (só contexto):\n" + trunc(prev.text, 1500) + "\n\n" : ""}RESPOSTA ORIGINAL:
+${m.text}
+
+Responda só com a resposta corrigida, completa, sem comentários.`;
+  const ctl = new AbortController(); S.ctl = ctl; setBusy(true); setStatus("🧭 Corrigindo a resposta…"); renderLog();
+  try {
+    const r = await ask(prompt, {main:true, cache:false, modelTier: prefs.mode, signal: ctl.signal, maxTokens: 2500});
+    const out = stripPlan(r.text || "").trim();
+    if (S.story !== st || lastAssistantIdx() !== i) return;
+    if (!out || out === m.text) { toast("A correção não mudou nada."); return; }
+    const oldKey = ckKey(m);
+    m.alts = m.alts || [m.text]; m.alts.push(out); m.ai = m.alts.length - 1; m.text = out; m.cut = !!r.truncated;
+    if (CK.sid === st.id && CK.map[oldKey]) { CK.map[ckKey(m)] = Object.assign({}, CK.map[oldKey]); CK.dirty = true; }
+    persist(); toast("Corrigido. A versão anterior continua em ‹.");
+  } catch (e) { if (!(e && e.code === "cancelled")) toast("Não consegui corrigir agora. " + errText(e)); }
+  finally { S.ctl = null; setBusy(false); renderLog(); }
+}
+async function writeForMe(){
+  const ta = $("#in"), b = $("#b-imp");
+  if (AUX.impUndo != null && ta.value === AUX.impOut) { ta.value = AUX.impUndo; AUX.impUndo = AUX.impOut = null; b.textContent = "✍️ Por mim"; autosize(); draftSave(); return; }
+  if (AUX.imp || S.busy || !hasAI() || !S.story || !S.char) return;
+  const st = S.story, n = st.setup.name, c = S.char.name, draft = ta.value.trim();
+  const mine = st.messages.filter(m => m.role === "user" && m.kind !== "cmd" && m.text !== "[imagem]").slice(-3).map(m => m.text).join("\n---\n");
+  const prompt = `Você escreve a próxima vez de ${n} num roleplay, do jeito que o próprio jogador escreveria. O narrador interpreta ${c} e o mundo.
+QUEM É ${n.toUpperCase()}: ${[st.setup.look, st.setup.bio].filter(Boolean).join(" ") || "(sem ficha)"}
+${st.memory ? "MEMÓRIA DA HISTÓRIA: " + trunc(st.memory, 1200) + "\n" : ""}
+ÚLTIMAS MENSAGENS:
+${recentLog(st, 6, 5000)}
+${mine ? "\nCOMO O JOGADOR COSTUMA ESCREVER (imite a pessoa gramatical, o tamanho, o tom e o formato):\n" + trunc(mine, 1500) + "\n" : ""}
+${draft ? "RASCUNHO DO JOGADOR (siga exatamente o que ele decidiu; só dê corpo, voz e detalhe, sem acrescentar decisões novas):\n" + draft : "O jogador não escreveu nada: escolha uma ação natural e coerente para " + n + " agora, sem decisões grandes ou irreversíveis."}
+
+Regras: só ações, falas e pensamentos de ${n}; nada sobre como os outros reagem ou respondem; ações entre *asteriscos*, falas entre aspas retas; de 30 a 120 palavras; no idioma das mensagens. Trechos entre (( )) do rascunho ficam iguais. Responda só com o texto.`;
+  AUX.imp = true; b.disabled = true; b.textContent = "✍️ Escrevendo…";
+  try {
+    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:500});
+    const out = stripPlan(r.text || "").trim().replace(/^["“](.*)["”]$/s, (x, y) => /\*/.test(y) ? y : x);
+    if (out && S.story === st) { AUX.impUndo = ta.value; AUX.impOut = out; ta.value = out; autosize(); draftSave(); ta.focus(); b.textContent = "↶ Desfazer"; }
+    else b.textContent = "✍️ Por mim";
+  } catch (e) { toast("Não consegui escrever agora. " + (e && e.code === "rate_limited" ? "Espere um pouco." : "")); b.textContent = "✍️ Por mim"; }
+  finally { AUX.imp = false; updateComposer(); }
+}
+const TWISTS = [
+  ["Complicação", "algo complica o que está acontecendo agora: um imprevisto prático, um erro, um atraso, algo que quebra ou falha"],
+  ["Alguém aparece", "uma pessoa chega ou interrompe a cena: alguém que já existe na história, se fizer sentido, ou um rosto novo coerente com o lugar"],
+  ["Revelação", "vem à tona algo que estava escondido (um segredo, uma mentira, uma informação que muda o sentido da cena), coerente com o que já foi estabelecido"],
+  ["Perigo", "surge uma ameaça real e proporcional a este mundo (gente, bicho, clima, acidente)"],
+  ["Golpe de sorte", "algo inesperado ajuda (uma oportunidade, um achado, uma ajuda que ninguém pediu), mas com algum preço ou pergunta pendurada"],
+  ["O narrador escolhe", "acontece algo inesperado, do tipo que mais combinar com a cena e com o tom da história"]];
+const TWIST_HINT = {"Complicação":"um imprevisto atrapalha", "Alguém aparece":"interrupção ou rosto novo", "Revelação":"um segredo vem à tona", "Perigo":"uma ameaça real", "Golpe de sorte":"ajuda, com um preço", "O narrador escolhe":"surpresa total"};
+function twistText(kind, n){
+  const t = TWISTS.find(x => x[0] === kind) || TWISTS[5];
+  return "Instrução de direção (escreva dentro da história): REVIRAVOLTA. " + t[1][0].toUpperCase() + t[1].slice(1) + ". Tem que ser plausível neste mundo, coerente com o lugar, a hora, o que cada um sabe e o nível de realismo da história. Faça acontecer agora, de dentro da cena, sem anunciar que é uma reviravolta, e termine num ponto em que " + n + " possa reagir. Não escreva nada por " + n + ".";
+}
+async function thoughtsFor(i){
+  const st = S.story, m = st && st.messages[i]; if (!m || !S.char || TH.busy) return;
+  if (m.th && m.thAi === (m.ai || 0)) { m.thHide = !m.thHide; persist(); renderLog(); return; }
+  if (!hasAI()) return;
+  const n = st.setup.name, c = S.char.name;
+  const ctx = st.messages.slice(Math.max(0, i - 4), i).filter(x => x.kind !== "cmd").map(x => (x.role === "assistant" ? c : n) + ": " + x.text).join("\n\n");
+  const prompt = `Num roleplay, ${n} é o jogador; o narrador interpreta ${c} e as outras pessoas. Revele o que se passa NA CABEÇA dos personagens que aparecem na resposta abaixo, neste exato momento: o que pensam e sentem de verdade, inclusive o que escondem ou não dizem em voz alta. Seja coerente com a personalidade de cada um, com a cena e com o que cada um sabe (ninguém sabe o que não viu nem lhe contaram). Não invente acontecimentos novos nem segredos que mudem a história; só o pensamento do momento, com a voz de cada um.
+${c.toUpperCase()}: ${trunc([S.char.personality, S.char.description].filter(Boolean).join(" "), 1500) || "(sem ficha)"}
+${ctx ? "\nANTES:\n" + trunc(ctx, 4000) + "\n" : ""}
+RESPOSTA DO NARRADOR:
+${trunc(m.text, 4000)}
+
+Responda SOMENTE com um array JSON de 1 a 3 itens {"nome": "...", "pensa": "1 a 2 frases em primeira pessoa"}, começando por ${c} se ele estiver na cena. Nunca inclua ${n}. Use o idioma das mensagens.`;
+  TH.busy = m.id; renderLog();
+  try {
+    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:600});
+    let list = []; try { list = asList(parseJSON(r.text), "pensamentos"); } catch {}
+    const items = list.filter(x => x && typeof x === "object").map(x => ({n: str(x.nome || x.name, 40) || c, t: str(x.pensa || x.pensamento || x.texto, 400)})).filter(x => x.t && vnorm(x.n) !== vnorm(n)).slice(0, 3);
+    if (!items.length) { toast("Não consegui ler os pensamentos agora."); return; }
+    m.th = items; m.thAi = m.ai || 0; m.thHide = false; persist();
+  } catch (e) { toast("Não consegui ler os pensamentos agora. " + (e && e.code === "rate_limited" ? "Espere um pouco." : "")); }
+  finally { TH.busy = null; if (S.story === st) renderLog(); }
+}
+/* plano escondido do narrador (Pensar antes de escrever): some da resposta */
+function stripPlan(t, live){
+  let s = String(t == null ? "" : t);
+  s = s.replace(/<plan>[\s\S]*?<\/plan>\s*/gi, "");
+  const open = s.search(/<plan>/i);
+  if (open >= 0) { if (live) return s.slice(0, open).trim() ? s.slice(0, open) : null; s = s.slice(0, open) + s.slice(open + 6); }
+  if (live && /^\s*<(p(l(an?)?)?)?$/i.test(s)) return null;
+  return s;
+}
+/* atalhos de texto */
+function quickList(){ return (Array.isArray(prefs.quick) ? prefs.quick : []).map(x => String(x).trim()).filter(Boolean).slice(0, 12); }
+function renderQuick(){
+  const box = $("#quick"); if (!box) return; box.textContent = "";
+  quickList().forEach(q => { const b = el("button", "chip", trunc(q.replace(/[*"“”]/g, "").trim() || q, 22)); b.type = "button"; b.dataset.qt = q; b.title = q; box.append(b); });
+  box.hidden = !box.children.length; updateComposer();
+}
+function insertText(t){
+  const ta = $("#in"); if (ta.disabled) return;
+  const a = ta.selectionStart != null ? ta.selectionStart : ta.value.length, z = ta.selectionEnd != null ? ta.selectionEnd : a;
+  const pre = ta.value.slice(0, a), post = ta.value.slice(z);
+  const ins = (pre && !/\s$/.test(pre) ? " " : "") + t + (post && !/^\s/.test(post) ? " " : "");
+  ta.value = pre + ins + post; const at = (pre + ins).length; ta.focus(); try { ta.setSelectionRange(at, at); } catch {}
+  autosize(); draftSave();
+}
+/* objetivos da história */
+const KN = {msg:"", at:0};
+function knote(m){ KN.msg = m; KN.at = Date.now(); toast(m); }
+const GOAL_MAX = 12, GOAL_ST = {ativo:"◻", feito:"✓", falhou:"✗"};
+function goalsBlock(st){
+  const g = (st.goals || []).filter(x => x && x.t); if (!g.length) return "";
+  const n = st.setup.name, act = g.filter(x => x.s === "ativo").sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0)), done = g.filter(x => x.s !== "ativo").slice(-4);
+  return ["OBJETIVOS DE " + n.toUpperCase() + " (o que o jogador quer alcançar nesta história; crie oportunidades, pistas e obstáculos coerentes com o mundo, mas nunca cumpra por " + n + ", nem entregue de graça, nem force a cena para isso: o caminho é dele)",
+    ...act.map(x => "- " + (x.main ? "[principal] " : "") + x.t),
+    done.length ? "Já resolvidos: " + done.map(x => x.t + (x.s === "feito" ? " (conseguiu)" : " (não conseguiu)")).join("; ") : ""].filter(Boolean).join("\n");
+}
+function goalSpec(st){
+  const act = (st.goals || []).filter(x => x && x.t && x.s === "ativo"); if (!act.length) return null;
+  const n = st.setup.name;
+  return {json: `,"objetivos":[{"id":"id do objetivo","status":"feito ou falhou"}]`,
+    rules: `Objetivos de ${n} em aberto: ${act.map(g => g.id + " = " + g.t).join("; ")}. Em "objetivos", liste só os que as mensagens mostram claramente que ${n} CONSEGUIU ("feito") ou que ficaram impossíveis ("falhou"); se nenhum mudou, use [].`};
+}
+function applyGoals(st, list){
+  if (!Array.isArray(list) || !list.length || !Array.isArray(st.goals)) return;
+  const got = [];
+  for (const x of list.slice(0, 6)) {
+    if (!x || typeof x !== "object") continue;
+    const s = String(x.status || "").toLowerCase(), v = s.startsWith("fei") || s === "done" ? "feito" : s.startsWith("fal") || s === "failed" ? "falhou" : "";
+    const g = st.goals.find(y => y.id === String(x.id) && y.s === "ativo"); if (!g || !v) continue;
+    g.s = v; g.auto = true; got.push((v === "feito" ? "🎯 Objetivo cumprido: " : "🎯 Objetivo perdido: ") + g.t);
+  }
+  if (got.length) knote(got.join(" · "));
+}
+function goalEdit(st, fn){ st.goals = fn((st.goals || []).slice()); if (CK.sid === st.id) ckEditAll("goals", l => fn(Array.isArray(l) ? l : [])); persist(); renderScene(); renderMemExtra(); }
+function goalsEl(st){
+  const w = el("div"); w.append(el("h4", "", "🎯 Objetivos"));
+  w.append(el("p", "hint", "O que " + st.setup.name + " quer conseguir nesta história (fugir da ilha, descobrir quem matou o pai, reconquistar alguém). O narrador cria chances e obstáculos, sem entregar de graça; o anotador do estado da cena marca quando você cumpre. Voltar e Regerar desfazem essas marcas junto."));
+  const ul = el("ul", "slist");
+  (st.goals || []).forEach((g, i) => {
+    const li = el("li"); if (g.s !== "ativo") li.style.opacity = ".6";
+    li.append(el("b", "", GOAL_ST[g.s] + " " + (g.main ? "★ " : "") + g.t), el("small", "", g.s === "ativo" ? (g.main ? "principal · em aberto" : "em aberto") : (g.s === "feito" ? "cumprido" : "não deu certo") + (g.auto ? " (marcado pelo anotador)" : "")));
+    const ac = el("div", "acts2");
+    const mk = (label, mx, v, cls) => { const b = el("button", "btn ghost sm" + (cls || ""), label); b.type = "button"; b.dataset.mx = mx; b.dataset.i = i; if (v) b.dataset.v = v; ac.append(b); };
+    if (g.s === "ativo") { mk("Cumprido", "goal-st", "feito"); mk("Falhou", "goal-st", "falhou"); mk(g.main ? "Tirar de principal" : "Principal", "goal-main"); }
+    else mk("Reabrir", "goal-st", "ativo");
+    mk("Remover", "goal-del", "", " danger");
+    li.append(ac); ul.append(li);
+  });
+  if (ul.children.length) w.append(ul);
+  const row = el("div", "send-row"); const inp = el("input"); inp.type = "text"; inp.id = "goal-new"; inp.className = "pin"; inp.maxLength = 160; inp.placeholder = "Ex.: Sair da ilha antes da estação das chuvas"; inp.setAttribute("aria-label", "Novo objetivo");
+  const b = el("button", "btn sm", "Adicionar"); b.type = "button"; b.dataset.mx = "goal-add"; b.disabled = (st.goals || []).length >= GOAL_MAX; row.append(inp, b); w.append(row);
+  return w;
+}
+/* estatísticas da história */
+function storyStats(st){
+  const ms = st.messages.filter(m => m.kind !== "cmd"), you = ms.filter(m => m.role === "user").length, nar = ms.filter(m => m.role === "assistant").length;
+  const words = ms.reduce((a, m) => a + (String(m.text).match(/\S+/g) || []).length, 0);
+  const alts = st.messages.reduce((a, m) => a + (m.alts && m.alts.length > 1 ? m.alts.length - 1 : 0), 0);
+  const parts = [(you + nar + (st.archived || 0)) + " mensagens" + (st.archived ? " (" + st.archived + " já resumidas)" : ""), you + " suas, " + nar + " do narrador", "≈ " + words.toLocaleString("pt-BR") + " palavras na tela"];
+  if (alts) parts.push(alts + (alts === 1 ? " versão alternativa" : " versões alternativas"));
+  if (st.created) parts.push("começou em " + fmtDate(st.created));
+  if (st.sim && st.sim.ready && st.sim.clock) parts.push("dia " + st.sim.clock.day + " da história");
+  const g = (st.goals || []); if (g.length) parts.push(g.filter(x => x.s === "feito").length + "/" + g.length + " objetivos");
+  if ((st.diary || []).length) parts.push(st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos"));
+  return "📊 " + parts.join(" · ");
+}
+function bindExtras(){
+  $("#b-imp").addEventListener("click", writeForMe);
+  $("#b-ask").addEventListener("click", openAskNarrator);
+  const bi = $("#ban-in");
+  bi.addEventListener("change", () => { prefs.ban = bi.value.split(/\n+/).map(x => x.trim().slice(0, 120)).filter(Boolean).slice(0, 30); savePrefs(); toast(prefs.ban.length ? "Lista salva. O narrador evita essas expressões." : "Lista apagada."); });
+  $("#in").addEventListener("input", () => { if (AUX.impUndo != null && $("#in").value !== AUX.impOut) { AUX.impUndo = AUX.impOut = null; $("#b-imp").textContent = "✍️ Por mim"; } });
+  $("#b-dir").addEventListener("click", () => { if ($("#dirmenu").hidden || DIRX.mode !== "next") openDirMenu("next"); else closeDirMenu(); });
+  $("#dirmenu").addEventListener("click", e => {
+    const p = e.target.closest("[data-dp]");
+    if (p) { const t = $("#dir-in"), cur = t.value.trim(); const have = cur.split(/\s*;\s*/).map(x => x.toLowerCase()); if (!have.includes(p.dataset.dp.toLowerCase())) t.value = (cur ? cur.replace(/[;\s]+$/, "") + "; " : "") + p.dataset.dp; return; }
+    const g = e.target.closest("[data-dgo]"); if (g) dirGo(g.dataset.dgo);
+  });
+  $("#dirmenu").addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); closeDirMenu(); } });
+  $("#dirpill").addEventListener("click", e => { if (e.target.closest("#dir-x")) { S.dir = null; renderDirPill(); } });
+  const tw = $("#twistmenu");
+  TWISTS.forEach(([label]) => { const b = el("button", ""); b.type = "button"; b.dataset.tw = label; b.append(document.createTextNode("⚡ " + label), el("small", "", TWIST_HINT[label])); tw.append(b); });
+  tw.addEventListener("click", e => { const b = e.target.closest("[data-tw]"); if (!b) return; closeTwist(); if (!S.story || S.busy) return; sendCmd("⚡ " + b.dataset.tw, twistText(b.dataset.tw, S.story.setup.name)); });
+  $("#b-twist").addEventListener("click", () => { const open = tw.hidden; closeDirMenu(); tw.hidden = !open; $("#b-twist").setAttribute("aria-expanded", String(open)); });
+  document.addEventListener("click", e => {
+    if (e.target.closest(".pop") || e.target.closest("[data-act=regen-dir]")) return;
+    if (!$("#dirmenu").hidden) closeDirMenu();
+    if (!tw.hidden) closeTwist();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#dirmenu").hidden) closeDirMenu(); if (!tw.hidden) closeTwist(); } });
+  $("#quick").addEventListener("click", e => { const b = e.target.closest("[data-qt]"); if (b) insertText(b.dataset.qt); });
+  const qi = $("#quick-in");
+  qi.addEventListener("change", () => { prefs.quick = qi.value.split(/\n+/).map(x => x.trim().slice(0, 200)).filter(Boolean).slice(0, 12); savePrefs(); renderQuick(); toast(prefs.quick.length ? "Atalhos salvos." : "Atalhos removidos."); });
+  renderQuick();
+}
+
+/* ---------- anti-repetição: expressões que o narrador já gastou ---------- */
+const REP_SMALL = new Set("a o as os e é de da do das dos em no na nos nas um uma uns umas que se ele ela eles elas lhe por para pra com sem seu sua seus suas mas mais já não sim ao à aos às the and of to in on his her he she it is was a an at".split(" "));
+function repeatedPhrases(st){
+  const ms = st.messages.filter(m => m.role === "assistant").slice(-8); if (ms.length < 3) return [];
+  const cnt = new Map();
+  ms.forEach(m => {
+    const w = String(m.text).toLowerCase().replace(/[*"“”«»\[\]().,!?;:…—–]/g, " ").split(/\s+/).filter(Boolean), seen = new Set();
+    for (let k = 0; k + 4 <= w.length; k++) { const g = w.slice(k, k + 4); const key = g.join(" "); if (seen.has(key) || g.filter(x => REP_SMALL.has(x) || x.length <= 2).length >= 3) continue; seen.add(key); cnt.set(key, (cnt.get(key) || 0) + 1); }
+  });
+  const rep = [...cnt.entries()].filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]).map(([g]) => g), R = new Set(rep), used = new Set(), out = [];
+  for (const g of rep) {
+    if (out.length >= 6) break; if (used.has(g)) continue;
+    /* junta pedaços vizinhos que se repetem juntos numa expressão só */
+    let w = g.split(" "); used.add(g);
+    for (let grow = true; grow && w.length < 10;) { grow = false; const tail3 = w.slice(-3).join(" "), head3 = w.slice(0, 3).join(" ");
+      for (const h of R) { if (used.has(h)) continue; const hw = h.split(" ");
+        if (hw.slice(0, 3).join(" ") === tail3) { w.push(hw[3]); used.add(h); grow = true; break; }
+        if (hw.slice(1).join(" ") === head3) { w.unshift(hw[0]); used.add(h); grow = true; break; } } }
+    const phrase = w.join(" ");
+    if (out.some(o => w.some((_, k) => k + 3 <= w.length && (" " + o + " ").includes(" " + w.slice(k, k + 3).join(" ") + " ")))) continue;
+    out.push(phrase);
+  }
+  return out;
+}
+function banList(){ return (Array.isArray(prefs.ban) ? prefs.ban : []).map(x => String(x).trim()).filter(Boolean).slice(0, 30); }
+function antiRepTail(st){
+  const parts = [];
+  if (prefs.antirep !== false) { const r = repeatedPhrases(st); if (r.length) parts.push("Anti-repetição: estas expressões já apareceram em várias respostas recentes; não as use de novo e varie palavras, gestos e começos de frase: " + r.map(x => "«" + x + "»").join(", ") + "."); }
+  const b = banList(); if (b.length) parts.push("Expressões que o jogador não quer ler (nunca use, nem parecidas): " + b.map(x => "«" + x + "»").join(", ") + ".");
+  return parts.join("\n");
+}
+/* ---------- perguntar ao narrador, fora da história ---------- */
+const ASKN = {list:[], busy:false};
+function openAskNarrator(){
+  const st = S.story; if (!st || !S.char) return;
+  if (ASKN.sid !== st.id) { ASKN.sid = st.id; ASKN.list = []; }
+  const o = ioOpen("qa", "❓ Perguntar ao narrador", "Uma pergunta fora da história (quem é fulano, quanto tempo falta, o que meu personagem saberia). A resposta não entra na conversa e não muda nada; se ela definir algo importante, você pode fixar como fato.");
+  const draw = () => {
+    o.body.textContent = "";
+    ASKN.list.forEach((x, k) => {
+      const d = el("div", "qa"); d.append(el("b", "", "Você: " + x.q));
+      const p = el("div", "body"); p.innerHTML = x.a ? fmt(x.a) : "<p class=\"hint\">Pensando…</p>"; d.append(p);
+      if (x.a && !x.pinned) { const fb = el("button", "btn ghost sm", "📌 Fixar como fato"); fb.type = "button"; fb.addEventListener("click", () => { st.pins = (st.pins || []).concat([{id: rid(), t: trunc(x.a.replace(/[*_]/g, "").replace(/\s+/g, " ").trim(), 240)}]).slice(0, PIN_MAX); x.pinned = true; persist(); toast("📌 Fixado em Memória → Fatos fixos. Ajuste o texto lá se quiser."); draw(); }); d.append(fb); }
+      o.body.append(d);
+    });
+    const ta = el("textarea"); ta.id = "qa-in"; ta.rows = 2; ta.maxLength = 600; ta.placeholder = "Ex.: o Tau já sabe que eu sou casado?"; ta.setAttribute("aria-label", "Sua pergunta");
+    ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); go(); } });
+    o.body.append(ta);
+  };
+  const go = async () => {
+    const ta = $("#qa-in"), q = ta ? ta.value.trim() : ""; if (!q || ASKN.busy || !hasAI()) { if (ta) ta.focus(); return; }
+    const x = {q, a: ""}; ASKN.list.push(x); if (ASKN.list.length > 6) ASKN.list.shift(); ASKN.busy = true; ask_.disabled = true; draw();
+    try { x.a = stripPlan((await ask(askNarratorPrompt(st, q), {cache:false, modelTier: prefs.mode, maxTokens: 700})).text || "").trim() || "(sem resposta)"; }
+    catch (e) { x.a = "Não consegui perguntar agora. " + errText(e); }
+    finally { ASKN.busy = false; ask_.disabled = false; if (IO.kind === "qa") { draw(); const t = $("#qa-in"); if (t) t.focus(); } }
+  };
+  o.btn("Fechar", ioClose);
+  const ask_ = o.btn("Perguntar", go, "btn sm");
+  draw(); setTimeout(() => { const t = $("#qa-in"); if (t) t.focus(); }, 50);
+}
+function askNarratorPrompt(st, q){
+  const n = st.setup.name, scan = st.messages.slice(-4).map(m => m.text).join("\n") + "\n" + q;
+  const lore = matchLore({lore: loreAll(st, S.char)}, scan);
+  return `[CONTEXTO DA HISTÓRIA, igual ao que o narrador usa]
+${header(st, S.char, lore)}
+
+ÚLTIMAS MENSAGENS:
+${recentLog(st, 10, 9000)}
+
+PERGUNTA FORA DO PERSONAGEM, do jogador (${n}): ${q}
+
+Responda como o narrador, FORA da história, em 1 a 5 frases diretas, no idioma da pergunta. Não continue nem avance a cena. Use o que já está estabelecido (ficha, memória, estado, lore, mensagens). Não revele segredos que ${n} ainda não descobriu nem o que vai acontecer, a menos que a pergunta peça spoiler com essa palavra. Se a resposta ainda não foi definida na história, diga isso e proponha o que seria mais plausível, deixando claro que é uma sugestão.`;
+}
+/* ---------- personas salvas ---------- */
+function savedPersonas(){ try { const l = JSON.parse(LS.get("rp.saved") || "[]"); return Array.isArray(l) ? l.filter(p => p && p.name).slice(0, 20) : []; } catch { return []; } }
+function savePersona(p){
+  const l = savedPersonas(), k = l.findIndex(x => vnorm(x.name) === vnorm(p.name));
+  const v = {id: k >= 0 ? l[k].id : "p" + rid(), name: str(p.name, 40), pro: PRO[p.pro] ? p.pro : "ele", look: str(p.look, 1500), bio: str(p.bio, 2000), extra: str(p.extra, 1500)};
+  if (k >= 0) l[k] = v; else l.push(v);
+  LS.set("rp.saved", JSON.stringify(l.slice(-20))); return k >= 0;
+}
+function personaChips(onPick){
+  const l = savedPersonas(); if (!l.length) return null;
+  const w = el("div", "pchips"); w.append(el("span", "hint", "Personas salvas:"));
+  l.forEach(p => { const b = el("button", "chip", p.name); b.type = "button"; b.title = trunc([p.look, p.bio].filter(Boolean).join(" · ") || p.name, 160); b.addEventListener("click", () => onPick(p)); w.append(b); });
+  return w;
+}
+function personasEl(){
+  const w = el("div"); const l = savedPersonas();
+  w.append(el("p", "hint", l.length ? "Personas que você salvou na tela de início de uma história. Toque numa delas lá para preencher tudo de uma vez." : "Na tela de início de uma história, “Salvar como persona” guarda nome, aparência e história do seu personagem para reusar com qualquer personagem."));
+  if (l.length) { const ul = el("ul", "slist"); l.forEach(p => { const li = el("li"); li.append(el("b", "", p.name), el("small", "", trunc(p.look || p.bio || "", 90))); const ac = el("div", "acts2"); const d = el("button", "btn ghost sm danger", "Remover"); d.type = "button"; d.addEventListener("click", () => { LS.set("rp.saved", JSON.stringify(savedPersonas().filter(x => x.id !== p.id))); renderMe(); }); ac.append(d); li.append(ac); ul.append(li); }); w.append(ul); }
+  return w;
+}
+/* ---------- aviso de resposta pronta com o app em segundo plano ---------- */
+const READY = {base:null};
+function readyNotice(){
+  if (!document.hidden) return;
+  if (READY.base == null) READY.base = document.title;
+  document.title = "● " + (S.char ? S.char.name + " respondeu" : "Resposta pronta");
+  try { if (navigator.vibrate) navigator.vibrate(60); } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && READY.base != null) { document.title = READY.base; READY.base = null; } });
+
+/* ---------- vínculo: termômetro da relação do personagem com o jogador ---------- */
+const BOND_F = [["c", "confianca", "Confiança", "🤝"], ["a", "afeto", "Afeto", "💗"], ["t", "tensao", "Tensão", "⚡"]];
+const bondOn = st => prefs.bond !== false && S.char && S.char.role !== "narrator" && st && st.charId === S.char.id;
+function bondBlock(st){
+  const b = st.bond; if (!b || !bondOn(st)) return "";
+  return "VÍNCULO DE " + S.char.name.toUpperCase() + " COM " + st.setup.name.toUpperCase() + " (termômetro de 0 a 100; orientação, não roteiro: a relação muda devagar e só pelo que acontece em cena)\n" + BOND_F.map(([k, , l]) => l + " " + b[k]).join(" · ") + (b.why ? "\nÚltima mudança: " + b.why : "");
+}
+function bondSpec(st){
+  if (!bondOn(st)) return null;
+  const c = S.char.name, n = st.setup.name, b = st.bond;
+  return {json: `,"vinculo":{"confianca":0-100,"afeto":0-100,"tensao":0-100,"porque":"até 12 palavras sobre o que mudou"}`,
+    rules: `Vínculo: o que ${c} sente por ${n} AGORA, de 0 a 100 (confiança, afeto, tensão entre os dois). ${b ? "Valores atuais: confiança " + b.c + ", afeto " + b.a + ", tensão " + b.t + ". Mude devagar (até 10 pontos por atualização; até 25 só se algo marcante aconteceu nas mensagens) e só pelo que aconteceu." : "Primeira leitura: estime pelo que a ficha e as mensagens mostram (estranhos começam perto de 30 de confiança e afeto)."}`};
+}
+function applyBond(st, v){
+  if (!v || typeof v !== "object" || Array.isArray(v) || !bondOn(st)) return;
+  const num = x => { const n = Math.round(Number(x)); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; };
+  const nv = {c: num(v.confianca), a: num(v.afeto), t: num(v.tensao)}; if (nv.c == null || nv.a == null || nv.t == null) return;
+  const old = st.bond;
+  st.bond = Object.assign(nv, {why: str(v.porque || v.motivo, 120), prev: old ? {c: old.c, a: old.a, t: old.t} : null});
+  if (old) {
+    const big = BOND_F.map(([k, , l, ic]) => [l, ic, nv[k] - old[k]]).filter(x => Math.abs(x[2]) >= 10);
+    if (big.length) knote(big.map(([l, ic, d]) => ic + " " + l + " de " + S.char.name + (d > 0 ? " subiu" : " caiu")).join(" · ") + (st.bond.why ? ": " + st.bond.why : ""));
+  }
+}
+function bondEl(st){
+  if (!bondOn(st)) return null;
+  const w = el("div"); w.append(el("h4", "", "💞 Vínculo de " + S.char.name + " com " + st.setup.name));
+  const b = st.bond;
+  if (!b) { w.append(el("p", "hint", "Aparece depois que o anotador do estado da cena ler a história (a cada 3 respostas, ou em Atualizar agora). Mostra confiança, afeto e tensão de 0 a 100 e avisa quando algo muda muito.")); return w; }
+  const g = el("div", "bond");
+  BOND_F.forEach(([k, , l, ic]) => {
+    const d = b.prev ? b[k] - b.prev[k] : 0;
+    const r = el("div", "brow"); r.append(el("span", "bl", ic + " " + l));
+    const bar = el("span", "bar"); const f = el("i"); f.style.width = b[k] + "%"; if (k === "t") f.className = "t"; bar.append(f);
+    bar.setAttribute("role", "meter"); bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", String(b[k])); bar.setAttribute("aria-label", l);
+    r.append(bar, el("span", "bv", b[k] + (d ? (d > 0 ? " ▲" : " ▼") + Math.abs(d) : ""))); g.append(r);
+  });
+  w.append(g); if (b.why) w.append(el("p", "hint", "Última mudança: " + b.why));
+  return w;
+}
+/* ---------- começo personalizado ---------- */
+function customStart(ch, setup, premise, sim){
+  const st = {id: rid(), charId: ch.id, charName: ch.name, title: setup.name + " · " + trunc(premise.replace(/\s+/g, " "), 34), created: Date.now(), updated: Date.now(), setup: Object.assign({}, setup, {opening: null}),
+    messages: [], memory:"", notes:"", archived:0, archiveChunks:0, sim: sim ? newSim() : undefined};
+  openStory(st);
+  sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
+}
+/* ---------- novidades desta versão ---------- */
+const NEWS_V = "2026-12-03";
+const NEWS = [
+  ["🧭 Direção", "na barra da conversa: uma instrução escondida para a próxima resposta (“ele fica com ciúme”, “mais curta”)."],
+  ["🧭 Regerar com pedido", "na última resposta: refaz seguindo um pedido, ou só corrige um detalhe sem refazer tudo."],
+  ["✍️ Por mim", "a IA escreve a sua ação a partir de um rascunho curto (ou do zero). Você revisa antes de enviar."],
+  ["⚡ Reviravolta", "complicação, alguém aparece, revelação, perigo, golpe de sorte."],
+  ["💭 Pensamentos", "em cada resposta: o que os personagens pensam naquele momento. Só você vê."],
+  ["❓ Perguntar", "pergunte ao narrador fora da história, sem mexer na cena; dá para fixar a resposta como fato."],
+  ["🎯 Objetivos", "em Memória: o que você quer conseguir na história; o anotador marca quando você cumpre."],
+  ["💞 Vínculo", "em Memória: confiança, afeto e tensão do personagem com você, com aviso quando muda muito."],
+  ["🕐 Relógio", "o anotador conta os dias e a hora da história, e a agenda e o clima funcionam mesmo sem a simulação."],
+  ["🔎 O que o narrador lê", "em Memória: tudo o que vai junto de cada resposta."],
+  ["Começo personalizado", "em Escolher início: descreva a situação e a primeira cena sai do seu jeito."],
+  ["Personas salvas", "em Escolher início: salve quem você é numa história e reuse com qualquer personagem."],
+  ["Ajustes", "Anti-repetição, expressões proibidas, Pensar antes de escrever e Atalhos de texto. Estatísticas ficam em Histórias."]];
+function newsEl(){
+  if (LS.get("rp.news") === NEWS_V) return null;
+  const n = el("div", "newsnote news"); n.setAttribute("role", "status");
+  const d = el("details"); const sm = el("summary"); sm.append(el("b", "", "✨ Novidades no app"), document.createTextNode(" · " + NEWS.length + " coisas novas")); d.append(sm);
+  const ul = el("ul"); NEWS.forEach(([t, x]) => { const li = el("li"); li.append(el("b", "", t + ": "), document.createTextNode(x)); ul.append(li); }); d.append(ul);
+  const a = el("div", "actions"); const ok = el("button", "btn ghost sm", "Entendi"); ok.dataset.act = "news-ok"; a.append(ok);
+  n.append(d, a); return n;
+}
+
+/* ---------- ver o que o narrador lê ---------- */
+function inspectPrompt(st){
+  if (!S.char) return;
+  const b = buildTurns(st, S.char, st.messages.length), t = b.turns, head = t[0].content, last = t[t.length - 1].content, cut = last.lastIndexOf("\n\n---\n");
+  const total = t.reduce((a, x) => a + x.content.length, 0), msgs = Math.max(0, t.length - 1);
+  const o = ioOpen("inspect", "🔎 O que o narrador lê", "Isto vai junto de cada resposta: as regras, a ficha, você, a memória e as anotações. Depois vêm as " + msgs + " últimas trocas da conversa e, no fim, as orientações para a próxima resposta. Total ≈ " + Math.round(total / 1000) + " mil caracteres" + (S.sample ? "." : " (limite do modelo ≈ " + Math.round(maxBytes() / 1000) + " mil)."));
+  const pre = el("pre", "inspect"); pre.textContent = head + "\n\n[… " + msgs + " mensagens da conversa …]" + (cut >= 0 ? "\n\n" + last.slice(cut + 2) : ""); o.body.append(pre);
+  o.btn("Fechar", ioClose);
+  o.btn("Copiar", () => copyText(pre.textContent), "btn sm");
+}
 /* ---------- começar com um toque ---------- */
 function loadMe(){ try { return Object.assign({name:"", pro:"ele", look:"", bio:""}, JSON.parse(LS.get("rp.me") || "{}")); } catch { return {name:"", pro:"ele", look:"", bio:""}; } }
 function personaFor(ch){
@@ -2924,7 +3434,7 @@ function mergeTurns(turns){
 }
 
 /* ---------- menos digitação ---------- */
-const AUX = {ideas:false, polish:false, keeping:false, undo:null, polished:null};
+const AUX = {ideas:false, polish:false, keeping:false, undo:null, polished:null, imp:false, impUndo:null, impOut:null};
 function recentLog(st, n, max){
   const c = S.char ? S.char.name : (st.charName || "Narrador"), u = st.setup.name;
   const s = st.messages.slice(-n).filter(m => m.kind !== "cmd").map(m => (m.role === "assistant" ? c : u) + ": " + m.text).join("\n\n");
@@ -3620,6 +4130,7 @@ function renderScene(){
   if (!st || S.view !== "chat") { b.hidden = true; return; }
   const s = st.state || {}; const sug = (st.sloreSug || []).length;
   const parts = [["lugar", "📍"], ["hora", "🕐"], ["relacao", "🤝"]].filter(([k]) => filled(s[k])).map(([k, i]) => i + " " + s[k].trim());
+  const goal = (st.goals || []).filter(g => g.s === "ativo").sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0))[0]; if (goal) parts.push("🎯 " + trunc(goal.t, 48));
   if (!parts.length && !sug && !AUX.keeping) { b.hidden = true; return; }
   b.textContent = "";
   b.append(el("span", "s", parts.length ? parts.join("  ·  ") : "Estado da cena"));
@@ -3635,7 +4146,7 @@ async function keeper(force, o = {}){
   const st = S.story; if (!st || !S.char || !hasAI() || AUX.keeping) return false;
   if (!st.messages.some(m => m.role === "assistant")) return false;
   const n = st.setup.name, c = S.char.name, fresh = !!o.fresh;
-  const tok = ckTok(st), vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null;
+  const tok = ckTok(st), vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null, gs = goalSpec(st), bs = bondSpec(st), cs = clockSpec(st);
   const prompt = `Você é o anotador de continuidade de um roleplay entre ${n} (jogador) e ${c} (${S.char.role === "narrator" ? "narrador que interpreta o mundo e todos os NPCs" : "personagem interpretado pelo narrador, junto com o mundo"}). ${fresh ? "Monte o ESTADO DA CENA do zero, só a partir da memória e das mensagens abaixo (anotações antigas foram descartadas porque podiam ter coisas de um caminho que o jogador desfez)" : "Atualize o ESTADO DA CENA a partir do estado atual e das mensagens recentes"}, e aponte fatos novos que merecem virar lore.
 
 ${fresh ? "" : "ESTADO ATUAL (JSON): " + JSON.stringify(st.state || {}) + "\n"}LORE JÁ EXISTENTE (nomes): ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}
@@ -3644,8 +4155,8 @@ MENSAGENS RECENTES:
 ${fresh ? recentLog(st, 40, 24000) : recentLog(st, 8, 10000)}
 
 Responda SOMENTE com um objeto JSON neste formato:
-{"estado":{"lugar":"onde a cena está agora","hora":"momento do dia, dia da história ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, fome e roupas relevantes de cada um","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "como estão as relações de " + n + " com os NPCs importantes" : "estado da relação e da confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga)"},"lore":[{"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras com o fato estabelecido"}]${vs ? vs.json : ""}${ns ? ns.json : ""}}
-Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha por fato); use "—" quando não houver informação. Em "lore", no máximo 2 itens, só com fatos NOVOS e duradouros que apareceram nas mensagens (pessoas com nome, lugares, combinados, objetos importantes${vocabOn() ? "" : ", palavras aprendidas"}) e que não estão na lore existente; se não houver, use []. Escreva no idioma das mensagens.${vs ? "\n" + vs.rules : ""}${ns ? "\n" + ns.rules : ""}`;
+{"estado":{"lugar":"onde a cena está agora","hora":"momento do dia, dia da história ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, fome e roupas relevantes de cada um","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "como estão as relações de " + n + " com os NPCs importantes" : "estado da relação e da confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga)"},"lore":[{"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras com o fato estabelecido"}]${vs ? vs.json : ""}${ns ? ns.json : ""}${gs ? gs.json : ""}${bs ? bs.json : ""}${cs ? cs.json : ""}}
+Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha por fato); use "—" quando não houver informação. Em "lore", no máximo 2 itens, só com fatos NOVOS e duradouros que apareceram nas mensagens (pessoas com nome, lugares, combinados, objetos importantes${vocabOn() ? "" : ", palavras aprendidas"}) e que não estão na lore existente; se não houver, use []. Escreva no idioma das mensagens.${vs ? "\n" + vs.rules : ""}${ns ? "\n" + ns.rules : ""}${gs ? "\n" + gs.rules : ""}${bs ? "\n" + bs.rules : ""}${cs ? "\n" + cs.rules : ""}`;
   AUX.keeping = true; renderScene();
   try {
     const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens: (fresh ? 1400 : 900) + (vs ? 250 : 0) + (ns ? 900 : 0)});
@@ -3656,7 +4167,7 @@ Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha po
     if (vs) { const li = lastAssistantIdx(); applyVocab(st, j && j.vocab, li >= 0 ? st.messages[li].id : null, st.messages.slice(fresh ? -40 : -8).map(m => m.text).join("\n")); }
     persist(); ckMark(st, tok.key);
     if (sheetName === "memory") renderMemExtra();
-    if (force) toast("Estado da cena atualizado.");
+    if (force) toast(Date.now() - KN.at < 2000 ? KN.msg + " · Estado atualizado." : "Estado da cena atualizado.");
     return true;
   } catch (err) {
     if (force) toast("Não consegui atualizar o estado agora.");
@@ -3671,6 +4182,7 @@ function applyKeeperJSON(st, j, fresh){
   const have = new Set(allLoreNames(st));
   const sug = genLore(asList(j && j.lore, "x")).filter(x => !have.has(x.name.toLowerCase().trim())).slice(0, 2);
   st.sloreSug = (st.sloreSug || []).concat(sug).slice(-6);
+  if (j && typeof j === "object" && !Array.isArray(j)) { applyGoals(st, j.objetivos); applyBond(st, j.vinculo); applyClock(st, j.relogio); }
   if (npcOn() && j && typeof j === "object" && !Array.isArray(j)) { applyNpcs(st, j.npcs); applyPlaces(st, j.lugares); applyRep(st, j.reputacao); if (Array.isArray(j.boatos)) applyRumors(st, j.boatos); }
   st.keepN = 0; st.keepDue = false;
   renderScene();
@@ -3679,8 +4191,8 @@ function keeperSpec(st){
   const n = st.setup.name, c = S.char.name;
   return {json: `,
  "estado": {"lugar":"onde a cena está agora","hora":"momento do dia ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, roupas relevantes","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "relações de " + n + " com os NPCs importantes" : "relação e confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga)"},
- "lore": [no máximo 2 fatos NOVOS e duradouros: {"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras"}]`,
-    rules: `Estado: cada campo com no máximo 20 palavras (\"saber\" até 50, uma linha por fato, mantendo os fatos antigos que continuam valendo), considerando a memória e o estado anterior (${JSON.stringify(st.state || {})}); use "—" quando não houver informação. Lore: só pessoas com nome, lugares, combinados${vocabOn() ? " ou objetos importantes" : ", objetos importantes ou palavras aprendidas"} que apareceram agora e não estão em: ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}; se não houver, []. Escreva no idioma das mensagens.`};
+ "lore": [no máximo 2 fatos NOVOS e duradouros: {"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras"}]` + (goalSpec(st) ? goalSpec(st).json : "") + (bondSpec(st) ? bondSpec(st).json : ""),
+    rules: (goalSpec(st) ? goalSpec(st).rules + "\n" : "") + (bondSpec(st) ? bondSpec(st).rules + "\n" : "") + `Estado: cada campo com no máximo 20 palavras (\"saber\" até 50, uma linha por fato, mantendo os fatos antigos que continuam valendo), considerando a memória e o estado anterior (${JSON.stringify(st.state || {})}); use "—" quando não houver informação. Lore: só pessoas com nome, lugares, combinados${vocabOn() ? " ou objetos importantes" : ", objetos importantes ou palavras aprendidas"} que apareceram agora e não estão em: ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}; se não houver, []. Escreva no idioma das mensagens.`};
 }
 function afterReply(){
   const st = S.story; if (!st) return;
@@ -3699,6 +4211,9 @@ function cleanExtras(st){
   if (st.adult && !ADULT_LV[st.adult]) delete st.adult;
   ["places", "rep", "offscreen"].forEach(k => { if (st[k] != null && !Array.isArray(st[k])) delete st[k]; });
   st.pins = (Array.isArray(st.pins) ? st.pins : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, PIN_MAX).map(x => ({id: String(x.id || rid()), t: x.t.slice(0, 240)}));
+  if (st.clock && !(typeof st.clock === "object" && st.clock.day > 0 && Number.isFinite(st.clock.min))) delete st.clock;
+  if (st.bond && !(typeof st.bond === "object" && ["c", "a", "t"].every(k => Number.isFinite(st.bond[k])))) delete st.bond;
+  st.goals = (Array.isArray(st.goals) ? st.goals : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, GOAL_MAX).map(x => ({id: String(x.id || "g" + rid()), t: x.t.slice(0, 160), s: GOAL_ST[x.s] ? x.s : "ativo", main: !!x.main, auto: !!x.auto}));
   st.agenda = (Array.isArray(st.agenda) ? st.agenda : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, AG_MAX).map(x => ({id: String(x.id || rid()), t: x.t.slice(0, 140), day: Number(x.day) > 0 ? Math.floor(Number(x.day)) : null, hm: /^\d{1,2}:\d{2}$/.test(x.hm || "") ? x.hm : "", done: !!x.done}));
 }
 function adultEl(st){
@@ -3740,7 +4255,7 @@ function pinsEl(st){
 function agendaEl(st){
   const w = el("div"); w.append(el("h4", "", "🗓️ Agenda do mundo"));
   const c = agClock(st);
-  w.append(el("p", "hint", c ? "Eventos marcados com dia e hora. O narrador sabe que agora é " + clockText(c) + " e faz cada evento acontecer na hora certa." : "Eventos marcados (festa na sexta, barco que chega no dia 5). Ligue a simulação para o app contar o tempo e avisar o narrador quando a hora chegar; sem ela, o narrador só vê a lista e decide pelo andar da história."));
+  w.append(el("p", "hint", c ? "Eventos marcados com dia e hora. O narrador sabe que agora é " + clockText(c) + " e faz cada evento acontecer na hora certa." : "Eventos marcados (festa na sexta, barco que chega no dia 5). Depois da primeira atualização do estado da cena, o app passa a contar os dias da história e avisa o narrador quando a hora chegar (a simulação conta minuto a minuto). Com o estado da cena desligado, o narrador só vê a lista."));
   const ul = el("ul", "slist");
   (st.agenda || []).forEach((a, i) => { const g = agState(st, a); const li = el("li"); if (a.done) li.style.opacity = ".55"; li.append(el("b", "", (a.done ? "✓ " : "") + a.t), el("small", "", agWhen(a) + (g && !a.done ? " · " + g : "")));
     const ac = el("div", "acts2"); const d1 = el("button", "btn ghost sm", a.done ? "Reabrir" : "Feito"); d1.type = "button"; d1.dataset.mx = "ag-done"; d1.dataset.i = i; const d2 = el("button", "btn ghost sm danger", "Remover"); d2.type = "button"; d2.dataset.mx = "ag-del"; d2.dataset.i = i; ac.append(d1, d2); li.append(ac); ul.append(li); });
@@ -3753,8 +4268,8 @@ function agendaEl(st){
 function renderMemExtra(){
   const box = $("#mem-extra"); if (!box || !S.story) return;
   const st = S.story; box.textContent = "";
-  const dr = el("div", "actions"); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); box.append(dr);
-  box.append(realEl(st), adultEl(st), youEl(st), pinsEl(st), agendaEl(st), climaEl(st));
+  const dr = el("div", "actions"); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); const isp = el("button", "btn ghost sm", "🔎 O que o narrador lê"); isp.type = "button"; isp.dataset.mx = "inspect"; isp.disabled = !S.char; isp.title = "Mostra as instruções e anotações que vão junto de cada resposta"; dr.append(isp); box.append(dr);
+  box.append(...[bondEl(st), realEl(st), adultEl(st), youEl(st), goalsEl(st), pinsEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
   const a = el("div"); a.append(el("h4", "", "Estado da cena"));
   const s = st.state || {};
   STATE_FIELDS.forEach(([k, i, l]) => {
@@ -3821,9 +4336,14 @@ function bindFeatures(){
     const b = e.target.closest("[data-mx]"); if (!b || !S.story) return;
     const st = S.story, act = b.dataset.mx, i = Number(b.dataset.i);
     if (act === "recap") { closeSheet(); makeRecap(st, true); return; }
+    if (act === "inspect") { inspectPrompt(st); return; }
     if (act === "you-save") { const u = st.setup; u.look = ($("#yo-look").value || "").trim(); u.bio = ($("#yo-bio").value || "").trim(); u.extra = ($("#yo-extra").value || "").trim(); persist(); toast("Salvo. O narrador já usa isso na próxima resposta."); return; }
     if (act === "pin-add") { const v = ($("#pin-new").value || "").trim().slice(0, 240); if (!v) { toast("Escreva o fato."); return; } st.pins = (st.pins || []).concat([{id: rid(), t: v}]).slice(0, PIN_MAX); persist(); renderMemExtra(); toast("Fixado."); return; }
     if (act === "pin-del") { (st.pins || []).splice(i, 1); persist(); renderMemExtra(); return; }
+    if (act === "goal-add") { const v = ($("#goal-new").value || "").trim().slice(0, 160); if (!v) { toast("Escreva o objetivo."); return; } if ((st.goals || []).length >= GOAL_MAX) return; const g = {id: "g" + rid(), t: v, s: "ativo", main: !(st.goals || []).some(x => x.s === "ativo"), auto: false}; goalEdit(st, l => l.some(x => x.id === g.id) ? l : l.concat([Object.assign({}, g)])); toast("🎯 Objetivo anotado. O narrador já sabe."); return; }
+    { const g = (st.goals || [])[i]; if (g && act === "goal-del") { goalEdit(st, l => l.filter(x => x.id !== g.id)); return; }
+      if (g && act === "goal-st") { const v = b.dataset.v; goalEdit(st, l => l.map(x => x.id === g.id ? Object.assign({}, x, {s: v, auto: false}) : x)); if (v === "feito") toast("🎯 Cumprido!"); return; }
+      if (g && act === "goal-main") { const on = !g.main; goalEdit(st, l => l.map(x => Object.assign({}, x, {main: x.id === g.id ? on : (on ? false : x.main)}))); return; } }
     if (act === "ag-add") { const t = ($("#ag-t").value || "").trim().slice(0, 140); if (!t) { toast("Diga o que acontece."); return; } const dv = parseInt($("#ag-d").value, 10); st.agenda = (st.agenda || []).concat([{id: rid(), t, day: dv > 0 ? dv : null, hm: $("#ag-h").value || "", done: false}]).slice(0, AG_MAX); persist(); renderMemExtra(); toast("Marcado na agenda."); return; }
     if (act === "ag-del") { (st.agenda || []).splice(i, 1); persist(); renderMemExtra(); return; }
     if (act === "ag-done") { const a = (st.agenda || [])[i]; if (a) a.done = !a.done; persist(); renderMemExtra(); return; }
@@ -3862,6 +4382,7 @@ function renderMe(){
   const r = el("div", "row");
   r.append(fieldEl("Nome", "me-name", "input", me.name, {max:40, ph:"Como os personagens te chamam"}), fieldEl("Pronome", "me-pro", "select", me.pro, {options: Object.entries(PRO).map(([k, v]) => [k, v.replace(" (linguagem neutra)", "")])}));
   box.append(r, fieldEl("Aparência", "me-look", "textarea", me.look, {rows:2, max:1500}), fieldEl("Sobre você", "me-bio", "textarea", me.bio, {rows:2, max:2000, help:"Usado quando o personagem não sugere um jogador próprio. “Escolher início”, no cartão, deixa trocar só para uma história."}));
+  box.append(el("h4", "", "Personas salvas"), personasEl());
 }
 
 /* ---------- simulação: status, relógio e inventário ---------- */
@@ -4389,6 +4910,9 @@ const CK_PARTS = {
   places: st => st.places || [],
   rep: st => st.rep || [],
   off: st => st.offscreen || [],
+  goals: st => st.goals || [],
+  bond: st => st.bond || null,
+  clock: st => st.clock || null,
   simS: st => st.sim && st.sim.ready ? {clock: st.sim.clock, player: st.sim.player, npc: st.sim.npc, notes: st.sim.notes || []} : null,
   simI: st => st.sim && st.sim.ready ? st.sim.items || [] : null
 };
@@ -4408,6 +4932,9 @@ function ckApply(st, snap, pool){
   if (snap.places !== undefined) st.places = ckGet(pool, snap.places, []);
   if (snap.rep !== undefined) st.rep = ckGet(pool, snap.rep, []);
   if (snap.off !== undefined) st.offscreen = ckGet(pool, snap.off, []);
+  if (snap.goals !== undefined) st.goals = ckGet(pool, snap.goals, []);
+  if (snap.clock !== undefined) { const ck = ckGet(pool, snap.clock, null); st.clock = ck && ck.day > 0 ? ck : undefined; }
+  if (snap.bond !== undefined) { const bd = ckGet(pool, snap.bond, null); st.bond = bd && typeof bd === "object" ? bd : undefined; }
   if (st.sim) {
     const s = ckGet(pool, snap.simS, null), it = ckGet(pool, snap.simI, null);
     if (s && it) { st.sim.clock = s.clock; st.sim.player = s.player; st.sim.npc = s.npc; st.sim.notes = s.notes || []; st.sim.items = it; st.sim.ready = true; }
@@ -4418,7 +4945,7 @@ function ckApply(st, snap, pool){
 /* decisões suas (lore aceita ou removida, palavra anotada ou apagada) valem em todos os pontos */
 function ckEditAll(part, fn){
   const d = part === "state" || part === "simS" || part === "simI" ? null : [];
-  for (const s of Object.values(CK.map)) { if (["places", "rep", "off"].includes(part) && s[part] === undefined) continue; s[part] = ckIntern(CK.pool, fn(ckGet(CK.pool, s[part], d))); }
+  for (const s of Object.values(CK.map)) { if (["places", "rep", "off", "goals"].includes(part) && s[part] === undefined) continue; s[part] = ckIntern(CK.pool, fn(ckGet(CK.pool, s[part], d))); }
   CK.dirty = true;
 }
 function ckBackfillSim(st){
@@ -5171,7 +5698,7 @@ function climaEl(st){
   if (cl.tipo && WX[cl.tipo]) r.append(fieldEl("Estação no começo", "cl-est", "select", String(cl.est0 || 0), {options: WX[cl.tipo].s.map((x, i) => [String(i), x[0]])}));
   w.append(r);
   const c = agClock(st);
-  if (cl.tipo && WX[cl.tipo]) w.append(el("p", "hint", c ? "Hoje (dia " + c.day + "): " + weatherFor(st, c.day).w + " · " + weatherFor(st, c.day).se + ". Amanhã: " + weatherFor(st, c.day + 1).w + "." : "Com a simulação ligada, o tempo muda dia a dia pelo relógio da história. Sem ela, o narrador só sabe a estação."));
+  if (cl.tipo && WX[cl.tipo]) w.append(el("p", "hint", c ? "Hoje (dia " + c.day + "): " + weatherFor(st, c.day).w + " · " + weatherFor(st, c.day).se + ". Amanhã: " + weatherFor(st, c.day + 1).w + "." : "O tempo muda dia a dia pelo relógio da história, que começa a contar na primeira atualização do estado da cena. Até lá, o narrador só sabe a estação."));
   else w.append(el("p", "hint", "Escolha um clima e o app decide o tempo de cada dia (chuva, frio, calor), de um jeito coerente com a estação. O narrador recebe o tempo de hoje e a previsão de amanhã."));
   return w;
 }
@@ -5802,7 +6329,7 @@ function ask(input, opts){
 function modelLabel(){ if (S.sample) return "Claude"; const m = !IN_CLAUDE && activeModel(); return m ? (m.name || m.model) : "nenhum"; }
 const kfmt = n => n >= 1000 ? (Math.round(n / 100) / 10) + "K" : String(n);
 const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
-function respTokens(m){ return Number(m.maxTokens) > 0 ? Number(m.maxTokens) : ({curta:500, media:900, longa:1500})[prefs.length] || 900; }
+function respTokens(m){ return (Number(m.maxTokens) > 0 ? Number(m.maxTokens) : ({curta:500, media:900, longa:1500})[prefs.length] || 900) + (prefs.plan ? 220 : 0); }
 function maxBytes(){
   const m = !S.sample && activeModel(); if (!m) return MAX_BYTES;
   const ctx = Number(m.ctx) || 16000;
@@ -6111,6 +6638,6 @@ async function boot(){
 }
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo};
+if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj};
 })();
 </script>
