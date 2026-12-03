@@ -31,6 +31,7 @@ Leia isto primeiro, seja você (Kelvin) ou uma conversa nova com o Claude. Aqui 
 - 18/11/2026 (visual Noite): quase preto com violeta (claro: branco com roxo), Space Grotesk e Inter, balões na conversa, caixa de mensagem flutuante e histórias recentes na biblioteca. As opções de design ficam no canvas “Mesa de RP — opções de design” do Claude.
 - 24/11/2026: ⏪ Voltar até aqui em qualquer mensagem (inclusive as antigas): desfaz aquele momento e tudo depois, restaura as anotações pelo ponto de volta ou pede à IA que limpe da memória o que foi desfeito, com Desfazer a volta. Corrigido: arrastar a linha de botões das mensagens pedia outra versão da resposta.
 - 01/12/2026: 🔞 Conteúdo adulto em Ajustes e por história (Contido, Maduro, Explícito), com confirmação de idade e limites fixos (só adultos, consentimento, nada sob poder, coação ou inconsciência).
+- 03/12/2026 (ideias do SillyTavern e do AI Dungeon): 🧭 Direção escondida para a próxima resposta; 🧭 Regerar com pedido e Corrigir só um detalhe; ✍️ Por mim (a IA escreve a ação do jogador a partir de um rascunho); ⚡ Reviravolta; 💭 Pensamentos dos personagens (só o jogador vê); ❓ Perguntar ao narrador fora da história (dá para fixar a resposta); 🎯 Objetivos (o anotador marca quando cumpre; Voltar desfaz); 💞 Vínculo (confiança, afeto e tensão de 0 a 100); começo personalizado e personas salvas na tela de início; anti-repetição e expressões proibidas; Pensar antes de escrever (plano escondido); atalhos de texto; estatísticas da história; aviso no título quando a resposta fica pronta; card de novidades na biblioteca; 🕐 relógio da história sem a simulação (o anotador conta dia e hora; agenda e clima passam a funcionar); 🔎 O que o narrador lê (Memória).
 - Linha do tempo: Voltar, Regerar, trocar de versão, editar a última resposta e Ramificar levam o estado junto; "Recalcular do zero" para histórias antigas.
 - Simulação: fome, sede, energia, higiene, necessidades, saúde, relógio, inventário realista.
 - Idiomas: tradução por IA, Google e offline (Bergamot); dicionário de palavras aprendidas em cena, com níveis e revisão.
@@ -65,6 +66,12 @@ Leia isto primeiro, seja você (Kelvin) ou uma conversa nova com o Claude. Aqui 
 - [ ] Lugares: o anotador cria e atualiza sem inventar?
 - [ ] Realismo Cru: o mundo cobra sem ficar sádico? E o Leve continua divertido?
 - [ ] Enquanto isso: os fatos de fora de cena aparecem aos poucos, sem despejar tudo?
+- [ ] 🧭 Direção e Regerar com pedido: o narrador segue sem citar a instrução? "Só corrigir" mexe só no que foi pedido?
+- [ ] ✍️ Por mim imita o seu jeito de escrever (pessoa, tamanho, formato)?
+- [ ] 💭 Pensamentos combinam com a personalidade e não inventam segredos?
+- [ ] 🎯 Objetivos e 💞 Vínculo: o anotador marca na hora certa e o vínculo muda devagar?
+- [ ] Anti-repetição: as expressões repetidas somem das respostas seguintes?
+- [ ] Pensar antes de escrever: o plano nunca aparece na tela?
 
 ## Ideias para depois
 
@@ -75,7 +82,6 @@ Feito em 18/11/2026 (saiu desta lista): ~~cena rápida~~ (o botão Continuar já
 - Exportar também em PDF (o ePub já existe).
 - Sincronização dentro do app do Claude: não dá por ora, porque o app não acessa a internet (só o Claude). Os dados já aparecem em todos os aparelhos da mesma conta do Claude; para levar ao site, use "Copiar tudo" e cole lá.
 - Gerar as imagens de expressão dentro do app, se surgir um gerador disponível.
-- Agenda: avisar o narrador também sem simulação, com um relógio simples da história.
 
 ## Problemas conhecidos
 
