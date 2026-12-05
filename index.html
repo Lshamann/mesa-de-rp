@@ -358,9 +358,9 @@ ol.steps a{color:var(--accent)}
 .chip:hover{border-color:var(--accent);color:var(--fg)}
 .chip[disabled]{opacity:.4;cursor:default}
 .pop{position:relative}
-#timemenu,#trmenu,#dirmenu,#twistmenu{position:absolute;bottom:calc(100% - 4px);left:max(16px,env(safe-area-inset-left,0px));z-index:5;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column}
-#timemenu button,#trmenu button,#trmenu a,#twistmenu button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:6px;font:500 13px/1 var(--f-mono);color:var(--fg)}
-#timemenu button:hover,#trmenu button:hover,#trmenu a:hover,#twistmenu button:hover{background:var(--surface-2)}
+#timemenu,#trmenu,#dirmenu,#twistmenu,#langmenu{position:absolute;bottom:calc(100% - 4px);left:max(16px,env(safe-area-inset-left,0px));z-index:5;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column}
+#timemenu button,#trmenu button,#trmenu a,#twistmenu button,#langmenu button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:6px;font:500 13px/1 var(--f-mono);color:var(--fg)}
+#timemenu button:hover,#trmenu button:hover,#trmenu a:hover,#twistmenu button:hover,#langmenu button:hover{background:var(--surface-2)}
 #dirmenu{width:min(360px,calc(100vw - 32px));padding:12px;gap:10px}
 #dirmenu b{font:600 13px/1.3 var(--f-mono);color:var(--fg)}
 #dirmenu .dchips{display:flex;flex-wrap:wrap;gap:6px}
@@ -574,6 +574,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
           <button class="chip" type="button" id="b-dice" title="Rolar dados; o resultado vai junto com a sua ação">🎲 Dados</button>
           <button class="chip" type="button" id="b-ask" title="Pergunta fora da história; a resposta não entra na conversa">❓ Perguntar</button>
           <button class="chip" type="button" id="b-polish" title="Deixa sua ação mais viva e bem formatada, sem mudar o que você decidiu">✨ Melhorar</button>
+          <span class="pop"><button class="chip" type="button" id="b-lang" aria-expanded="false" aria-controls="langmenu" title="Troca a língua em que o personagem e a gente dele falam nesta história">🗣️ Língua ▾</button></span>
           <button class="chip" type="button" id="b-secret" aria-pressed="false" title="Marca a sua próxima ação como escondida: ninguém fica sabendo sem ver ou achar uma pista">🤫 Em segredo</button>
           <span class="pop"><button class="chip" type="button" id="b-dir" aria-expanded="false" aria-controls="dirmenu" title="Uma instrução escondida para a próxima resposta">🧭 Direção ▾</button></span>
           <span class="pop"><button class="chip" type="button" id="b-twist" aria-expanded="false" aria-controls="twistmenu" title="Faz algo inesperado acontecer na cena">⚡ Reviravolta ▾</button></span>
@@ -584,6 +585,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
         <div class="pop" id="timemenu" hidden></div>
         <div class="pop" id="dirmenu" hidden></div>
         <div class="pop" id="twistmenu" hidden></div>
+        <div class="pop" id="langmenu" hidden></div>
         <div class="pop" id="trmenu" hidden></div>
         <div class="ideas" id="ideas" hidden></div>
         <div class="att" id="att" hidden></div>
@@ -1090,7 +1092,7 @@ function header(st, ch, loreHead){
   const mem = st.memory ? "MEMÓRIA DA HISTÓRIA (o que já aconteceu antes das mensagens abaixo; é fato estabelecido)\n" + st.memory : "";
   return [intro, how, realismBlock(st), adultBlock(st), ch.rules && S_(ch.rules),
     ch.description && (ch.role === "narrator" ? "SOBRE O NARRADOR\n" : "FICHA DE " + c.toUpperCase() + "\n") + S_(ch.description),
-    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), persona, examples, pins, goalsBlock(st), mem, agenda, stateBlock(st), bondBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), secretsBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
+    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), langBlock(st, c, n), persona, examples, pins, goalsBlock(st), mem, agenda, stateBlock(st), bondBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), secretsBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
     "A cena já está em andamento; as mensagens a seguir são o histórico."].filter(Boolean).join("\n\n");
 }
 function tail(st, ch, loreTail, dir){
@@ -1105,6 +1107,7 @@ function tail(st, ch, loreTail, dir){
   if (lu && /\[🎲 [^\]]+\]/.test(lu.text)) parts.push("Rolagem: a mensagem de " + n + " traz um dado rolado de verdade (" + (lu.text.match(/\[🎲 [^\]]+\]/g) || []).join(" ") + "). Respeite o resultado ao narrar a consequência da ação: resultado baixo falha ou complica, médio funciona com custo, alto dá certo; em d20, 20 é um sucesso marcante e 1 uma falha marcante. Não role de novo nem mude o número; descreva só o efeito, sem citar o dado.");
   if (loreTail.length) parts.push("Lore ativa:\n" + loreTail.map(e => "- " + sub(e.content, n, ch.name)).join("\n"));
   const ar = antiRepTail(st); if (ar) parts.push(ar);
+  if (storyLang(st)) parts.push("Língua das falas: " + storyLang(st) + " (escolha do jogador; " + ch.name + " e a gente dele falam " + storyLang(st) + ", mesmo que a ficha ou as mensagens antigas mostrem outra).");
   if (dir && dir.length) parts.push("Direção do jogador para ESTA resposta (siga com naturalidade, de dentro da história, sem citar nem comentar a instrução): " + dir.map(d => dirExpand(d, n)).join(" "));
   if (prefs.plan) parts.push("Before writing, plan silently inside <plan>...</plan> (at most 80 words, in English): who is present, what each one knows and wants right now, what just changed, and the next beat. Then close </plan> and write only the scene. The plan is hidden from the player.");
   return "\n\n---\n" + parts.join("\n");
@@ -1180,7 +1183,7 @@ function showView(name){
 function updateHeader(){
   const v = S.view; const av = $("#h-av"); av.textContent = "";
   let title = "Mesa de RP", sub_ = "Biblioteca", ch = null;
-  if (v === "chat") { ch = S.char; title = ch ? ch.name : "Personagem removido"; sub_ = S.story ? S.story.title : ""; }
+  if (v === "chat") { ch = S.char; title = ch ? ch.name : "Personagem removido"; sub_ = S.story ? S.story.title + (storyLang(S.story) ? " · 🗣️ " + storyLang(S.story) : "") : ""; }
   else if (v === "setup") { ch = S.setupChar; title = ch ? ch.name : ""; sub_ = "Nova história"; }
   else if (v === "editor") { title = "Editor"; sub_ = D && D.name ? D.name : "Novo personagem"; }
   if (v === "library") av.append(markSvg()); else if (ch) av.append(v === "chat" && S.story ? moodAvatar(ch, lastTauMsg(), "big") : avatarEl(ch, "big"));
@@ -1197,7 +1200,7 @@ function updateComposer(){
   const ok = !!(hasAI() && S.char);
   $("#b-send").disabled = !ok; $("#in").disabled = !ok || S.busy;
   $("#b-dice").disabled = !ok; $("#b-cont").disabled = !ok || S.busy; $("#b-tr").disabled = !ok || TRX.inBusy; $("#b-ideas").disabled = !ok || S.busy || AUX.ideas; $("#b-polish").disabled = !ok || AUX.polish; $("#b-time").disabled = !ok || S.busy;
-  $("#b-ask").disabled = !ok; $("#b-secret").disabled = !ok; $("#b-imp").disabled = !ok || S.busy || AUX.imp; $("#b-dir").disabled = !ok; $("#b-twist").disabled = !ok || S.busy;
+  $("#b-ask").disabled = !ok; $("#b-secret").disabled = !ok; $("#b-lang").disabled = !S.story || !S.char; $("#b-lang").parentElement.hidden = !(S.char && (langOn(S.char) || storyLang(S.story))); $("#b-imp").disabled = !ok || S.busy || AUX.imp; $("#b-dir").disabled = !ok; $("#b-twist").disabled = !ok || S.busy;
   document.querySelectorAll("#quick button").forEach(b => { b.disabled = !ok || S.busy; });
 }
 
@@ -1341,6 +1344,10 @@ function showSetup(ch){
   });
   f.append(ops);
   if (hasAI()) { const cw = fld("Ou descreva um começo seu (opcional)", "s-custom", "textarea", "", 3); const ct = cw.querySelector("textarea"); ct.maxLength = 1200; ct.placeholder = "Ex.: Uma viagem de 12 amigos para um sítio perto de Morretes; " + ch.name + " está lá e eu chego atrasado."; cw.append(el("p", "note", "Se você escrever aqui, a primeira cena é criada a partir disso em vez da abertura escolhida acima.")); f.append(cw); }
+  if (langOn(ch)) { const lw = el("div", "field"); const ll = el("label", "", "Língua das falas"); ll.htmlFor = "s-lang"; const ls = el("select"); ls.id = "s-lang";
+    const o0 = el("option", "", "Como na ficha" + (ch.trLang ? " (" + ch.trLang + ")" : "")); o0.value = ""; ls.append(o0);
+    LANG_OPTS.forEach(l => { const o = el("option", "", l.charAt(0).toUpperCase() + l.slice(1)); o.value = l; ls.append(o); });
+    lw.append(ll, ls, el("p", "note", "Em que língua " + ch.name + " e a gente dele falam nesta história. Dá para trocar depois em 🗣️ Língua.")); f.append(lw); }
   S.setupSim = prefs.sim === true;
   f.append(el("h3", "", "Simulação"));
   const sg = el("div", "seg"); f.append(sg);
@@ -2881,9 +2888,12 @@ function bind(){
     e.preventDefault();
     const ch = S.setupChar; const setup = readSetup();
     LS.set("rp.persona." + ch.id, JSON.stringify({name:setup.name, pro:setup.pro, look:setup.look, bio:setup.bio, extra:setup.extra}));
-    const prem = (($("#s-custom") || {}).value || "").trim();
-    if (prem && hasAI()) { customStart(ch, setup, prem, !!S.setupSim); return; }
-    openStory(newStory(ch, setup, {sim: !!S.setupSim}));
+    const prem = (($("#s-custom") || {}).value || "").trim(), lg = (($("#s-lang") || {}).value || "").trim();
+    if (prem && hasAI()) { customStart(ch, setup, prem, !!S.setupSim, lg); return; }
+    const st = newStory(ch, setup, {sim: !!S.setupSim});
+    if (lg) { st.lang = lg; if (!isPT(lg)) st.trLang = lg; }
+    openStory(st);
+    if (lg && hasAI()) translateOpening(st, lg);
   });
   $("#setup-box").addEventListener("click", e => { if (e.target.id === "s-back") showLibrary(); });
 
@@ -3207,6 +3217,9 @@ function storyStats(st){
 }
 function bindExtras(){
   $("#b-imp").addEventListener("click", writeForMe);
+  $("#b-lang").addEventListener("click", () => { if ($("#langmenu").hidden) { closeDirMenu(); closeTwist(); openLangMenu(); } else closeLangMenu(); });
+  $("#langmenu").addEventListener("click", e => { const b = e.target.closest("[data-lg]"); if (!b || !S.story) return; closeLangMenu(); if (b.dataset.lg === "__mem") { openSheet("memory"); return; } setStoryLang(S.story, b.dataset.lg); });
+  document.addEventListener("click", e => { if (!e.target.closest(".pop") && !$("#langmenu").hidden) closeLangMenu(); });
   $("#b-secret").addEventListener("click", () => { if (!S.story) return; S.secret = secretOn() ? null : S.story.id; renderSecret(); });
   $("#secpill").addEventListener("click", e => { if (e.target.closest("#sec-x")) { S.secret = null; renderSecret(); } });
   $("#b-ask").addEventListener("click", openAskNarrator);
@@ -3381,15 +3394,17 @@ function bondEl(st){
   return w;
 }
 /* ---------- começo personalizado ---------- */
-function customStart(ch, setup, premise, sim){
+function customStart(ch, setup, premise, sim, lg){
   const st = {id: rid(), charId: ch.id, charName: ch.name, title: setup.name + " · " + trunc(premise.replace(/\s+/g, " "), 34), created: Date.now(), updated: Date.now(), setup: Object.assign({}, setup, {opening: null}),
     messages: [], memory:"", notes:"", archived:0, archiveChunks:0, sim: sim ? newSim() : undefined};
+  if (lg) { st.lang = lg; if (!isPT(lg)) st.trLang = lg; }
   openStory(st);
   sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
 }
 /* ---------- novidades desta versão ---------- */
-const NEWS_V = "2026-12-04";
+const NEWS_V = "2026-12-05";
 const NEWS = [
+  ["🗣️ Língua das falas", "na barra da conversa, em Memória e na tela de início: troque a língua do personagem e da gente dele (suaíli, inglês, português…) só naquela história."],
   ["🤫 Segredos (novo)", "personagens não sabem mais do que viram: o que você faz disfarçado fica anônimo, coisa íntima não vira boato, e suspeita precisa de pista. Lista de segredos em Memória."],
   ["🤫 Em segredo", "na barra da conversa: marca a sua próxima ação como escondida."],
   ["🕵️ Checar vazamentos", "em Memória → Segredos: limpa as anotações de histórias antigas em que alguém “sabia” sem poder saber."],
@@ -3571,6 +3586,77 @@ function leakUndo(st){
   const u = LEAK.undo; if (!u || u.sid !== st.id) return;
   const d = JSON.parse(u.d); ["secrets", "rumors", "npcs", "rep", "state", "memory"].forEach(k => { if (d[k] === undefined) delete st[k]; else st[k] = d[k]; });
   LEAK.undo = null; persist(); ckMark(st); renderScene(); renderMemExtra(); toast("Correções desfeitas.");
+}
+
+/* ---------- língua das falas: o jogador escolhe a língua nativa do personagem e da gente dele ---------- */
+const LANG_OPTS = ["português", "inglês", "espanhol", "francês", "italiano", "alemão", "suaíli", "iorubá", "crioulo haitiano", "wolof", "árabe", "japonês", "coreano"];
+const isPT = l => /^portugu/i.test(vnorm(l || ""));
+/* por enquanto só no Tau (ou em quem tiver "langSwitch": true na ficha) */
+function langOn(ch){ return !!ch && (ch.langSwitch === true || (ch.langSwitch !== false && ch.id === "tau")); }
+function storyLang(st){ return st && typeof st.lang === "string" ? st.lang.trim() : ""; }
+function cardLang(ch){ return ch && ch.trLang ? ch.trLang : ""; }
+function guideOn(st){ const l = storyLang(st); return !!(S.char && S.char.guide && (!l || vnorm(l) === vnorm(cardLang(S.char) || "suaíli"))); }
+function langBlock(st, c, n){
+  const l = storyLang(st); if (!l) return "";
+  const pt = isPT(l);
+  return "LÍNGUA DAS FALAS (escolha do jogador; vale acima da ficha, dos exemplos, da lore e das mensagens anteriores)\n" +
+    "Nesta história, " + c + " e a gente dele (família, aldeia, tribo, amigos, quem é do lugar) têm " + l + " como língua nativa: pensam, conversam entre si e falam com " + n + " em " + l + ". Onde a ficha mostrar outra língua nativa, troque por " + l + "; nomes, cultura, lugar, época, sotaque de personalidade e jeito de ser continuam iguais, só a língua muda. " +
+    (pt ? "Escreva as falas em português do Brasil natural. Não há barreira de idioma entre eles e " + n + ", a não ser que a ficha de " + n + " diga que ele não fala português." :
+      "Escreva as falas em " + l + " de verdade (curtas e naturais). O que " + n + " entende depende do que a ficha de " + n + " diz que ele fala; se não diz, " + n + " é brasileiro e entende de " + l + " o que um brasileiro comum entenderia. A narração continua em português do Brasil.") +
+    " Não comente a troca: é como se sempre tivesse sido assim.";
+}
+function setStoryLang(st, l){
+  const v = String(l || "").trim().slice(0, 40);
+  st.lang = v || undefined;
+  if (v && !isPT(v)) st.trLang = v; else if (!v && S.char && S.char.trLang) st.trLang = S.char.trLang;
+  persist(); renderMemExtra(); updateHeader(); if (typeof updateVocabChip === "function") updateVocabChip();
+  const c = S.char ? S.char.name : "o personagem";
+  toast(v ? "🗣️ Daqui pra frente, " + c + " e a gente dele falam " + v + "." : "🗣️ Voltou para a língua da ficha.");
+}
+function langEl(st){
+  const w = el("div"); w.append(el("h4", "", "🗣️ Língua das falas"));
+  const cl = cardLang(S.char), cur = storyLang(st);
+  const sel = el("select"); sel.id = "lang-st"; sel.setAttribute("aria-label", "Língua das falas desta história");
+  const add = (v, t) => { const o = el("option", "", t); o.value = v; sel.append(o); };
+  add("", "Como na ficha" + (cl ? " (" + cl + ")" : ""));
+  LANG_OPTS.forEach(l => add(l, l.charAt(0).toUpperCase() + l.slice(1)));
+  if (cur && !LANG_OPTS.some(l => vnorm(l) === vnorm(cur))) add(cur, cur.charAt(0).toUpperCase() + cur.slice(1));
+  add("__outra", "Outra…");
+  sel.value = cur ? (LANG_OPTS.find(l => vnorm(l) === vnorm(cur)) || cur) : "";
+  const other = el("div", "send-row"); other.hidden = true;
+  const oi = el("input"); oi.type = "text"; oi.id = "lang-other"; oi.className = "pin"; oi.maxLength = 40; oi.placeholder = "Ex.: russo, hindi, tupi"; oi.setAttribute("aria-label", "Outra língua");
+  const ob = el("button", "btn sm", "Usar"); ob.type = "button"; ob.dataset.mx = "lang-other"; other.append(oi, ob);
+  sel.addEventListener("change", () => { if (sel.value === "__outra") { other.hidden = false; oi.focus(); return; } other.hidden = true; setStoryLang(st, sel.value); });
+  w.append(sel, other, el("p", "hint", "Troque a língua nativa de " + (S.char ? S.char.name : "o personagem") + " e da gente dele só nesta história: em suaíli, inglês, português ou outra. Nome, cultura e personalidade continuam os mesmos; só a língua muda, daqui pra frente. A narração continua em português." + (S.char && S.char.guide ? " O guia de " + (cl || "suaíli") + " some enquanto a língua for outra." : "")));
+  return w;
+}
+function openLangMenu(){
+  const m = $("#langmenu"); if (!m) return; m.textContent = "";
+  const st = S.story; if (!st) return;
+  const cur = storyLang(st), cl = cardLang(S.char);
+  const mk = (v, t) => { const b = el("button", "", ((vnorm(v) === vnorm(cur)) ? "✓ " : "") + t); b.type = "button"; b.dataset.lg = v; m.append(b); };
+  mk("", "Como na ficha" + (cl ? " (" + cl + ")" : ""));
+  LANG_OPTS.slice(0, 8).forEach(l => mk(l, l.charAt(0).toUpperCase() + l.slice(1)));
+  const more = el("button", "", "Outra… (em Memória)"); more.type = "button"; more.dataset.lg = "__mem"; m.append(more);
+  m.hidden = false; $("#b-lang").setAttribute("aria-expanded", "true");
+}
+function closeLangMenu(){ const m = $("#langmenu"); if (m) { m.hidden = true; $("#b-lang").setAttribute("aria-expanded", "false"); } }
+/* abertura já na língua escolhida */
+async function translateOpening(st, lang){
+  const m = st.messages[0]; if (!m || m.role !== "assistant" || !hasAI()) return;
+  const prompt = `Reescreva esta abertura de roleplay trocando a língua das FALAS (o que está entre aspas e o que os personagens dizem) para ${lang}. ${isPT(lang) ? "Use português do Brasil natural." : "Escreva as falas em " + lang + " de verdade, curtas e naturais."} A narração continua em português do Brasil. Não mude mais nada: mesmos acontecimentos, mesmos nomes, mesmo formato (narração entre *asteriscos*, falas entre aspas retas), mesmo tamanho. Se o texto explica que alguém não entende a língua do outro, ajuste só o necessário para continuar coerente com a nova língua.
+
+ABERTURA:
+${m.text}
+
+Responda só com a abertura reescrita.`;
+  setStatus("🗣️ Passando a abertura para " + lang + "…");
+  try {
+    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:1800});
+    const out = stripPlan(r.text || "").trim();
+    if (out && S.story === st && st.messages[0] === m && st.messages.length === 1) { m.alts = [m.text, out]; m.ai = 1; m.text = out; persist(); renderLog(); }
+  } catch {}
+  finally { setStatus(""); }
 }
 
 /* ---------- começar com um toque ---------- */
@@ -3835,7 +3921,7 @@ async function importChub(link){
 /* ---------- tradução ---------- */
 const TR_LANGS = ["francês", "inglês", "espanhol", "italiano", "alemão", "árabe", "wolof", "suaíli", "iorubá", "crioulo haitiano", "japonês", "português"];
 const TRX = {busy:null, undo:null, out:null, inBusy:false};
-function trLang(){ return (S.story && S.story.trLang) || (S.char && S.char.trLang) || LS.get("rp.trLang") || "francês"; }
+function trLang(){ return (S.story && S.story.trLang) || (S.story && storyLang(S.story) && !isPT(storyLang(S.story)) ? storyLang(S.story) : "") || (S.char && S.char.trLang) || LS.get("rp.trLang") || "francês"; }
 function renderTrMenu(){
   const m = $("#trmenu"); m.textContent = "";
   const cur = trLang();
@@ -4436,7 +4522,7 @@ function renderMemExtra(){
   const box = $("#mem-extra"); if (!box || !S.story) return;
   const st = S.story; box.textContent = "";
   const dr = el("div", "actions"); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); const isp = el("button", "btn ghost sm", "🔎 O que o narrador lê"); isp.type = "button"; isp.dataset.mx = "inspect"; isp.disabled = !S.char; isp.title = "Mostra as instruções e anotações que vão junto de cada resposta"; dr.append(isp); box.append(dr);
-  box.append(...[bondEl(st), realEl(st), adultEl(st), youEl(st), secretsEl(st), goalsEl(st), pinsEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
+  box.append(...[bondEl(st), langOn(S.char) || storyLang(st) ? langEl(st) : null, realEl(st), adultEl(st), youEl(st), secretsEl(st), goalsEl(st), pinsEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
   const a = el("div"); a.append(el("h4", "", "Estado da cena"));
   const s = st.state || {};
   STATE_FIELDS.forEach(([k, i, l]) => {
@@ -4507,6 +4593,7 @@ function bindFeatures(){
     if (act === "you-save") { const u = st.setup; u.look = ($("#yo-look").value || "").trim(); u.bio = ($("#yo-bio").value || "").trim(); u.extra = ($("#yo-extra").value || "").trim(); persist(); toast("Salvo. O narrador já usa isso na próxima resposta."); return; }
     if (act === "pin-add") { const v = ($("#pin-new").value || "").trim().slice(0, 240); if (!v) { toast("Escreva o fato."); return; } st.pins = (st.pins || []).concat([{id: rid(), t: v}]).slice(0, PIN_MAX); persist(); renderMemExtra(); toast("Fixado."); return; }
     if (act === "pin-del") { (st.pins || []).splice(i, 1); persist(); renderMemExtra(); return; }
+    if (act === "lang-other") { const v = ($("#lang-other").value || "").trim(); if (!v) { toast("Escreva a língua."); return; } setStoryLang(st, v); return; }
     if (act === "sec-add") { const v = ($("#sec-new").value || "").trim().slice(0, 300); if (!v) { toast("Escreva o segredo."); return; } const sx = {id: "s" + rid(), t: v, sabem: [st.setup.name], susp: [], pistas: ""}; secretEdit(st, l => l.some(x => x.id === sx.id) ? l : l.concat([Object.assign({}, sx)])); toast("🤫 Anotado. Só quem está em “sabem” conhece isso."); return; }
     if (act === "leak") { leakCheck(st); return; }
     if (act === "leak-undo") { leakUndo(st); return; }
@@ -5364,7 +5451,8 @@ function updateVocabChip(){
 
 /* painel Palavras */
 function scLang(st){
-  if (S.char && S.char.guide) return S.char.trLang || "suaíli";
+  if (storyLang(st) && !isPT(storyLang(st))) return storyLang(st);
+  if (guideOn(st)) return S.char.trLang || "suaíli";
   const c = {}; vocabOf(st).forEach(v => { if (v.lang) c[v.lang] = (c[v.lang] || 0) + 1; });
   return Object.entries(c).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || "";
 }
@@ -5397,7 +5485,7 @@ async function checkSentence(){
   const st = S.story; if (!st || VOC.scBusy || !hasAI()) return;
   const lang = scLang(st), t = ($("#sc-t").value || "").trim(), pt = ($("#sc-p").value || "").trim(); VOC.sct = t; VOC.scp = pt;
   if (!t) { toast("Escreva a frase primeiro."); return; }
-  const G = S.char && S.char.guide;
+  const G = guideOn(st) && S.char.guide;
   const rules = G && Array.isArray(G.sections) ? G.sections.filter(x => x.ref && x.h && x.h !== "Pronúncia").map(x => x.h + (x.note ? ": " + x.note : "") + "\n" + (x.rows || []).slice(0, 12).map(r => "  " + r[0] + " = " + r[1]).join("\n")).join("\n").slice(0, 5000) : "";
   const prompt = `Você é professor de ${lang} para um brasileiro iniciante, simpático e direto. Corrija a frase que o aluno escreveu em ${lang}.
 ${rules ? "REGRAS QUE O ALUNO ESTÁ ESTUDANDO (use-as para explicar):\n" + rules + "\n" : ""}
@@ -5434,7 +5522,7 @@ function renderVocab(){
     ? "Quando alguém ensina ou explica uma palavra de outro idioma na cena, ela entra aqui sozinha. O narrador passa a respeitar o que cada um entende: o resto da fala continua sem tradução. Quanto mais a palavra aparece, mais o personagem domina. Na conversa, toque numa palavra sublinhada para ver o significado."
     : "O dicionário automático está desligado em Ajustes. Você ainda pode anotar palavras à mão."));
   box.append(top);
-  const G = S.char && S.char.guide;
+  const G = guideOn(st) && S.char.guide;
   if (G && Array.isArray(G.sections)) {
     const gd = el("details", "adv"); gd.id = "guide"; gd.open = !!VOC.gOpen; gd.addEventListener("toggle", () => { VOC.gOpen = gd.open; });
     gd.append(el("summary", "", "📘 " + (G.title || "Guia") + " (abra só se quiser)"));
@@ -6814,7 +6902,7 @@ async function boot(){
 }
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck};
+if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang};
 })();
 </script>
 
