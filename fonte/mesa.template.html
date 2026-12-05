@@ -379,6 +379,8 @@ ol.steps a{color:var(--accent)}
 .news ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .news summary{cursor:pointer}
 pre.inspect{margin:0;max-height:58vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.leaklist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font:400 14px/1.5 var(--f-body)}
+#b-secret[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pchips .hint{margin:0}
 .qa{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
@@ -571,6 +573,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
           <button class="chip" type="button" id="b-dice" title="Rolar dados; o resultado vai junto com a sua ação">🎲 Dados</button>
           <button class="chip" type="button" id="b-ask" title="Pergunta fora da história; a resposta não entra na conversa">❓ Perguntar</button>
           <button class="chip" type="button" id="b-polish" title="Deixa sua ação mais viva e bem formatada, sem mudar o que você decidiu">✨ Melhorar</button>
+          <button class="chip" type="button" id="b-secret" aria-pressed="false" title="Marca a sua próxima ação como escondida: ninguém fica sabendo sem ver ou achar uma pista">🤫 Em segredo</button>
           <span class="pop"><button class="chip" type="button" id="b-dir" aria-expanded="false" aria-controls="dirmenu" title="Uma instrução escondida para a próxima resposta">🧭 Direção ▾</button></span>
           <span class="pop"><button class="chip" type="button" id="b-twist" aria-expanded="false" aria-controls="twistmenu" title="Faz algo inesperado acontecer na cena">⚡ Reviravolta ▾</button></span>
           <button class="chip" type="button" id="b-cont" title="Deixa a cena seguir sem uma ação sua">Continuar</button>
@@ -584,6 +587,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
         <div class="ideas" id="ideas" hidden></div>
         <div class="att" id="att" hidden></div>
         <div class="dirpill" id="dirpill" hidden></div>
+        <div class="dirpill" id="secpill" hidden><span>🤫 A próxima ação é em segredo: só sabe quem vir e reconhecer você.</span><button class="txt" type="button" id="sec-x">Tirar</button></div>
         <div class="send-row">
           <textarea id="in" rows="1" placeholder="O que você faz ou diz?" aria-label="Sua ação ou fala"></textarea>
           <button class="btn" type="button" id="b-send">Enviar</button>
@@ -1067,6 +1071,10 @@ function header(st, ch, loreHead){
   - Show, don't tell: reveal feelings through body language, expressions, gestures, actions and dialogue, not by stating what someone feels.
   - Avoid positivity bias: characters keep realistic positive AND negative traits; they make mistakes, lie, sulk, are petty, cold or cruel when that is who they are, and things do not always go ${n}'s way.
   - Mind reading disabled: treat ${n}'s narrated thoughts and inner feelings as unsaid unless ${n} shows them; characters only react to what they actually see, hear or notice.
+  - Knowledge is not shared: everything in these notes (memory, summaries, scene state, rumors, secrets, lore) is what YOU, the narrator, know, never what the characters know. A character knows only what they personally witnessed, were told by someone who knew, or can deduce from a concrete clue they actually saw. Before anyone mentions, hints at or reacts to something, ask: how would THIS person know? If there is no answer, they don't.
+  - Anonymity holds: if ${n} acts alone, hidden, masked or disguised, witnesses only know what they saw (a masked figure, a car, a voice), never who it was. ${n} is not the default suspect just because ${n} is the protagonist; in a world full of people nobody jumps to ${n} without a specific link (a motive they know about plus a clue that points to ${n}). Suspicion stays uncertain and is spread over several plausible people.
+  - Clean work stays clean: if ${n} covered the tracks well, investigations stall, follow wrong leads or blame someone else. Exposure needs ${n}'s own mistake or evidence that appears in a scene, and you show how it was found.
+  - Private moments stay private: what ${n} and someone else did or said alone is not known by others unless someone saw it, overheard it or was told.
   - Do not moralize or judge ${n}'s choices; consequences come from inside the world, through the characters.
   - Keep it coherent emotionally, logically and in time; develop the plot slowly and organically, at a steady pace.
 - Continuidade: lembre corpo, ferimentos, itens, roupas, hora do dia, clima, lugar e o que cada personagem sabe e não sabe. Personagens têm objetivos próprios e vida fora da cena; reagem na medida do que acontece.
@@ -1081,7 +1089,7 @@ function header(st, ch, loreHead){
   const mem = st.memory ? "MEMÓRIA DA HISTÓRIA (o que já aconteceu antes das mensagens abaixo; é fato estabelecido)\n" + st.memory : "";
   return [intro, how, realismBlock(st), adultBlock(st), ch.rules && S_(ch.rules),
     ch.description && (ch.role === "narrator" ? "SOBRE O NARRADOR\n" : "FICHA DE " + c.toUpperCase() + "\n") + S_(ch.description),
-    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), persona, examples, pins, goalsBlock(st), mem, agenda, stateBlock(st), bondBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
+    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), persona, examples, pins, goalsBlock(st), mem, agenda, stateBlock(st), bondBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), secretsBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
     "A cena já está em andamento; as mensagens a seguir são o histórico."].filter(Boolean).join("\n\n");
 }
 function tail(st, ch, loreTail, dir){
@@ -1113,6 +1121,7 @@ function buildTurns(st, ch, upto, o = {}){
       if (k === lastIdx) { imgId = m.imgId; t += "\n\n(" + st.setup.name + " mostra a imagem anexada. Olhe a imagem e faça a cena reagir ao que ela mostra, de dentro da história. Se for algo que só " + st.setup.name + " vê, como uma foto no celular, os personagens só sabem o que puderem ver ou ouvir.)"; }
       else t += "\n\n[Neste ponto, " + st.setup.name + " mostrou uma imagem; a reação está na resposta seguinte.]";
     }
+    if (m.secret && m.role === "user") t = secretNote(st.setup.name) + "\n" + t;
     turns.push({role: m.role, content: t});
   });
   turns[turns.length - 1].content += tail(st, ch, lore.filter(e => e.pos === 1), dir);
@@ -1164,7 +1173,7 @@ function showView(name){
   if (!$("#io").hidden) ioClose();
   VIEWS.forEach(v => { $("#v-" + v).hidden = v !== name; });
   if (name !== "chat" && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch {} VOICE.on = null; }
-  renderScene(); renderSimBar(); renderDirPill();
+  renderScene(); renderSimBar(); renderDirPill(); renderSecret();
   updateHeader(); updateComposer();
 }
 function updateHeader(){
@@ -1187,7 +1196,7 @@ function updateComposer(){
   const ok = !!(hasAI() && S.char);
   $("#b-send").disabled = !ok; $("#in").disabled = !ok || S.busy;
   $("#b-dice").disabled = !ok; $("#b-cont").disabled = !ok || S.busy; $("#b-tr").disabled = !ok || TRX.inBusy; $("#b-ideas").disabled = !ok || S.busy || AUX.ideas; $("#b-polish").disabled = !ok || AUX.polish; $("#b-time").disabled = !ok || S.busy;
-  $("#b-ask").disabled = !ok; $("#b-imp").disabled = !ok || S.busy || AUX.imp; $("#b-dir").disabled = !ok; $("#b-twist").disabled = !ok || S.busy;
+  $("#b-ask").disabled = !ok; $("#b-secret").disabled = !ok; $("#b-imp").disabled = !ok || S.busy || AUX.imp; $("#b-dir").disabled = !ok; $("#b-twist").disabled = !ok || S.busy;
   document.querySelectorAll("#quick button").forEach(b => { b.disabled = !ok || S.busy; });
 }
 
@@ -1524,7 +1533,7 @@ async function rewindClean(st, removed, memoryHit){
     npcs: (st.npcs || []).map(p => ({nome: p.name, sabe: p.sabe || "", acha: p.acha || "", notas: p.notas || ""})),
     boatos: (st.rumors || []).map(r => r.fato), lugares: (st.places || []).map(p => ({nome: p.name, visitado: !!p.vis})),
     reputacao: (st.rep || []).map(r => ({grupo: r.grupo, nivel: r.nivel || 0, opiniao: r.opiniao || ""})), fora_de_cena: (st.offscreen || []).map(x => x.t),
-    palavras: (st.vocab || []).filter(v => !v.manual).map(v => v.w)
+    palavras: (st.vocab || []).filter(v => !v.manual).map(v => v.w), segredos: secretsList(st).map(x => x.t)
   });
   const prompt = `Você mantém as anotações de um roleplay. O jogador (${n}) VOLTOU NO TEMPO: tudo o que acontece nas mensagens desfeitas abaixo NUNCA aconteceu. Limpe as anotações de tudo o que veio delas (fatos, consequências, objetos, ferimentos, relações, promessas, pessoas e lugares que só apareceram ali, palavras aprendidas ali), e mantenha igual tudo o que já existia antes.
 ${memoryHit ? "MEMÓRIA ATUAL (reescreva sem nada das mensagens desfeitas, no mesmo formato e tamanho):\n" + (st.memory || "(vazia)") + "\n" : ""}
@@ -1535,7 +1544,7 @@ MENSAGENS DESFEITAS:
 ${gone}
 
 Responda SOMENTE com um objeto JSON:
-{${memoryHit ? '"memoria":"memória reescrita",' : ""}"npcs_remover":["nome de quem só existia por causa das mensagens desfeitas"],"npcs_corrigir":[{"nome":"...","sabe":"...","acha":"...","notas":"..."}],"boatos_remover":["texto do boato"],"lugares_remover":["nome"],"lugares_nao_visitados":["nome"],"reputacao":[{"grupo":"...","nivel":-2 a 2,"opiniao":"..."}],"reputacao_remover":["grupo"],"fora_de_cena_remover":["texto"],"palavras_remover":["palavra"]}
+{${memoryHit ? '"memoria":"memória reescrita",' : ""}"npcs_remover":["nome de quem só existia por causa das mensagens desfeitas"],"npcs_corrigir":[{"nome":"...","sabe":"...","acha":"...","notas":"..."}],"boatos_remover":["texto do boato"],"lugares_remover":["nome"],"lugares_nao_visitados":["nome"],"reputacao":[{"grupo":"...","nivel":-2 a 2,"opiniao":"..."}],"reputacao_remover":["grupo"],"fora_de_cena_remover":["texto"],"palavras_remover":["palavra"],"segredos_remover":["texto do segredo"]}
 Use listas vazias quando não houver nada a mudar. Não invente nada novo.`;
   try {
     const r = await ask(prompt, {cache:false, modelTier:"default", maxTokens: memoryHit ? 2200 : 1200});
@@ -1549,6 +1558,7 @@ Use listas vazias quando não houver nada a mudar. Não invente nada novo.`;
     const rr = set(j.reputacao_remover); st.rep = (st.rep || []).filter(x => !rr.has(vnorm(x.grupo)));
     (Array.isArray(j.reputacao) ? j.reputacao : []).forEach(x => { if (!x || typeof x !== "object") return; const g = (st.rep || []).find(q => vnorm(q.grupo) === vnorm(String(x.grupo || ""))); if (!g) return; const lv = Math.round(Number(x.nivel)); if (Number.isFinite(lv)) g.nivel = clamp(lv, -2, 2); if (typeof x.opiniao === "string" && x.opiniao) g.opiniao = str(x.opiniao, 160); });
     const ro = set(j.fora_de_cena_remover); st.offscreen = (st.offscreen || []).filter(x => !ro.has(vnorm(x.t)));
+    const rs = set(j.segredos_remover); st.secrets = secretsList(st).filter(x => !rs.has(vnorm(x.t)));
     const rw = set(j.palavras_remover); st.vocab = (st.vocab || []).filter(v => v.manual || !rw.has(vnorm(v.w)));
     return true;
   } catch { return false; }
@@ -1614,6 +1624,7 @@ function msgNode(m, i){
   if (m.imgId) art.append(imgEl(m.imgId));
   const body = el("div", "body"); body.innerHTML = m.imgId && m.text === "[imagem]" ? "" : fmt(m.text); markVocab(body, st); art.append(body);
   if (m.cut) art.append(el("div", "cutnote", "Resposta interrompida. Use Continuar ou Regerar."));
+  if (!isTau && m.secret) { const sg = el("div", "dirtag", "🤫 Em segredo"); sg.title = "Ninguém fica sabendo sem ver ou achar uma pista"; art.append(sg); }
   if (!isTau && m.dir) { const dg = el("div", "dirtag", "🧭 Direção: " + m.dir); dg.title = "Instrução escondida que foi junto com esta mensagem"; art.append(dg); }
   if (!S.busy) {
     const a = el("div", "acts");
@@ -1795,6 +1806,7 @@ async function send(text, label){
   const m = {id: rid(), role:"user", text};
   if (label) { m.kind = "cmd"; m.label = label; }
   const dt = dirText(); if (dt) { m.dir = dt; S.dir = null; renderDirPill(); }
+  if (secretOn() && !label) { m.secret = true; S.secret = null; renderSecret(); S.story.keepN = Math.max(S.story.keepN || 0, 2); }
   if (img) {
     const id = "g" + rid();
     try { await enqueue(() => S.store.setImg(id, img)); IMGS.set(id, img); m.imgId = id; }
@@ -1821,7 +1833,7 @@ function summaryPrompt(st, old, mem0){
   const log = old.map(m => (m.role === "assistant" ? c + " (narração)" : n) + ": " + m.text).join("\n\n");
   return `Você mantém a memória de um roleplay entre ${n} (jogador) e ${c} (narrador e demais personagens). Atualize a memória combinando a MEMÓRIA ATUAL com as MENSAGENS NOVAS abaixo, no mesmo idioma das mensagens.
 
-Escreva em tópicos curtos, no máximo 500 palavras, cobrindo: tempo decorrido e lugar atual; estado dos personagens (ferimentos, itens, roupas, humor); estado da relação e da confiança; fatos estabelecidos (nomes, lugares, combinados, promessas, conflitos abertos, objetos trocados); o que cada personagem sabe e não sabe (registre quem estava presente em cada conversa ou acontecimento importante, e quem ficou sabendo depois e por quem); barreiras de comunicação, se houver. Inclua só o que de fato aconteceu. Responda apenas com a memória atualizada.
+Escreva em tópicos curtos, no máximo 500 palavras, cobrindo: tempo decorrido e lugar atual; estado dos personagens (ferimentos, itens, roupas, humor); estado da relação e da confiança; fatos estabelecidos (nomes, lugares, combinados, promessas, conflitos abertos, objetos trocados); o que cada personagem sabe, o que só suspeita (e por qual pista) e o que não sabe (registre quem estava presente em cada conversa ou acontecimento importante, e quem ficou sabendo depois e por quem; o que alguém fez sozinho, escondido ou disfarçado continua desconhecido para os outros até uma cena mostrar como descobriram); barreiras de comunicação, se houver. Inclua só o que de fato aconteceu. Responda apenas com a memória atualizada.
 
 MEMÓRIA ATUAL:
 ${memNow || "(vazia)"}
@@ -3194,6 +3206,8 @@ function storyStats(st){
 }
 function bindExtras(){
   $("#b-imp").addEventListener("click", writeForMe);
+  $("#b-secret").addEventListener("click", () => { if (!S.story) return; S.secret = secretOn() ? null : S.story.id; renderSecret(); });
+  $("#secpill").addEventListener("click", e => { if (e.target.closest("#sec-x")) { S.secret = null; renderSecret(); } });
   $("#b-ask").addEventListener("click", openAskNarrator);
   const bi = $("#ban-in");
   bi.addEventListener("change", () => { prefs.ban = bi.value.split(/\n+/).map(x => x.trim().slice(0, 120)).filter(Boolean).slice(0, 30); savePrefs(); toast(prefs.ban.length ? "Lista salva. O narrador evita essas expressões." : "Lista apagada."); });
@@ -3373,8 +3387,11 @@ function customStart(ch, setup, premise, sim){
   sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
 }
 /* ---------- novidades desta versão ---------- */
-const NEWS_V = "2026-12-03";
+const NEWS_V = "2026-12-04";
 const NEWS = [
+  ["🤫 Segredos (novo)", "personagens não sabem mais do que viram: o que você faz disfarçado fica anônimo, coisa íntima não vira boato, e suspeita precisa de pista. Lista de segredos em Memória."],
+  ["🤫 Em segredo", "na barra da conversa: marca a sua próxima ação como escondida."],
+  ["🕵️ Checar vazamentos", "em Memória → Segredos: limpa as anotações de histórias antigas em que alguém “sabia” sem poder saber."],
   ["🧭 Direção", "na barra da conversa: uma instrução escondida para a próxima resposta (“ele fica com ciúme”, “mais curta”)."],
   ["🧭 Regerar com pedido", "na última resposta: refaz seguindo um pedido, ou só corrige um detalhe sem refazer tudo."],
   ["✍️ Por mim", "a IA escreve a sua ação a partir de um rascunho curto (ou do zero). Você revisa antes de enviar."],
@@ -3407,6 +3424,154 @@ function inspectPrompt(st){
   o.btn("Fechar", ioClose);
   o.btn("Copiar", () => copyText(pre.textContent), "btn sm");
 }
+/* ---------- segredos e coisas privadas: quem sabe de verdade ---------- */
+const SEC_MAX = 12;
+const SECRET_RULE = n => `Segredos e coisas privadas: o que ${n} (ou outra pessoa) fez ou é sem que os outros saibam: algo feito sozinho, escondido, disfarçado, mascarado ou anônimo; uma mentira; uma identidade, missão ou plano escondido; um momento íntimo ou conversa a sós. Mensagens marcadas [EM SEGREDO] sempre viram segredo. "sabem" = só quem viu acontecer sem disfarce, quem participou, quem ouviu alguém contar, ou quem descobriu por uma pista concreta que as mensagens mostram. "suspeitam" = só quem tem um motivo concreto que a própria pessoa viu ou ouviu (escreva qual). Ninguém sabe nem suspeita por ser próximo, por ser esperto ou por conveniência da história; testemunhas de algo disfarçado sabem do acontecimento, não de quem foi.`;
+function secretsList(st){ return Array.isArray(st.secrets) ? st.secrets : []; }
+function secretSpec(st){
+  const n = st.setup.name, cur = secretsList(st);
+  return {json: `,"segredos":[só os NOVOS ou que MUDARAM agora: {"id":"id se já existe","segredo":"o fato, com quem fez","sabem":["quem sabe de verdade"],"suspeitam":[{"quem":"...","por":"a pista concreta que essa pessoa viu ou ouviu"}],"pistas":"pistas concretas que ficaram no mundo, até 20 palavras","publico":true só se agora todo mundo sabe}]`,
+    rules: SECRET_RULE(n) + `\nSegredos atuais:\n${cur.map(s => "- id=" + s.id + ": " + s.t + " | sabem: " + (s.sabem.join(", ") || "só quem fez") + (s.susp.length ? " | suspeitam: " + s.susp.map(x => x.q + " (" + x.por + ")").join("; ") : "")).join("\n") || "(nenhum)"}\nEm "segredos", devolva só o que é novo ou mudou (alguém descobriu, passou a suspeitar por uma pista, surgiu uma pista); se nada mudou, [].`};
+}
+function normSecret(x){
+  const arr = v => (Array.isArray(v) ? v : String(v || "").split(/[,;]/)).map(y => str(String(y), 50)).filter(Boolean).slice(0, 12);
+  const susp = (Array.isArray(x.suspeitam || x.susp) ? (x.suspeitam || x.susp) : []).map(y => y && typeof y === "object" ? {q: str(y.quem || y.q, 50), por: str(y.por, 140)} : {q: str(String(y || ""), 50), por: ""}).filter(y => y.q).slice(0, 8);
+  return {t: str(x.segredo || x.t, 300), sabem: arr(x.sabem), susp, pistas: str(x.pistas, 200)};
+}
+function applySecrets(st, list){
+  if (!Array.isArray(list) || !list.length) return;
+  const cur = secretsList(st).map(s => Object.assign({}, s)); const got = [];
+  for (const x of list.slice(0, 6)) {
+    if (!x || typeof x !== "object") continue;
+    const v = normSecret(x);
+    let s = cur.find(y => y.id === String(x.id || "")) || (v.t && cur.find(y => vnorm(y.t) === vnorm(v.t)));
+    if (x.publico === true || x.publico === "true") { if (s) cur.splice(cur.indexOf(s), 1); continue; }
+    if (!s) { if (!v.t || cur.length >= SEC_MAX) continue; s = {id: "s" + rid(), t: v.t, sabem: [], susp: [], pistas: ""}; cur.push(s); }
+    const had = new Set(s.sabem.map(vnorm));
+    const neu = v.sabem.filter(q => !had.has(vnorm(q)));
+    s.sabem = s.sabem.concat(neu).slice(0, 16);
+    if (Array.isArray(x.suspeitam || x.susp)) s.susp = v.susp.filter(y => !s.sabem.some(q => vnorm(q) === vnorm(y.q)));
+    if (v.pistas) s.pistas = v.pistas;
+    if (neu.length && had.size) got.push("🤫 " + neu.join(", ") + " descobriu: " + trunc(s.t, 60));
+  }
+  st.secrets = cur;
+  if (got.length) knote(got.join(" · "));
+}
+function secretsBlock(st){
+  const l = secretsList(st); if (!l.length) return "";
+  return "SEGREDOS E COISAS PRIVADAS (você, narrador, sabe; os personagens NÃO, a não ser quem está em “sabem”)\n" +
+    l.map(s => "- " + s.t + " · sabem: " + (s.sabem.join(", ") || "só quem fez") + (s.susp.length ? " · suspeitam: " + s.susp.map(x => x.q + (x.por ? " (por: " + x.por + ")" : "")).join("; ") : "") + (s.pistas ? " · pistas no mundo: " + s.pistas : "")).join("\n") +
+    "\nQuem não está em “sabem” não sabe, não insinua, não faz piada sobre isso e não age como se soubesse. Suspeita só existe com o motivo anotado; é dúvida, pode estar errada e convive com outros suspeitos. Descoberta só acontece em cena, por um caminho concreto (testemunha, prova, confissão, erro de quem fez), e você mostra como.";
+}
+function secretEdit(st, fn){ st.secrets = fn(secretsList(st).slice()); if (CK.sid === st.id) ckEditAll("secrets", l => fn(Array.isArray(l) ? l : [])); persist(); renderMemExtra(); }
+function secretsEl(st){
+  const w = el("div"); w.append(el("h4", "", "🤫 Segredos e coisas privadas"));
+  w.append(el("p", "hint", "O que só alguns sabem: algo que você fez escondido ou disfarçado, uma mentira, um momento a sós. Só quem está em “sabem” conhece; o resto não sabe nem insinua, e suspeita precisa de uma pista. O anotador acrescenta sozinho; você pode corrigir. Use 🤫 Em segredo, na barra da conversa, para marcar uma ação escondida."));
+  const l = secretsList(st);
+  if (l.length) {
+    const ul = el("ul", "slist");
+    l.forEach((s, i) => {
+      const li = el("li"); li.append(el("b", "", s.t), el("small", "", "Sabem: " + (s.sabem.join(", ") || "só quem fez") + (s.susp.length ? " · suspeitam: " + s.susp.map(x => x.q + (x.por ? " (" + x.por + ")" : "")).join("; ") : "") + (s.pistas ? " · pistas: " + s.pistas : "")));
+      const d = el("details", "pdet"); d.append(el("summary", "", "Editar"));
+      const f = el("div", "pform");
+      f.append(fieldEl("Segredo", "sc-t-" + s.id, "textarea", s.t, {rows: 2, max: 300}), fieldEl("Quem sabe (separe por vírgula)", "sc-s-" + s.id, "text", s.sabem.join(", "), {max: 400}), fieldEl("Pistas que ficaram no mundo", "sc-p-" + s.id, "text", s.pistas, {max: 200}));
+      const ac = el("div", "acts2");
+      const sv = el("button", "btn sm", "Salvar"); sv.type = "button"; sv.dataset.mx = "sec-save"; sv.dataset.i = i;
+      const cl = el("button", "btn ghost sm", "Ninguém suspeita"); cl.type = "button"; cl.dataset.mx = "sec-nosusp"; cl.dataset.i = i; cl.disabled = !s.susp.length;
+      const rm = el("button", "btn ghost sm danger", "Remover"); rm.type = "button"; rm.dataset.mx = "sec-del"; rm.dataset.i = i;
+      ac.append(sv, cl, rm); f.append(ac); d.append(f); li.append(d); ul.append(li);
+    });
+    w.append(ul);
+  }
+  const row = el("div", "send-row"); const inp = el("input"); inp.type = "text"; inp.id = "sec-new"; inp.className = "pin"; inp.maxLength = 300; inp.placeholder = "Ex.: Diego é o mascarado que roubou o carro"; inp.setAttribute("aria-label", "Novo segredo");
+  const b = el("button", "btn sm", "Adicionar"); b.type = "button"; b.dataset.mx = "sec-add"; b.disabled = l.length >= SEC_MAX; row.append(inp, b); w.append(row);
+  const ck = el("div", "row"); ck.style.marginTop = "10px";
+  const lb = el("button", "btn ghost sm", "🕵️ Checar vazamentos"); lb.type = "button"; lb.dataset.mx = "leak"; lb.disabled = !hasAI(); lb.title = "Procura nas anotações quem sabe ou desconfia de algo sem ter como saber, e propõe correções";
+  if (LEAK.busy) { lb.disabled = true; lb.textContent = "🕵️ Checando…"; }
+  ck.append(lb);
+  if (LEAK.undo && LEAK.undo.sid === st.id) { const ub = el("button", "btn ghost sm", "Desfazer correções"); ub.type = "button"; ub.dataset.mx = "leak-undo"; ck.append(ub); }
+  w.append(ck);
+  w.append(el("p", "hint", "Checar vazamentos lê memória, estado, fichas, boatos e reputação e aponta quem “sabe” algo sem ter visto, ouvido ou achado uma pista. Você vê as correções antes de aplicar, e dá para desfazer. Bom para histórias antigas."));
+  return w;
+}
+/* marcar a próxima ação como secreta */
+function secretOn(){ return !!(S.secret && S.story && S.secret === S.story.id); }
+function renderSecret(){ const b = $("#b-secret"); if (b) { b.setAttribute("aria-pressed", String(secretOn())); b.classList.toggle("on", secretOn()); } const p = $("#secpill"); if (p) p.hidden = !(secretOn() && S.view === "chat"); }
+function secretNote(n){ return "[EM SEGREDO: " + n + " faz isto escondido. Só sabe quem está fisicamente presente e consegue ver e reconhecer " + n + "; se " + n + " está disfarçado, mascarado ou não foi visto, ninguém sabe que foi " + n + ", nem agora nem depois, a menos que surja uma pista concreta em cena.]"; }
+/* checar vazamentos */
+const LEAK = {busy:false, undo:null};
+async function leakCheck(st){
+  if (LEAK.busy || !hasAI() || !S.char) return;
+  const n = st.setup.name, c = S.char.name;
+  const notes = JSON.stringify({
+    segredos: secretsList(st).map(s => ({segredo: s.t, sabem: s.sabem, suspeitam: s.susp.map(x => ({quem: x.q, por: x.por})), pistas: s.pistas})),
+    quem_sabe_o_que: (st.state && st.state.saber) || "",
+    npcs: (st.npcs || []).map(p => ({nome: p.name, sabe: p.sabe || "", acha: p.acha || ""})),
+    boatos: (st.rumors || []).map(r => ({fato: r.fato, sabem: r.sabem || [], pode_chegar: r.pode || [], como: r.como || "", distorcao: r.distorcao || ""})),
+    reputacao: (st.rep || []).map(r => ({grupo: r.grupo, nivel: r.nivel || 0, opiniao: r.opiniao || "", porque: r.porque || ""})),
+    fora_de_cena: (st.offscreen || []).map(x => x.t)
+  });
+  const prompt = `Você revisa as anotações de continuidade de um roleplay entre ${n} (jogador) e ${c} (narrador e demais personagens). Problema a corrigir: personagens "sabendo" ou desconfiando de coisas sem ter como saber (vazamento de informação).
+${SECRET_RULE(n)}
+Regras dos boatos: só fatos que podem correr de boca em boca; um fato por boato; quem fez algo disfarçado ou anônimo NÃO aparece no fato (ex.: "um mascarado roubou o carro de Mase"); momentos íntimos e conversas a sós não são boatos (vão para segredos); "sabem" tem só quem viu ou ouviu nas mensagens; um grupo inteiro (aldeia, vizinhos, polícia, público) só se o grupo todo presenciou.
+Regras da reputação: um grupo só muda de opinião sobre ${n} se SABE que foi ${n}; ação anônima não mexe na reputação de ${n}.
+Fichas de NPC: "sabe" e "acha" só com o que a pessoa viu, ouviu ou deduziu de uma pista que ela mesma viu; nada de saber ou suspeitar por conveniência.
+
+MEMÓRIA DA HISTÓRIA:
+${trunc(st.memory || "(vazia)", 6000)}
+
+ANOTAÇÕES ATUAIS (JSON):
+${trunc(notes, 12000)}
+
+MENSAGENS RECENTES:
+${recentLog(st, 14, 12000)}
+
+Compare as anotações com o que as mensagens e a memória mostram de fato. Responda SOMENTE com um objeto JSON:
+{"mudancas":["uma frase curta por correção, dizendo quem sabia o quê sem poder e como ficou"],
+"segredos":[lista COMPLETA e corrigida: {"segredo":"...","sabem":[...],"suspeitam":[{"quem":"...","por":"..."}],"pistas":"..."}],
+"boatos":[lista COMPLETA e corrigida, no máximo 6: {"fato":"...","sabem":[...],"pode_chegar":[...],"como":"...","distorcao":"..."}],
+"npcs":[só as fichas que mudam: {"nome":"...","sabe":"...","acha":"..."}],
+"reputacao":[só as que mudam: {"grupo":"...","nivel":-2 a 2,"opiniao":"...","porque":"..."}],
+"reputacao_remover":["grupo que não sabe que foi ${n}"],
+"quem_sabe_o_que":"campo corrigido, uma linha por fato, ou \\"\\" se estava certo",
+"memoria":"memória reescrita só se ela diz que alguém sabe algo sem poder saber; senão \\"\\""}
+Se não houver vazamento, "mudancas" vazia e as listas iguais às atuais. Não invente fatos novos. Escreva no idioma das anotações.`;
+  LEAK.busy = true; renderMemExtra();
+  const o = ioOpen("leak", "🕵️ Checar vazamentos", "Lendo as anotações de " + st.title + "…");
+  o.btn("Fechar", ioClose);
+  try {
+    const r = await ask(prompt, {cache:false, modelTier: prefs.mode === "quick" ? "default" : prefs.mode, maxTokens: 4000});
+    const j = parseJSON(r.text); if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error("json");
+    if (S.story !== st || IO.kind !== "leak") return;
+    const ch = (Array.isArray(j.mudancas) ? j.mudancas : []).map(x => str(String(x || ""), 300)).filter(Boolean);
+    o.body.textContent = "";
+    if (!ch.length) { { const dd = $("#io-d"); dd.hidden = false; dd.textContent = "Nenhum vazamento encontrado nas anotações desta história."; return; } }
+    { const dd = $("#io-d"); dd.hidden = false; dd.textContent = ch.length + (ch.length === 1 ? " correção proposta." : " correções propostas.") + " Aplicar muda só as anotações; o que já foi escrito nas mensagens continua (use ⏪ Voltar até aqui se uma cena já saiu errada)."; }
+    const ul = el("ul", "leaklist"); ch.forEach(x => ul.append(el("li", "", x))); o.body.append(ul);
+    o.btn("Aplicar correções", () => { applyLeakFix(st, j); ioClose(); }, "btn sm");
+  } catch (e) {
+    if (IO.kind === "leak") { const dd = $("#io-d"); dd.hidden = false; dd.textContent = "Não consegui checar agora. " + errText(e); }
+  } finally { LEAK.busy = false; if (S.story === st) renderMemExtra(); }
+}
+function applyLeakFix(st, j){
+  LEAK.undo = {sid: st.id, d: JSON.stringify({secrets: st.secrets, rumors: st.rumors, npcs: st.npcs, rep: st.rep, state: st.state, memory: st.memory})};
+  if (Array.isArray(j.segredos)) st.secrets = j.segredos.filter(x => x && typeof x === "object").map(x => Object.assign({id: "s" + rid()}, normSecret(x))).filter(x => x.t).slice(0, SEC_MAX);
+  if (Array.isArray(j.boatos)) applyRumors(st, j.boatos);
+  if (Array.isArray(j.npcs)) j.npcs.forEach(x => { if (!x || typeof x !== "object") return; const p = (st.npcs || []).find(q => vnorm(q.name) === vnorm(String(x.nome || ""))); if (!p) return; ["sabe", "acha"].forEach(f => { if (typeof x[f] === "string" && x[f].trim()) p[f] = str(x[f], f === "sabe" ? 400 : 250); }); });
+  const rr = new Set((Array.isArray(j.reputacao_remover) ? j.reputacao_remover : []).map(x => vnorm(String(x || ""))).filter(Boolean));
+  st.rep = (st.rep || []).filter(x => !rr.has(vnorm(x.grupo)));
+  if (Array.isArray(j.reputacao)) j.reputacao.forEach(x => { if (!x || typeof x !== "object") return; const g = (st.rep || []).find(q => vnorm(q.grupo) === vnorm(String(x.grupo || ""))); if (!g) return; const lv = Math.round(Number(x.nivel)); if (Number.isFinite(lv)) g.nivel = clamp(lv, -2, 2); if (typeof x.opiniao === "string" && x.opiniao) g.opiniao = str(x.opiniao, 160); if (typeof x.porque === "string" && x.porque) g.porque = str(x.porque, 120); });
+  if (typeof j.quem_sabe_o_que === "string" && j.quem_sabe_o_que.trim().length > 3 && st.state) st.state = Object.assign({}, st.state, {saber: str(j.quem_sabe_o_que, 900)});
+  if (typeof j.memoria === "string" && j.memoria.trim().length > 40) st.memory = j.memoria.trim();
+  persist(); ckMark(st); renderScene(); renderMemExtra();
+  toast("🕵️ Anotações corrigidas. Dá para desfazer em Memória → Segredos.");
+}
+function leakUndo(st){
+  const u = LEAK.undo; if (!u || u.sid !== st.id) return;
+  const d = JSON.parse(u.d); ["secrets", "rumors", "npcs", "rep", "state", "memory"].forEach(k => { if (d[k] === undefined) delete st[k]; else st[k] = d[k]; });
+  LEAK.undo = null; persist(); ckMark(st); renderScene(); renderMemExtra(); toast("Correções desfeitas.");
+}
+
 /* ---------- começar com um toque ---------- */
 function loadMe(){ try { return Object.assign({name:"", pro:"ele", look:"", bio:""}, JSON.parse(LS.get("rp.me") || "{}")); } catch { return {name:"", pro:"ele", look:"", bio:""}; } }
 function personaFor(ch){
@@ -4146,7 +4311,7 @@ async function keeper(force, o = {}){
   const st = S.story; if (!st || !S.char || !hasAI() || AUX.keeping) return false;
   if (!st.messages.some(m => m.role === "assistant")) return false;
   const n = st.setup.name, c = S.char.name, fresh = !!o.fresh;
-  const tok = ckTok(st), vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null, gs = goalSpec(st), bs = bondSpec(st), cs = clockSpec(st);
+  const tok = ckTok(st), vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null, gs = goalSpec(st), bs = bondSpec(st), cs = clockSpec(st), ss = secretSpec(st);
   const prompt = `Você é o anotador de continuidade de um roleplay entre ${n} (jogador) e ${c} (${S.char.role === "narrator" ? "narrador que interpreta o mundo e todos os NPCs" : "personagem interpretado pelo narrador, junto com o mundo"}). ${fresh ? "Monte o ESTADO DA CENA do zero, só a partir da memória e das mensagens abaixo (anotações antigas foram descartadas porque podiam ter coisas de um caminho que o jogador desfez)" : "Atualize o ESTADO DA CENA a partir do estado atual e das mensagens recentes"}, e aponte fatos novos que merecem virar lore.
 
 ${fresh ? "" : "ESTADO ATUAL (JSON): " + JSON.stringify(st.state || {}) + "\n"}LORE JÁ EXISTENTE (nomes): ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}
@@ -4155,11 +4320,11 @@ MENSAGENS RECENTES:
 ${fresh ? recentLog(st, 40, 24000) : recentLog(st, 8, 10000)}
 
 Responda SOMENTE com um objeto JSON neste formato:
-{"estado":{"lugar":"onde a cena está agora","hora":"momento do dia, dia da história ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, fome e roupas relevantes de cada um","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "como estão as relações de " + n + " com os NPCs importantes" : "estado da relação e da confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga)"},"lore":[{"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras com o fato estabelecido"}]${vs ? vs.json : ""}${ns ? ns.json : ""}${gs ? gs.json : ""}${bs ? bs.json : ""}${cs ? cs.json : ""}}
-Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha por fato); use "—" quando não houver informação. Em "lore", no máximo 2 itens, só com fatos NOVOS e duradouros que apareceram nas mensagens (pessoas com nome, lugares, combinados, objetos importantes${vocabOn() ? "" : ", palavras aprendidas"}) e que não estão na lore existente; se não houver, use []. Escreva no idioma das mensagens.${vs ? "\n" + vs.rules : ""}${ns ? "\n" + ns.rules : ""}${gs ? "\n" + gs.rules : ""}${bs ? "\n" + bs.rules : ""}${cs ? "\n" + cs.rules : ""}`;
+{"estado":{"lugar":"onde a cena está agora","hora":"momento do dia, dia da história ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, fome e roupas relevantes de cada um","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "como estão as relações de " + n + " com os NPCs importantes" : "estado da relação e da confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente, quem só SUSPEITA (e por qual pista que a pessoa viu) e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga; ninguém sabe que o mascarado era Diego)"},"lore":[{"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras com o fato estabelecido"}]${vs ? vs.json : ""}${ns ? ns.json : ""}${gs ? gs.json : ""}${bs ? bs.json : ""}${cs ? cs.json : ""}${ss.json}}
+Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha por fato); use "—" quando não houver informação. Em "lore", no máximo 2 itens, só com fatos NOVOS e duradouros que apareceram nas mensagens (pessoas com nome, lugares, combinados, objetos importantes${vocabOn() ? "" : ", palavras aprendidas"}) e que não estão na lore existente; se não houver, use []. Escreva no idioma das mensagens.${vs ? "\n" + vs.rules : ""}${ns ? "\n" + ns.rules : ""}${gs ? "\n" + gs.rules : ""}${bs ? "\n" + bs.rules : ""}${cs ? "\n" + cs.rules : ""}\n${ss.rules}`;
   AUX.keeping = true; renderScene();
   try {
-    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens: (fresh ? 1400 : 900) + (vs ? 250 : 0) + (ns ? 900 : 0)});
+    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens: (fresh ? 1400 : 900) + (vs ? 250 : 0) + (ns ? 900 : 0) + 300});
     const j = parseJSON(r.text);
     if (!ckValid(tok, st)) return false;
     if (fresh) st.sloreSug = [];
@@ -4182,7 +4347,7 @@ function applyKeeperJSON(st, j, fresh){
   const have = new Set(allLoreNames(st));
   const sug = genLore(asList(j && j.lore, "x")).filter(x => !have.has(x.name.toLowerCase().trim())).slice(0, 2);
   st.sloreSug = (st.sloreSug || []).concat(sug).slice(-6);
-  if (j && typeof j === "object" && !Array.isArray(j)) { applyGoals(st, j.objetivos); applyBond(st, j.vinculo); applyClock(st, j.relogio); }
+  if (j && typeof j === "object" && !Array.isArray(j)) { applyGoals(st, j.objetivos); applyBond(st, j.vinculo); applyClock(st, j.relogio); applySecrets(st, j.segredos); }
   if (npcOn() && j && typeof j === "object" && !Array.isArray(j)) { applyNpcs(st, j.npcs); applyPlaces(st, j.lugares); applyRep(st, j.reputacao); if (Array.isArray(j.boatos)) applyRumors(st, j.boatos); }
   st.keepN = 0; st.keepDue = false;
   renderScene();
@@ -4190,9 +4355,9 @@ function applyKeeperJSON(st, j, fresh){
 function keeperSpec(st){
   const n = st.setup.name, c = S.char.name;
   return {json: `,
- "estado": {"lugar":"onde a cena está agora","hora":"momento do dia ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, roupas relevantes","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "relações de " + n + " com os NPCs importantes" : "relação e confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga)"},
- "lore": [no máximo 2 fatos NOVOS e duradouros: {"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras"}]` + (goalSpec(st) ? goalSpec(st).json : "") + (bondSpec(st) ? bondSpec(st).json : ""),
-    rules: (goalSpec(st) ? goalSpec(st).rules + "\n" : "") + (bondSpec(st) ? bondSpec(st).rules + "\n" : "") + `Estado: cada campo com no máximo 20 palavras (\"saber\" até 50, uma linha por fato, mantendo os fatos antigos que continuam valendo), considerando a memória e o estado anterior (${JSON.stringify(st.state || {})}); use "—" quando não houver informação. Lore: só pessoas com nome, lugares, combinados${vocabOn() ? " ou objetos importantes" : ", objetos importantes ou palavras aprendidas"} que apareceram agora e não estão em: ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}; se não houver, []. Escreva no idioma das mensagens.`};
+ "estado": {"lugar":"onde a cena está agora","hora":"momento do dia ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, roupas relevantes","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "relações de " + n + " com os NPCs importantes" : "relação e confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente, quem só SUSPEITA (e por qual pista que a pessoa viu) e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga; ninguém sabe que o mascarado era Diego)"},
+ "lore": [no máximo 2 fatos NOVOS e duradouros: {"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras"}]` + (goalSpec(st) ? goalSpec(st).json : "") + (bondSpec(st) ? bondSpec(st).json : "") + secretSpec(st).json,
+    rules: (goalSpec(st) ? goalSpec(st).rules + "\n" : "") + (bondSpec(st) ? bondSpec(st).rules + "\n" : "") + secretSpec(st).rules + "\n" + `Estado: cada campo com no máximo 20 palavras (\"saber\" até 50, uma linha por fato, mantendo os fatos antigos que continuam valendo), considerando a memória e o estado anterior (${JSON.stringify(st.state || {})}); use "—" quando não houver informação. Lore: só pessoas com nome, lugares, combinados${vocabOn() ? " ou objetos importantes" : ", objetos importantes ou palavras aprendidas"} que apareceram agora e não estão em: ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}; se não houver, []. Escreva no idioma das mensagens.`};
 }
 function afterReply(){
   const st = S.story; if (!st) return;
@@ -4211,6 +4376,7 @@ function cleanExtras(st){
   if (st.adult && !ADULT_LV[st.adult]) delete st.adult;
   ["places", "rep", "offscreen"].forEach(k => { if (st[k] != null && !Array.isArray(st[k])) delete st[k]; });
   st.pins = (Array.isArray(st.pins) ? st.pins : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, PIN_MAX).map(x => ({id: String(x.id || rid()), t: x.t.slice(0, 240)}));
+  st.secrets = (Array.isArray(st.secrets) ? st.secrets : []).filter(x => x && typeof x === "object" && typeof x.t === "string" && x.t.trim()).slice(0, SEC_MAX).map(x => ({id: String(x.id || "s" + rid()), t: x.t.slice(0, 300), sabem: Array.isArray(x.sabem) ? x.sabem.map(String).slice(0, 16) : [], susp: Array.isArray(x.susp) ? x.susp.filter(y => y && y.q).map(y => ({q: String(y.q).slice(0, 50), por: String(y.por || "").slice(0, 140)})).slice(0, 8) : [], pistas: String(x.pistas || "").slice(0, 200)}));
   if (st.clock && !(typeof st.clock === "object" && st.clock.day > 0 && Number.isFinite(st.clock.min))) delete st.clock;
   if (st.bond && !(typeof st.bond === "object" && ["c", "a", "t"].every(k => Number.isFinite(st.bond[k])))) delete st.bond;
   st.goals = (Array.isArray(st.goals) ? st.goals : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, GOAL_MAX).map(x => ({id: String(x.id || "g" + rid()), t: x.t.slice(0, 160), s: GOAL_ST[x.s] ? x.s : "ativo", main: !!x.main, auto: !!x.auto}));
@@ -4269,7 +4435,7 @@ function renderMemExtra(){
   const box = $("#mem-extra"); if (!box || !S.story) return;
   const st = S.story; box.textContent = "";
   const dr = el("div", "actions"); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); const isp = el("button", "btn ghost sm", "🔎 O que o narrador lê"); isp.type = "button"; isp.dataset.mx = "inspect"; isp.disabled = !S.char; isp.title = "Mostra as instruções e anotações que vão junto de cada resposta"; dr.append(isp); box.append(dr);
-  box.append(...[bondEl(st), realEl(st), adultEl(st), youEl(st), goalsEl(st), pinsEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
+  box.append(...[bondEl(st), realEl(st), adultEl(st), youEl(st), secretsEl(st), goalsEl(st), pinsEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
   const a = el("div"); a.append(el("h4", "", "Estado da cena"));
   const s = st.state || {};
   STATE_FIELDS.forEach(([k, i, l]) => {
@@ -4340,6 +4506,13 @@ function bindFeatures(){
     if (act === "you-save") { const u = st.setup; u.look = ($("#yo-look").value || "").trim(); u.bio = ($("#yo-bio").value || "").trim(); u.extra = ($("#yo-extra").value || "").trim(); persist(); toast("Salvo. O narrador já usa isso na próxima resposta."); return; }
     if (act === "pin-add") { const v = ($("#pin-new").value || "").trim().slice(0, 240); if (!v) { toast("Escreva o fato."); return; } st.pins = (st.pins || []).concat([{id: rid(), t: v}]).slice(0, PIN_MAX); persist(); renderMemExtra(); toast("Fixado."); return; }
     if (act === "pin-del") { (st.pins || []).splice(i, 1); persist(); renderMemExtra(); return; }
+    if (act === "sec-add") { const v = ($("#sec-new").value || "").trim().slice(0, 300); if (!v) { toast("Escreva o segredo."); return; } const sx = {id: "s" + rid(), t: v, sabem: [st.setup.name], susp: [], pistas: ""}; secretEdit(st, l => l.some(x => x.id === sx.id) ? l : l.concat([Object.assign({}, sx)])); toast("🤫 Anotado. Só quem está em “sabem” conhece isso."); return; }
+    if (act === "leak") { leakCheck(st); return; }
+    if (act === "leak-undo") { leakUndo(st); return; }
+    { const sx = secretsList(st)[i];
+      if (sx && act === "sec-del") { secretEdit(st, l => l.filter(x => x.id !== sx.id)); return; }
+      if (sx && act === "sec-nosusp") { secretEdit(st, l => l.map(x => x.id === sx.id ? Object.assign({}, x, {susp: []}) : x)); return; }
+      if (sx && act === "sec-save") { const t = ($("#sc-t-" + sx.id).value || "").trim().slice(0, 300); if (!t) return; const sb = ($("#sc-s-" + sx.id).value || "").split(/[,;]/).map(x => x.trim().slice(0, 50)).filter(Boolean).slice(0, 16), pi = ($("#sc-p-" + sx.id).value || "").trim().slice(0, 200); secretEdit(st, l => l.map(x => x.id === sx.id ? Object.assign({}, x, {t, sabem: sb, pistas: pi, susp: (x.susp || []).filter(y => !sb.some(q => vnorm(q) === vnorm(y.q)))}) : x)); toast("Segredo salvo."); return; } }
     if (act === "goal-add") { const v = ($("#goal-new").value || "").trim().slice(0, 160); if (!v) { toast("Escreva o objetivo."); return; } if ((st.goals || []).length >= GOAL_MAX) return; const g = {id: "g" + rid(), t: v, s: "ativo", main: !(st.goals || []).some(x => x.s === "ativo"), auto: false}; goalEdit(st, l => l.some(x => x.id === g.id) ? l : l.concat([Object.assign({}, g)])); toast("🎯 Objetivo anotado. O narrador já sabe."); return; }
     { const g = (st.goals || [])[i]; if (g && act === "goal-del") { goalEdit(st, l => l.filter(x => x.id !== g.id)); return; }
       if (g && act === "goal-st") { const v = b.dataset.v; goalEdit(st, l => l.map(x => x.id === g.id ? Object.assign({}, x, {s: v, auto: false}) : x)); if (v === "feito") toast("🎯 Cumprido!"); return; }
@@ -4913,6 +5086,7 @@ const CK_PARTS = {
   goals: st => st.goals || [],
   bond: st => st.bond || null,
   clock: st => st.clock || null,
+  secrets: st => st.secrets || [],
   simS: st => st.sim && st.sim.ready ? {clock: st.sim.clock, player: st.sim.player, npc: st.sim.npc, notes: st.sim.notes || []} : null,
   simI: st => st.sim && st.sim.ready ? st.sim.items || [] : null
 };
@@ -4933,6 +5107,7 @@ function ckApply(st, snap, pool){
   if (snap.rep !== undefined) st.rep = ckGet(pool, snap.rep, []);
   if (snap.off !== undefined) st.offscreen = ckGet(pool, snap.off, []);
   if (snap.goals !== undefined) st.goals = ckGet(pool, snap.goals, []);
+  if (snap.secrets !== undefined) st.secrets = ckGet(pool, snap.secrets, []);
   if (snap.clock !== undefined) { const ck = ckGet(pool, snap.clock, null); st.clock = ck && ck.day > 0 ? ck : undefined; }
   if (snap.bond !== undefined) { const bd = ckGet(pool, snap.bond, null); st.bond = bd && typeof bd === "object" ? bd : undefined; }
   if (st.sim) {
@@ -4945,7 +5120,7 @@ function ckApply(st, snap, pool){
 /* decisões suas (lore aceita ou removida, palavra anotada ou apagada) valem em todos os pontos */
 function ckEditAll(part, fn){
   const d = part === "state" || part === "simS" || part === "simI" ? null : [];
-  for (const s of Object.values(CK.map)) { if (["places", "rep", "off", "goals"].includes(part) && s[part] === undefined) continue; s[part] = ckIntern(CK.pool, fn(ckGet(CK.pool, s[part], d))); }
+  for (const s of Object.values(CK.map)) { if (["places", "rep", "off", "goals", "secrets"].includes(part) && s[part] === undefined) continue; s[part] = ckIntern(CK.pool, fn(ckGet(CK.pool, s[part], d))); }
   CK.dirty = true;
 }
 function ckBackfillSim(st){
@@ -5617,14 +5792,14 @@ function npcSpec(st){
  "boatos": [lista completa e atualizada: {"fato":"...","sabem":["quem já sabe"],"pode_chegar":["quem pode ficar sabendo"],"como":"por quem ou por onde corre","distorcao":"como pode chegar torcido"}]`,
     rules: `Fichas atuais de NPCs:
 ${cur}
-NPCs: no máximo 3 por vez, só quem apareceu ou mudou agora; cada campo até 25 palavras ("sabe" até 40); deixe "" o que não mudou; não invente nada que não esteja nas mensagens.
+NPCs: no máximo 3 por vez, só quem apareceu ou mudou agora; cada campo até 25 palavras ("sabe" até 40); deixe "" o que não mudou; não invente nada que não esteja nas mensagens. "sabe" e "acha" só com o que a pessoa viu, ouviu ou deduziu de uma pista que ela mesma viu; se ela não sabe quem fez algo (ex.: um mascarado), escreva que não sabe.
 Lugares atuais: ${trunc((st.places || []).map(p => p.name + (p.tipo ? " (" + p.tipo + ")" : "")).join("; "), 1200) || "(nenhum)"}
 Reputação atual: ${(st.rep || []).map(r => r.grupo + " " + r.nivel).join("; ") || "(nenhuma)"}
-Reputação: só muda quando o grupo viu ou ficou sabendo (por boato, testemunha) de algo que ${n} fez; no máximo 2 por vez; -2 hostil, -1 desconfiado, 0 neutro, 1 simpático, 2 admira.
+Reputação: só muda quando o grupo viu ou ficou sabendo (por boato, testemunha) de algo que ${n} fez E sabe que foi ${n}; ação feita disfarçada ou anônima não mexe na reputação de ${n}; no máximo 2 por vez; -2 hostil, -1 desconfiado, 0 neutro, 1 simpático, 2 admira.
 Lugares: no máximo 3 por vez, só os que apareceram ou mudaram agora; cada campo até 20 palavras; deixe "" o que não mudou; não invente.
 Boatos atuais:
 ${rum}
-Boatos: devolva a lista inteira (no máximo 6) só com fatos que podem correr de boca em boca e importam; quem viu ou ouviu em cena entra em "sabem"; quem ficou sabendo depois, em cena, passa de "pode_chegar" para "sabem"; tire os que já não importam; se não houver, [].`};
+Boatos: devolva a lista inteira (no máximo 6) só com fatos que podem correr de boca em boca e importam; um fato por boato. Se quem fez estava disfarçado, escondido ou anônimo, o fato NÃO diz quem foi (ex.: "um mascarado roubou o carro de Mase"); quem foi é segredo. Momentos íntimos e conversas a sós não são boatos (são segredos). "sabem" = só quem viu ou ouviu nas mensagens; um grupo inteiro (aldeia, vizinhos, polícia, público) só entra se o grupo todo presenciou; quem ficou sabendo depois, em cena, passa de "pode_chegar" para "sabem"; tire os que já não importam; se não houver, [].`};
 }
 function withNpc(ks, st){ if (!ks || !npcOn()) return ks; const ns = npcSpec(st); return {json: ks.json + ns.json, rules: ks.rules + "\n" + ns.rules}; }
 function applyNpcs(st, list){
@@ -5710,8 +5885,8 @@ async function offscreen(st, span, manual){
   st.offAt = st.messages.length;
   const n = st.setup.name, tok = ckTok(st);
   const recent = st.messages.slice(-4).map(m => (m.role === "assistant" ? (S.char.name) : n) + ": " + m.text).join("\n\n");
-  const prompt = `Você mantém vivo o mundo de um roleplay. O tempo passou: ${span}. Diga o que aconteceu FORA DE CENA, longe de ${n}, nesse intervalo: rotinas que seguiram, combinados da agenda que chegaram, boatos que correram, consequências de coisas que ${n} fez, mudanças nos lugares. Só o plausível e coerente com o que está abaixo; nada que dependa de ${n} estar presente; nada grandioso sem motivo; nada que contradiga os fatos fixos. No máximo 3 fatos, cada um com até 30 palavras, no passado.
-${[pinsBlock(st), npcBlock(st), placesBlock(st), agendaBlock(st), repBlock(st), rumorBlock(st)].filter(Boolean).join("\n\n") || "(o mundo ainda tem pouca coisa anotada)"}
+  const prompt = `Você mantém vivo o mundo de um roleplay. O tempo passou: ${span}. Diga o que aconteceu FORA DE CENA, longe de ${n}, nesse intervalo: rotinas que seguiram, combinados da agenda que chegaram, boatos que correram, consequências de coisas que ${n} fez, mudanças nos lugares. Só o plausível e coerente com o que está abaixo; nada que dependa de ${n} estar presente; nada grandioso sem motivo; nada que contradiga os fatos fixos. Ninguém descobre segredos fora de cena sem um caminho concreto já mostrado (o que foi feito disfarçado ou anônimo continua sem autor conhecido; investigações podem empacar ou seguir pista errada). No máximo 3 fatos, cada um com até 30 palavras, no passado.
+${[pinsBlock(st), npcBlock(st), placesBlock(st), agendaBlock(st), repBlock(st), rumorBlock(st), secretsBlock(st)].filter(Boolean).join("\n\n") || "(o mundo ainda tem pouca coisa anotada)"}
 ${st.memory ? "MEMÓRIA: " + trunc(st.memory, 1500) : ""}
 ÚLTIMAS MENSAGENS:
 ${trunc(recent, 4000)}
@@ -5835,7 +6010,7 @@ function npcBlock(st){
 }
 function rumorBlock(st){
   const r = st.rumors || []; if (!r.length) return "";
-  return "BOATOS E NOTÍCIAS QUE PODEM CORRER (só chegam a alguém com tempo e por um caminho plausível, muitas vezes incompletos ou distorcidos; quem não está em “sabem” ainda não sabe)\n" +
+  return "BOATOS E NOTÍCIAS QUE PODEM CORRER (só chegam a alguém com tempo e por um caminho plausível, muitas vezes incompletos ou distorcidos; quem não está em “sabem” ainda não sabe; um boato conta o que aconteceu, não quem fez, quando quem fez não foi reconhecido)\n" +
     r.map(x => "- " + x.fato + " · sabem: " + ((x.sabem || []).join(", ") || "—") + ((x.pode || []).length ? " · pode chegar a: " + x.pode.join(", ") : "") + (x.como ? " · por: " + x.como : "") + (x.distorcao ? " · pode chegar como: " + x.distorcao : "")).join("\n");
 }
 function peopleEl(box, st){
@@ -6638,6 +6813,6 @@ async function boot(){
 }
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj};
+if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck};
 })();
 </script>
