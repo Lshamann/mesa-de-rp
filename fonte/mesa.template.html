@@ -5871,7 +5871,7 @@ async function syncNow(manual, o = {}){
     return false;
   } finally { SY.busy = false; syncUI(""); }
 }
-async function syncConnect(token, pass){
+async function syncConnect(token, pass, o = {}){
   const c = {token: token.trim(), pass, auto:true};
   const me = await gh(c, "/user"); c.login = me.login || "";
   let found = null;
@@ -5879,7 +5879,13 @@ async function syncConnect(token, pass){
     const list = await gh(c, "/gists?per_page=100&page=" + page);
     found = list.find(x => x.files && x.files[SYNC_FILE]); if (list.length < 100) break;
   }
-  if (found) {
+  if (found && o.replace) {
+    /* senha esquecida: o arquivo antigo não abre mais; substitui pelo deste aparelho, com a senha nova */
+    c.gist = found.id; c.salt = u8b64(crypto.getRandomValues(new Uint8Array(16)));
+    const sealed = await syncSeal(await allJSON(), c);
+    const g = await gh(c, "/gists/" + found.id, {method:"PATCH", body: JSON.stringify({files: {[SYNC_FILE]: {content: sealed}}})});
+    c.seen = g.updated_at; c.lastPush = Date.now();
+  } else if (found) {
     c.gist = found.id;
     const {text} = await gistFile(c);
     if (text) { const {salt} = await syncOpen(text, pass); c.salt = salt; }
@@ -5914,6 +5920,9 @@ function renderSync(){
     box.append(field("Token do GitHub", "sy-token", "password", "ghp_…"), field("Senha de criptografia", "sy-p1", "password"), field("Repita a senha", "sy-p2", "password"));
     const ac = el("div", "actions"); const b = el("button", "btn sm", "Conectar"); b.type = "button"; b.dataset.sy = "connect"; ac.append(b); box.append(ac);
     const m = el("p", "hint"); m.id = "sy-msg"; m.hidden = true; m.style.color = "var(--danger)"; box.append(m);
+    const rp = el("div", "pform"); rp.id = "sy-replace"; rp.hidden = true;
+    rp.append(el("p", "hint", "Esqueceu a senha antiga? Dá para começar de novo: o arquivo do GitHub é trocado por tudo o que está neste aparelho, criptografado com a senha nova. O que só existia no GitHub se perde. Nos outros aparelhos, conecte de novo com a senha nova: o que eles têm guardado se junta."));
+    const rb = el("button", "btn ghost sm danger", "Esqueci a senha: substituir com a nova"); rb.type = "button"; rb.dataset.sy = "replace"; rb.style.alignSelf = "flex-start"; rp.append(rb); box.append(rp);
     box.append(el("p", "hint", "O token e a senha ficam só neste aparelho. Se esquecer a senha, os dados do GitHub não abrem; os deste aparelho continuam aqui."));
     return;
   }
@@ -5925,6 +5934,21 @@ function renderSync(){
   const now = el("button", "btn sm", "Sincronizar agora"); now.type = "button"; now.dataset.sy = "now";
   const off = el("button", "btn ghost sm danger", "Desconectar"); off.type = "button"; off.dataset.sy = "off";
   ac.append(now, off); box.append(ac);
+  /* trocar só o token (venceu ou foi revogado) sem perder a senha nem o arquivo */
+  const tk = el("details", "pdet"); if (c.err === SYNC_ERR.sync_auth) tk.open = true;
+  tk.append(el("summary", "", "Trocar token"));
+  const tf = el("div", "pform");
+  const ta = el("a", "", "Gere um token novo no GitHub"); ta.href = "https://github.com/settings/tokens/new?scopes=gist&description=Mesa%20de%20RP"; ta.target = "_blank"; ta.rel = "noopener";
+  const tp = el("p", "hint"); tp.append(ta, document.createTextNode(" marcando só “gist”, com validade “No expiration” (ou longa), e cole aqui. A senha de criptografia e o arquivo no GitHub continuam os mesmos."));
+  tf.append(tp, field("Token novo", "sy-newtoken", "password", "ghp_…"));
+  const ta2 = el("div", "actions"); const tb = el("button", "btn sm", "Trocar token"); tb.type = "button"; tb.dataset.sy = "retoken"; ta2.append(tb); tf.append(ta2);
+  const tm = el("p", "hint"); tm.id = "sy-msg"; tm.hidden = true; tm.style.color = "var(--danger)"; tf.append(tm);
+  tk.append(tf); box.append(tk);
+  const pw = el("details", "pdet"); pw.append(el("summary", "", "Ver senha de criptografia"));
+  const pf = el("div", "pform"); const pv = el("p", ""); pv.id = "sy-pass";
+  const pb = el("button", "btn ghost sm", "Mostrar"); pb.type = "button"; pb.dataset.sy = "showpass";
+  pf.append(el("p", "hint", "Anote num lugar seguro: ela é necessária para conectar outros aparelhos, e sem ela os dados do GitHub não abrem. Fica guardada só neste aparelho, e Desconectar apaga daqui."), pb, pv);
+  pw.append(pf); box.append(pw);
   box.append(el("p", "hint", "No automático, o app manda as mudanças uns segundos depois de você jogar e confere o GitHub ao abrir ou voltar para o app. Se a mesma história mudou em dois aparelhos, fica a versão mais nova. Desconectar não apaga nada do GitHub."));
 }
 function bindSync(){
@@ -5942,11 +5966,32 @@ function bindSync(){
         const had = await syncConnect(t, p1);
         renderSync(); await syncNow(false);
         toast(had ? "☁️ Conectado. Trouxe o que estava no GitHub e juntei com o deste aparelho." : "☁️ Conectado. Primeira cópia criptografada enviada ao GitHub.");
-      } catch (err) { b.disabled = false; b.textContent = "Conectar"; say(syncErrText(err)); }
+      } catch (err) { b.disabled = false; b.textContent = "Conectar"; say(syncErrText(err)); const r = $("#sy-replace"); if (r) r.hidden = !(err && err.code === "sync_pass"); }
+    }
+    else if (a === "replace") {
+      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirmar: substituir o arquivo do GitHub"; return; }
+      const t = ($("#sy-token").value || "").trim(), p1 = $("#sy-p1").value || "", p2 = $("#sy-p2").value || "";
+      if (t.length < 20 || p1.length < 6 || p1 !== p2) { say("Preencha o token e a senha nova duas vezes, iguais."); return; }
+      b.disabled = true; b.textContent = "Substituindo…";
+      try { await syncConnect(t, p1, {replace: true}); renderSync(); toast("☁️ Conectado com a senha nova. O GitHub agora tem os dados deste aparelho."); }
+      catch (err) { b.disabled = false; b.textContent = "Esqueci a senha: substituir com a nova"; delete b.dataset.armed; say(syncErrText(err)); }
     }
     else if (a === "now") { b.disabled = true; await syncNow(true); renderSync(); }
+    else if (a === "showpass") { const c = syncCfg(), v = $("#sy-pass"); if (!c || !v) return; if (v.textContent) { v.textContent = ""; b.textContent = "Mostrar"; return; } v.textContent = c.pass || "(não encontrada)"; v.style.cssText = "font:500 16px/1.4 var(--f-mono);overflow-wrap:anywhere;user-select:all;margin:6px 0 0"; b.textContent = "Esconder"; }
+    else if (a === "retoken") {
+      const t = ($("#sy-newtoken").value || "").trim(); if (t.length < 20) { say("Cole o token completo do GitHub."); return; }
+      const c = syncCfg(); if (!c) return;
+      b.disabled = true; b.textContent = "Conferindo…"; say("");
+      try {
+        const n = Object.assign({}, c, {token: t}); const me = await gh(n, "/user");
+        if (c.login && me.login && me.login !== c.login) throw {code: "sync_other"};
+        if (c.gist) await gh(n, "/gists/" + c.gist);
+        n.login = me.login || c.login; delete n.err; syncSet(n); renderSync(); await syncNow(true); renderSync();
+        toast("☁️ Token trocado. A sincronização voltou.");
+      } catch (err) { b.disabled = false; b.textContent = "Trocar token"; say(err && err.code === "sync_other" ? "Esse token é de outra conta do GitHub (@" + (c.login || "?") + " é a conectada)." : syncErrText(err)); }
+    }
     else if (a === "off") {
-      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirmar"; return; }
+      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirmar (a senha sai deste aparelho)"; return; }
       syncSet(null); SY.dirty = false; clearTimeout(SY.timer); renderSync(); toast("Desconectado. Os dados continuam aqui e no GitHub.");
     }
   });
