@@ -269,7 +269,7 @@ details.gsec>.hint{margin:0 0 6px}
 .slist .bfrom{color:var(--ochre)}
 ol.steps{margin:4px 0 0;padding-left:20px;font:400 14px/1.55 var(--f-body);color:var(--fg)}
 ol.steps a{color:var(--accent)}
-.ideas{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.ideas{display:flex;flex-direction:column;gap:6px;align-items:stretch;max-height:32vh;overflow-y:auto;overscroll-behavior:contain}
 .simbar{flex:none;display:flex;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:var(--muted);font:500 11px/1.2 var(--f-mono);padding-block:6px;text-align:left;overflow:hidden}
 .simbar .clk{flex:none;color:var(--fg)}
 .simbar .s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -357,7 +357,7 @@ ol.steps a{color:var(--accent)}
 .chip:hover{border-color:var(--accent);color:var(--fg)}
 .chip[disabled]{opacity:.4;cursor:default}
 .pop{position:relative}
-#timemenu,#trmenu,#dirmenu,#twistmenu,#langmenu{position:absolute;bottom:calc(100% - 4px);left:max(16px,env(safe-area-inset-left,0px));z-index:5;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column}
+#timemenu,#trmenu,#dirmenu,#twistmenu,#langmenu{position:absolute;bottom:calc(100% - 4px);left:max(16px,env(safe-area-inset-left,0px));z-index:5;min-width:190px;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column}
 #timemenu button,#trmenu button,#trmenu a,#twistmenu button,#langmenu button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:6px;font:500 13px/1 var(--f-mono);color:var(--fg)}
 #timemenu button:hover,#trmenu button:hover,#trmenu a:hover,#twistmenu button:hover,#langmenu button:hover{background:var(--surface-2)}
 #dirmenu{width:min(360px,calc(100vw - 32px));padding:12px;gap:10px}
@@ -3749,6 +3749,25 @@ async function genPortrait(){
   try { ta.value = await portraitPrompt(D); } finally { GENX.busy = false; again.disabled = false; }
   if (IO.kind === "imggen") draw();
 }
+/* ---------- menus que abrem para cima: nunca passam do topo da tela (texto longo na caixa) ---------- */
+const POP_IDS = ["timemenu", "trmenu", "dirmenu", "twistmenu", "langmenu"];
+function fitPop(m){
+  if (!m || m.hidden) return;
+  m.style.maxHeight = "";
+  const r = m.getBoundingClientRect(), vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + 8;
+  if (r.top < top) m.style.maxHeight = Math.max(140, Math.floor(r.bottom - top)) + "px";
+  /* o item marcado (✓) fica à vista */
+  const cur = m.querySelector('[aria-checked="true"], [aria-selected="true"]');
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({block: "nearest"});
+}
+function fitPops(){ POP_IDS.forEach(id => fitPop(document.getElementById(id))); }
+(function watchPops(){
+  const mo = new MutationObserver(list => list.forEach(x => { if (!x.target.hidden) requestAnimationFrame(() => fitPop(x.target)); }));
+  POP_IDS.forEach(id => { const m = document.getElementById(id); if (m) mo.observe(m, {attributes: true, attributeFilter: ["hidden"]}); });
+  window.addEventListener("resize", fitPops);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitPops);
+  const tin = document.getElementById("in"); if (tin) tin.addEventListener("input", () => requestAnimationFrame(fitPops));
+})();
 /* ---------- começar com um toque ---------- */
 function loadMe(){ try { return Object.assign({name:"", pro:"ele", look:"", bio:""}, JSON.parse(LS.get("rp.me") || "{}")); } catch { return {name:"", pro:"ele", look:"", bio:""}; } }
 function personaFor(ch){
