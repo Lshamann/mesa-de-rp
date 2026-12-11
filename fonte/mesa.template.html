@@ -678,6 +678,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
         <div><h4>Dicionário de palavras</h4><div class="seg" id="seg-vocab"></div><p class="hint">Guarda as palavras de outros idiomas que os personagens aprendem de verdade em cena (alguém ensina ou explica) e faz o narrador respeitar o que cada um entende. Vai junto das consultas da simulação e do estado da cena; sem elas, só consulta quando a cena tem cara de aula.</p></div>
         <div><h4>Fichas de NPC e boatos</h4><div class="seg" id="seg-npcs"></div><p class="hint">O anotador do estado da cena também mantém fichas das pessoas com nome (aparência, jeito, rotina, o que sabem, o que acham de você) e os boatos que podem correr. Deixa a consulta curta um pouco maior.</p></div>
         <div><h4>Vínculo</h4><div class="seg" id="seg-bond"></div><p class="hint">O anotador do estado da cena também mede confiança, afeto e tensão do personagem com você (0 a 100) e avisa quando muda muito. Fica em Memória. Não vale para narradores.</p></div>
+        <div><h4>Modo econômico</h4><div class="seg" id="seg-eco"></div><p class="hint" id="eco-hint">Para modelos grátis com limite por dia. Corta os pedidos extras: o anotador do estado da cena roda a cada 6 respostas (em vez de 3) e já junta as palavras aprendidas; o diário sai a cada 48 mensagens; “Anteriormente” e “Enquanto isso” só quando você pedir. A resposta do narrador não muda. Automático liga sozinho em modelos :free, Groq e Gemini.</p><p class="hint" id="eco-count"></p></div>
         <div><h4>Diário automático</h4><div class="seg" id="seg-diary"></div><p class="hint">Um capítulo com título e resumo a cada 24 mensagens (uma consulta). Fica em Histórias → Diário.</p></div>
         <div><h4>Tradução</h4><div class="seg" id="seg-treng"></div><p class="hint" id="treng-hint">Quem traduz as falas das respostas quando você toca em Traduzir.</p></div>
         <div><h4>Tradutor offline</h4><div id="bmt-box" style="display:flex;flex-direction:column;gap:10px"></div></div>
@@ -1379,7 +1380,7 @@ function openStory(st){
   if (!S.char) showBanner("O personagem desta história foi excluído ou não está neste aparelho. Se ele ainda existe, importe a ficha dele (Histórias → Escolher arquivo ou colar o .json) para continuar; até lá dá para ler e exportar."); else showBanner(hasAI() ? "" : noAIText());
   persist();
   if (S.char && hasAI()) $("#in").focus({preventScroll:true});
-  if (prefs.recap !== false && away > RECAP_GAP && st.messages.length >= 4 && S.char && hasAI()) makeRecap(st, false);
+  if (prefs.recap !== false && !ecoOn() && away > RECAP_GAP && st.messages.length >= 4 && S.char && hasAI()) makeRecap(st, false);
 }
 /* dados */
 function rollDice(spec){
@@ -1723,6 +1724,7 @@ const ERR_TEXT = {
   api_auth: "O provedor recusou a chave de API. Confira a chave e a URL em Modelo.",
   api_notfound: "O provedor não achou o endereço ou o modelo. Confira a URL base e o nome do modelo em Modelo.",
   api_credit: "Sem saldo ou cota neste provedor. Recarregue ou troque de modelo em Modelo.",
+  api_freelimit: "Acabou a cota grátis de hoje deste modelo. No OpenRouter, sem crédito comprado, os modelos :free dão 50 pedidos por dia (com 10 dólares de crédito, 1.000). Troque de modelo em Modelo ou tente amanhã.",
   api_bad: "O provedor rejeitou o pedido. Confira o nome do modelo e os ajustes em Modelo.",
   api_network: "Não consegui conectar ao provedor. Verifique a internet e a URL; servidores no seu PC precisam aceitar pedidos de páginas web (CORS).",
   no_model: "Nenhum modelo em uso. Abra Modelo e adicione um.",
@@ -2419,6 +2421,8 @@ function renderSettings(){
   seg($("#seg-len"), Object.entries(LENGTHS).map(([k, v]) => [k, v.label]), prefs.length, id => { prefs.length = id; savePrefs(); });
   seg($("#seg-plan"), [["on", "Ligado"], ["off", "Desligado"]], prefs.plan ? "on" : "off", id => { prefs.plan = id === "on"; savePrefs(); });
   $("#quick-in").value = quickList().join("\n"); $("#ban-in").value = banList().join("\n");
+  seg($("#seg-eco"), [["auto", "Automático"], ["on", "Ligado"], ["off", "Desligado"]], ["on", "off"].includes(prefs.eco) ? prefs.eco : "auto", id => { prefs.eco = id; savePrefs(); renderEcoCount(); });
+  renderEcoCount();
   seg($("#seg-bond"), [["on", "Ligado"], ["off", "Desligado"]], prefs.bond !== false ? "on" : "off", id => { prefs.bond = id === "on"; savePrefs(); });
   seg($("#seg-antirep"), [["on", "Ligada"], ["off", "Desligada"]], prefs.antirep !== false ? "on" : "off", id => { prefs.antirep = id === "on"; savePrefs(); });
   seg($("#seg-lang"), Object.entries(LANGS).map(([k, v]) => [k, v[0]]), prefs.lang, id => { prefs.lang = id; savePrefs(); });
@@ -3401,8 +3405,9 @@ function customStart(ch, setup, premise, sim, lg){
   sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
 }
 /* ---------- novidades desta versão ---------- */
-const NEWS_V = "2026-12-05";
+const NEWS_V = "2026-12-11";
 const NEWS = [
+  ["💸 Modo econômico", "no site, com modelos grátis (:free, Groq, Gemini): corta os pedidos extras pra render mais turnos por dia. Em Ajustes, com contador de pedidos do dia."],
   ["🗣️ Língua das falas", "na barra da conversa, em Memória e na tela de início: troque a língua do personagem e da gente dele (suaíli, inglês, português…) só naquela história."],
   ["🤫 Segredos (novo)", "personagens não sabem mais do que viram: o que você faz disfarçado fica anônimo, coisa íntima não vira boato, e suspeita precisa de pista. Lista de segredos em Memória."],
   ["🤫 Em segredo", "na barra da conversa: marca a sua próxima ação como escondida."],
@@ -3658,6 +3663,26 @@ Responda só com a abertura reescrita.`;
   finally { setStatus(""); }
 }
 
+/* ---------- modo econômico e contador de pedidos (cópia com API) ---------- */
+function ecoOn(){
+  if (prefs.eco === "on") return true;
+  if (prefs.eco === "off" || S.sample || IN_CLAUDE) return false;
+  const m = activeModel(); return !!(m && (/:free\s*$/i.test(m.model || "") || m.preset === "groq" || m.preset === "gemini"));
+}
+function today(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function reqToday(){ try { const j = JSON.parse(LS.get("rp.req") || "null"); return j && j.d === today() ? j : {d: today(), n: 0, warned: false}; } catch { return {d: today(), n: 0, warned: false}; } }
+function reqBump(m){
+  const r = reqToday(); r.n += 1;
+  const free = m && /:free\s*$/i.test(m.model || "");
+  if (free && r.n >= 40 && !r.warned) { r.warned = true; setTimeout(() => toast("Já foram " + r.n + " pedidos hoje. Nos modelos :free do OpenRouter sem crédito comprado, o limite é 50 por dia."), 0); }
+  LS.set("rp.req", JSON.stringify(r)); renderEcoCount();
+}
+function renderEcoCount(){
+  const e = $("#eco-count"); if (!e) return;
+  if (IN_CLAUDE) { e.hidden = true; return; }
+  const r = reqToday(); e.hidden = false;
+  e.textContent = "Pedidos feitos hoje neste aparelho: " + r.n + ". Modo econômico agora: " + (ecoOn() ? "ligado" : "desligado") + ".";
+}
 /* ---------- começar com um toque ---------- */
 function loadMe(){ try { return Object.assign({name:"", pro:"ele", look:"", bio:""}, JSON.parse(LS.get("rp.me") || "{}")); } catch { return {name:"", pro:"ele", look:"", bio:""}; } }
 function personaFor(ch){
@@ -4450,11 +4475,11 @@ function afterReply(){
   vocabCount(st);
   st.keepN = (st.keepN || 0) + 1;
   const simReady = simOn(st) && st.sim.ready;
-  const vh = vocabOn() && !simReady && vocabHint(st);
-  if (prefs.keeper !== false && (st.keepN >= 3 || !st.state || vh)) {
+  const eco = ecoOn(), vh = vocabOn() && !simReady && !eco && vocabHint(st);
+  if (prefs.keeper !== false && (st.keepN >= (eco ? 6 : 3) || !st.state || vh)) {
     if (simReady) st.keepDue = true; else keeper(false);
   } else if (vh) vocabStep();
-  if (!simReady && prefs.offscreen !== false) { const li = lastAssistantIdx(), u = li > 0 ? st.messages[li - 1] : null; if (u && u.role === "user" && OFF_RX.test(u.text + " " + (u.kind === "cmd" ? "" : ""))) offscreen(st, "o tempo que passou na última cena"); }
+  if (!simReady && !eco && prefs.offscreen !== false) { const li = lastAssistantIdx(), u = li > 0 ? st.messages[li - 1] : null; if (u && u.role === "user" && OFF_RX.test(u.text + " " + (u.kind === "cmd" ? "" : ""))) offscreen(st, "o tempo que passou na última cena"); }
 }
 function cleanExtras(st){
   if (st.clima && !(st.clima.tipo && WX[st.clima.tipo])) delete st.clima;
@@ -6205,7 +6230,7 @@ function bindPeople(){
 /* diário da história */
 const DIA = {busy:false, every:24};
 const diaryLast = st => (st.diary || []).reduce((a, c) => Math.max(a, c.to || 0), 0);
-function diaryDue(st){ return prefs.diary !== false && hasAI() && ((st.archived || 0) + st.messages.length) - diaryLast(st) >= DIA.every; }
+function diaryDue(st){ return prefs.diary !== false && hasAI() && ((st.archived || 0) + st.messages.length) - diaryLast(st) >= DIA.every * (ecoOn() ? 2 : 1); }
 async function writeChapter(force){
   const st = S.story; if (!st || !hasAI() || DIA.busy) return false;
   const total = (st.archived || 0) + st.messages.length, last = diaryLast(st);
@@ -6616,7 +6641,7 @@ function refreshAI(){
 }
 function errText(e){
   const code = e && e.code; let t = ERR_TEXT[code] || ERR_TEXT.upstream_error;
-  if (!S.sample && e && typeof e.message === "string" && e.message && /^(api_|rate_limited|prompt_too_large|upstream_error)/.test(code || "")) t += " Detalhe: " + trunc(e.message.replace(/\s+/g, " "), 180);
+  if (!S.sample && e && typeof e.message === "string" && e.message && /^(api_(?!freelimit)|rate_limited|prompt_too_large|upstream_error)/.test(code || "")) t += " Detalhe: " + trunc(e.message.replace(/\s+/g, " "), 180);
   return t;
 }
 function stripThink(t){
@@ -6642,7 +6667,7 @@ function apiHttpError(status, body){
   if (status === 401 || status === 403) code = "api_auth";
   else if (status === 404) code = "api_notfound";
   else if (status === 402) code = "api_credit";
-  else if (status === 429) code = "rate_limited";
+  else if (status === 429) code = /free-models-per-day|per[- ]day|daily|quota/i.test(msg) ? "api_freelimit" : "rate_limited";
   else if (status === 400 || status === 413 || status === 422) code = /context|token|too long|too large|maximum.*length/i.test(msg) ? "prompt_too_large" : "api_bad";
   return {code, message: msg || ("HTTP " + status), status};
 }
@@ -6667,7 +6692,7 @@ async function apiAsk(input, o = {}, model){
   if (!newOpenAI && Number.isFinite(temp)) body.temperature = temp;
   const topP = parseFloat(String(m.topP).replace(",", "."));
   if (Number.isFinite(topP) && topP > 0 && topP <= 1) body.top_p = topP;
-  let res;
+  let res; reqBump(m);
   try { res = await fetch(apiBase(m.base) + "/chat/completions", {method:"POST", headers: apiHeaders(m), body: JSON.stringify(body), signal: o.signal}); }
   catch (e) { if (e && e.name === "AbortError") throw {code:"cancelled", text:""}; throw {code:"api_network", message: String((e && e.message) || e)}; }
   if (!res.ok) { let t = ""; try { t = await res.text(); } catch {} throw apiHttpError(res.status, t); }
@@ -6901,6 +6926,6 @@ async function boot(){
 }
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang};
+if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError};
 })();
 </script>
