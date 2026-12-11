@@ -382,6 +382,13 @@ ol.steps a{color:var(--accent)}
 pre.inspect{margin:0;max-height:58vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .leaklist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font:400 14px/1.5 var(--f-body)}
 #b-secret[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.mpick{display:flex;flex-direction:column;max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-top:6px;overscroll-behavior:contain}
+.mpick button{all:unset;box-sizing:border-box;width:100%;padding:12px 14px;font:400 14px/1.3 var(--f-mono);color:var(--fg);border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
+.mpick button:last-child{border-bottom:0}
+.mpick button:hover,.mpick button:focus-visible,.mpick button[aria-selected="true"]{background:var(--surface-2)}
+.mpick .help{margin:0;padding:10px 14px}
+.genbox{display:flex;flex-direction:column;gap:8px;align-items:center}
+.genbox img{max-width:100%;max-height:52vh;border-radius:10px;border:1px solid var(--line)}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pchips .hint{margin:0}
 .qa{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
@@ -1938,6 +1945,10 @@ function renderEditor(keepAI){
   const up = el("button", "btn ghost sm", D.portrait ? "Trocar imagem" : "Enviar imagem"); up.type = "button"; up.dataset.act = "pick-img";
   pa.append(up);
   if (D.portrait) { const rm = el("button", "btn ghost sm", "Remover"); rm.type = "button"; rm.dataset.act = "rm-img"; pa.append(rm); }
+  if (D.role !== "world") {
+    const pp = el("button", "btn ghost sm", "Prompt do retrato"); pp.type = "button"; pp.dataset.act = "img-prompt"; pp.title = "Texto em inglês para colar no ChatGPT ou em outro gerador de imagem"; pa.append(pp);
+    if (!IN_CLAUDE) { const gi = el("button", "btn ghost sm", "🎨 Gerar retrato"); gi.type = "button"; gi.dataset.act = "img-gen"; gi.title = "Gera uma imagem grátis pelo Pollinations a partir da descrição"; pa.append(gi); }
+  }
   pr.append(pa); s1.append(pr);
   body.append(s1);
   /* ficha */
@@ -2867,6 +2878,8 @@ function bind(){
     else if (act === "rm-lo") { collectDraft(); D.lore.splice(i, 1); rerender(); }
     else if (act === "pick-img") pickFile($("#f-img"), "image/*");
     else if (act === "rm-img") { collectDraft(); D.portrait = ""; D.face = ""; rerender(); }
+    else if (act === "img-prompt") { collectDraft(); portraitPromptDialog(); }
+    else if (act === "img-gen") { collectDraft(); genPortrait(); }
     else if (act === "imp-lore") pickFile($("#f-lore"), "");
     else if (act === "ai-img") pickFile($("#f-charimg"), "image/*");
     else if (act === "ai-ask") askQuestions();
@@ -3408,6 +3421,7 @@ function customStart(ch, setup, premise, sim, lg){
 /* ---------- novidades desta versão ---------- */
 const NEWS_V = "2026-12-11";
 const NEWS = [
+  ["🎨 Retrato", "no editor do personagem: “Prompt do retrato” escreve o texto pro ChatGPT ou outro gerador; no site, “Gerar retrato” cria uma imagem grátis pelo Pollinations."],
   ["💸 Modo econômico", "no site, com modelos grátis (:free, Groq, Gemini): corta os pedidos extras pra render mais turnos por dia. Em Ajustes, com contador de pedidos do dia."],
   ["🗣️ Língua das falas", "na barra da conversa, em Memória e na tela de início: troque a língua do personagem e da gente dele (suaíli, inglês, português…) só naquela história."],
   ["🤫 Segredos (novo)", "personagens não sabem mais do que viram: o que você faz disfarçado fica anônimo, coisa íntima não vira boato, e suspeita precisa de pista. Lista de segredos em Memória."],
@@ -3683,6 +3697,58 @@ function renderEcoCount(){
   if (IN_CLAUDE) { e.hidden = true; return; }
   const r = reqToday(); e.hidden = false;
   e.textContent = "Pedidos feitos hoje neste aparelho: " + r.n + ". Modo econômico agora: " + (ecoOn() ? "ligado" : "desligado") + ".";
+}
+/* ---------- retrato: prompt para geradores e geração grátis pelo Pollinations (só fora do Claude) ---------- */
+const GENX = {seed: 0, prompt: "", busy: false};
+function basicPortraitPrompt(c){
+  const look = String(c.description || "").split(/\n\s*\n/)[0].replace(/\{\{char\}\}/g, c.name).replace(/\{\{user\}\}/g, "the visitor");
+  return "Photorealistic portrait of " + (c.name || "a character") + ", " + (c.tagline || "") + ". Appearance (Portuguese notes): " + trunc(look, 700) + " Natural light, sharp face, upper body, looking at the viewer, cinematic, no text, no watermark.";
+}
+async function portraitPrompt(c){
+  if (!hasAI()) return basicPortraitPrompt(c);
+  const prompt = `Write ONE English prompt for an image generator to create a portrait of this roleplay character. Describe only what is visible: age, body, skin, face, hair, beard, marks, clothes, accessories, setting from the character's world, light and mood, framing (upper body, looking at the viewer), photorealistic style. 60 to 110 words, comma-separated, no names of real people, no text in the image, no lists, no quotes.
+NAME: ${c.name}
+TAGLINE: ${c.tagline || ""}
+DESCRIPTION (Portuguese): ${trunc(String(c.description || "").replace(/\{\{char\}\}/g, c.name), 3500)}
+SCENARIO (Portuguese): ${trunc(String(c.scenario || ""), 800)}
+Answer with the prompt only.`;
+  try { const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:400}); const t = stripPlan(r.text || "").replace(/^["'\s]+|["'\s]+$/g, "").trim(); return t.length > 40 ? t : basicPortraitPrompt(c); }
+  catch { return basicPortraitPrompt(c); }
+}
+async function portraitPromptDialog(){
+  const o = ioOpen("imgprompt", "Prompt do retrato", "Em inglês, para colar no ChatGPT ou em outro gerador de imagem. Depois, use “Enviar imagem” para pôr o resultado aqui.");
+  const ta = el("textarea"); ta.className = "big"; ta.rows = 7; ta.value = "Escrevendo…"; ta.readOnly = true; o.body.append(ta);
+  o.btn("Fechar", ioClose);
+  o.btn("Copiar", () => copyText(ta.value), "btn sm");
+  ta.value = await portraitPrompt(D); ta.readOnly = false;
+}
+function pollinationsURL(prompt, seed){ return "https://image.pollinations.ai/prompt/" + encodeURIComponent(trunc(prompt, 1400)) + "?width=576&height=768&nologo=true&seed=" + seed; }
+async function genPortrait(){
+  if (GENX.busy) return;
+  const o = ioOpen("imggen", "🎨 Gerar retrato", "Grátis, pelo Pollinations: uma imagem por vez, com intervalo de uns 45 segundos entre elas, e às vezes com o logo deles no canto. O rosto muda a cada versão; para expressões do mesmo rosto, leve o retrato escolhido ao ChatGPT.");
+  const ta = el("textarea"); ta.rows = 4; ta.className = "big"; ta.value = "Escrevendo o prompt…"; ta.setAttribute("aria-label", "Prompt da imagem");
+  const box = el("div", "genbox"); const img = el("img"); img.alt = "Retrato gerado"; img.hidden = true; const st = el("p", "hint", ""); box.append(img, st);
+  o.body.append(ta, box);
+  let useB;
+  const draw = () => {
+    GENX.seed = Math.floor(Math.random() * 1e9); GENX.prompt = ta.value.trim(); img.hidden = true; st.textContent = "Gerando… pode levar até um minuto."; useB.disabled = true;
+    img.onload = () => { img.hidden = false; st.textContent = ""; useB.disabled = false; };
+    img.onerror = () => { st.textContent = "O Pollinations não respondeu (limite de uma imagem a cada ~45 segundos, ou fora do ar). Espere um pouco e toque em Outra versão."; };
+    img.crossOrigin = "anonymous"; img.src = pollinationsURL(GENX.prompt, GENX.seed);
+  };
+  o.btn("Fechar", ioClose);
+  const again = o.btn("Outra versão", () => draw());
+  useB = o.btn("Usar como retrato", async () => {
+    try {
+      const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0);
+      const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("blob")), "image/jpeg", 0.9));
+      D.portrait = await fileToPortrait(blob); D.face = ""; ioClose(); rerender(); toast("Retrato no lugar. Toque em Salvar personagem para guardar.");
+    } catch { toast("Não consegui pegar a imagem direto. Segure nela, salve no aparelho e use Enviar imagem."); }
+  }, "btn sm");
+  useB.disabled = true; again.disabled = true;
+  GENX.busy = true;
+  try { ta.value = await portraitPrompt(D); } finally { GENX.busy = false; again.disabled = false; }
+  if (IO.kind === "imggen") draw();
 }
 /* ---------- começar com um toque ---------- */
 function loadMe(){ try { return Object.assign({name:"", pro:"ele", look:"", bio:""}, JSON.parse(LS.get("rp.me") || "{}")); } catch { return {name:"", pro:"ele", look:"", bio:""}; } }
@@ -6814,15 +6880,15 @@ function renderModelForm(box){
   const kt = el("button", "txt", M.showKey ? "Esconder chave" : "Mostrar chave"); kt.type = "button"; kt.dataset.act = "m-key-toggle"; kt.style.alignSelf = "flex-start"; kw.append(kt);
   s.append(kw);
   const mw = tech(fieldEl("Modelo", "m-model", "input", f.model, {max:200, help:"O nome exato do modelo no provedor. Use Buscar modelos para ver a lista."}), "nome do modelo");
-  mw.querySelector("input").setAttribute("list", "m-found");
-  const dl = el("datalist"); dl.id = "m-found";
-  M.found.filter(id => !M.free || /:free$/.test(id)).slice(0, 600).forEach(id => { const o = el("option"); o.value = id; dl.append(o); });
-  mw.append(dl);
+  /* lista própria em vez de <datalist>: no Chrome do Android a sugestão nativa some sem preencher o campo */
+  const pk = el("div", "mpick"); pk.id = "m-pick"; pk.setAttribute("role", "listbox"); pk.setAttribute("aria-label", "Modelos encontrados"); pk.hidden = true;
+  mw.querySelector("input").setAttribute("aria-controls", "m-pick");
+  mw.append(pk);
   const fa = el("div", "actions");
   const fb = el("button", "btn ghost sm", "Buscar modelos"); fb.type = "button"; fb.dataset.act = "m-fetch"; fb.disabled = M.busy; fa.append(fb);
   if (M.found.some(id => /:free$/.test(id))) { const lab = el("label", "chk"); const ck = el("input"); ck.type = "checkbox"; ck.id = "m-free"; ck.checked = M.free; lab.append(ck, document.createTextNode("Só gratuitos (:free)")); fa.append(lab); }
   mw.append(fa);
-  if (M.found.length) mw.append(el("p", "help", M.found.length + " modelos encontrados. Toque no campo Modelo e comece a digitar para filtrar."));
+  if (M.found.length) { const n = M.found.filter(id => !M.free || /:free$/.test(id)).length; mw.append(el("p", "help", n + " modelos" + (M.free ? " gratuitos" : "") + " encontrados. Toque no campo Modelo para ver a lista e digite para filtrar.")); }
   s.append(mw);
   const r = el("div", "row");
   const num = w => { w.querySelector("input").inputMode = "numeric"; return w; };
@@ -6849,8 +6915,29 @@ function modelProblem(f, forTest){
   if (!f.model) return forTest ? "Escolha o modelo antes de testar (use Buscar modelos)." : "Escolha o modelo (use Buscar modelos).";
   return "";
 }
+function modelPick(show){
+  const pk = $("#m-pick"), inp = $("#m-model"); if (!pk || !inp) return;
+  const list = M.found.filter(id => !M.free || /:free$/.test(id));
+  if (!show || !list.length) { pk.hidden = true; return; }
+  const q = inp.value.trim().toLowerCase(), exact = list.includes(inp.value.trim());
+  const hits = (q && !exact ? list.filter(id => id.toLowerCase().includes(q)) : list).slice(0, 80);
+  pk.textContent = "";
+  if (!hits.length) { pk.append(el("p", "help", "Nenhum modelo com “" + inp.value.trim() + "”.")); pk.hidden = false; return; }
+  hits.forEach(id => { const b = el("button", "", id); b.type = "button"; b.dataset.pick = id; b.setAttribute("role", "option"); if (id === inp.value.trim()) b.setAttribute("aria-selected", "true"); pk.append(b); });
+  pk.hidden = false;
+}
+function pickModel(id){
+  const inp = $("#m-model"); if (!inp) return;
+  inp.value = id; modelPick(false);
+  inp.dispatchEvent(new Event("change", {bubbles: true}));
+}
 function bindModels(){
   const box = $("#models-box");
+  box.addEventListener("focusin", e => { if (e.target.id === "m-model") modelPick(true); });
+  box.addEventListener("input", e => { if (e.target.id === "m-model") modelPick(true); });
+  box.addEventListener("focusout", e => { if (e.target.id === "m-model") setTimeout(() => { const a = document.activeElement; if (!(a && a.closest && a.closest("#m-pick"))) modelPick(false); }, 200); });
+  box.addEventListener("pointerdown", e => { if (e.target.closest("#m-pick [data-pick]")) e.preventDefault(); });
+  box.addEventListener("keydown", e => { if (e.target.id === "m-model" && e.key === "Escape") modelPick(false); });
   box.addEventListener("change", e => {
     const t = e.target;
     if (t.id === "m-preset") {
@@ -6864,6 +6951,7 @@ function bindModels(){
     }
   });
   box.addEventListener("click", async e => {
+    const pkb = e.target.closest("#m-pick [data-pick]"); if (pkb) { pickModel(pkb.dataset.pick); return; }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const act = b.dataset.act, id = b.dataset.id;
     const say = msg => { M.status = msg; const s = $("#m-status"); if (s) { s.textContent = msg; s.hidden = !msg; } };
@@ -6927,7 +7015,7 @@ async function boot(){
 }
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError};
+if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }};
 })();
 </script>
 
