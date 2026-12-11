@@ -11,6 +11,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 400, 'height': 820}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     calls = []; mode = {'fail': False}
     def api(route):
+        if route.request.url.endswith('/models'):
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({"data": [{"id": "tester/modelo:free", "context_length": 32000}, {"id": "google/gemma-4-26b-a4b-it-moonlight:free", "context_length": 64000}, {"id": "pago/grande", "context_length": 128000}]}))
         body = json.loads(route.request.post_data or '{}'); txt = json.dumps(body.get('messages', []), ensure_ascii=False)
         kind = 'keeper' if 'anotador de continuidade' in txt else 'other' if len(body.get('messages', [])) == 1 else 'reply'
         calls.append(kind)
@@ -54,5 +56,44 @@ with sync_playwright() as p:
     mode['fail'] = True
     send('Mais uma'); pg.wait_for_timeout(800)
     ok('Acabou a cota grátis de hoje' in pg.inner_text('body'), 'aviso claro quando a cota grátis acaba')
+    # retrato: prompt e geração grátis
+    import base64
+    PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP8z8DAwMDAxMDAAAAYEwEB3iC2iAAAAABJRU5ErkJggg==')
+    seen = []
+    def pol(route):
+        seen.append(route.request.url)
+        route.fulfill(status=200, content_type='image/png', body=PNG, headers={'Access-Control-Allow-Origin': '*'})
+    pg.route('https://image.pollinations.ai/**', pol)
+    mode['fail'] = False
+    pg.evaluate("() => { const M = window.__mesa; M.openEditor(M.S.chars.get('tau')); }")
+    pg.wait_for_timeout(500)
+    ok(pg.is_visible('[data-act=img-gen]') and pg.is_visible('[data-act=img-prompt]'), 'editor tem Prompt do retrato e Gerar retrato no site')
+    old = ev("return (window.__mesa.D || {}).portrait || '';")
+    pg.click('[data-act=img-prompt]'); pg.wait_for_timeout(800)
+    ok('Photorealistic portrait of Tau' in pg.input_value('#io-body textarea') or len(pg.input_value('#io-body textarea')) > 40, 'prompt do retrato pronto para copiar')
+    pg.click('#io-acts >> text=Fechar'); pg.wait_for_timeout(150)
+    pg.click('[data-act=img-gen]'); pg.wait_for_timeout(1500)
+    ok(len(seen) == 1 and 'image.pollinations.ai/prompt/' in seen[0] and 'seed=' in seen[0], 'pede a imagem ao Pollinations')
+    pg.click('#io-acts >> text=Usar como retrato'); pg.wait_for_timeout(600)
+    new = ev("return (window.__mesa.D || {}).portrait || '';")
+    ok(new.startswith('data:image/') and new != old, 'imagem gerada vira o retrato do rascunho')
+    # escolher modelo na lista (sem datalist nativo)
+    pg.evaluate("document.querySelector('#io') && !document.querySelector('#io').hidden && document.querySelector('#io-acts button') && document.querySelector('#io-acts button').click()")
+    pg.evaluate("() => { const M = window.__mesa; M.openSheetFor && 0; }")
+    pg.evaluate("document.querySelector('#b-models').click()"); pg.wait_for_timeout(400)
+    pg.click('[data-act=m-new]'); pg.wait_for_timeout(200)
+    pg.fill('#m-key', 'k'); pg.fill('#m-base', 'https://fake.api/v1')
+    pg.click('[data-act=m-fetch]'); pg.wait_for_timeout(800)
+    ok(pg.query_selector('#m-found') is None, 'sem datalist nativo')
+    pg.click('#m-model'); pg.wait_for_timeout(200)
+    ok(pg.is_visible('#m-pick') and len(pg.query_selector_all('#m-pick [data-pick]')) == 3, 'tocar no campo mostra a lista de modelos')
+    pg.fill('#m-model', 'moon'); pg.wait_for_timeout(150)
+    ok(len(pg.query_selector_all('#m-pick [data-pick]')) == 1, 'digitar filtra a lista')
+    pg.click('#m-pick [data-pick]'); pg.wait_for_timeout(200)
+    ok(pg.input_value('#m-model') == 'google/gemma-4-26b-a4b-it-moonlight:free' and pg.is_hidden('#m-pick'), 'tocar no modelo preenche o campo e fecha a lista')
+    ok(pg.input_value('#m-ctx') == '32000' and 'Contexto ajustado' in pg.inner_text('#m-status'), 'escolher ajusta o contexto como antes')
+    pg.check('#m-free'); pg.wait_for_timeout(200)
+    pg.fill('#m-model', ''); pg.click('#m-model'); pg.wait_for_timeout(200)
+    ok(len(pg.query_selector_all('#m-pick [data-pick]')) == 2, 'Só gratuitos filtra a lista')
     print('errors', errs)
     ok(not errs, 'sem erros de página')
