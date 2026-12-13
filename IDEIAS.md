@@ -37,6 +37,8 @@ Leia isto primeiro, seja você (Kelvin) ou uma conversa nova com o Claude. Aqui 
 - 11/12/2026: 💸 Modo econômico (cópia com API): liga sozinho em modelos :free, Groq e Gemini; anotador a cada 6 respostas, diário a cada 48 mensagens, sem Anteriormente e Enquanto isso automáticos, palavras aprendidas só pelo anotador. Contador de pedidos do dia em Ajustes, aviso aos 40 pedidos em modelo :free e mensagem clara quando a cota grátis do dia acaba.
 - 11/12/2026: 🎨 Retrato no editor: “Prompt do retrato” (a IA escreve o prompt em inglês a partir da ficha, para colar no ChatGPT ou outro gerador) e, só no site, “Gerar retrato” grátis pelo Pollinations (outra versão, usar como retrato).
 - 11/12/2026: Sincronização: Trocar token (vencido ou revogado) sem desconectar e sem perder a senha; Ver senha de criptografia; Desconectar avisa que a senha sai do aparelho; Esqueci a senha (substitui o arquivo do GitHub pelos dados do aparelho, com senha nova). Escolha de modelo com lista própria (o datalist nativo falhava no Chrome do Android).
+- 13/12/2026: Barrinhas do Vínculo voltaram a encher (a classe "bar" colidia com a barra do topo) e a caixa do Perguntar deixou de mexer no ajudante de criar personagem (classe "qa"). Novo `fonte/nomes.py`: gera o sumário `fonte/NOMES.md` (classes, ids, funções, ações, chaves) a cada build, `--check nome` diz se um nome já existe, e a build para se houver id ou nome de topo repetido.
+- 13/12/2026: 🗺️ Mapa dos lugares (desenhado sob pedido, distâncias no prompt, lugar atual marcado); 📅 linha do tempo (marcos do anotador por dia, com ir até a mensagem); 🎭 humor do dia do personagem; 📨 recados ao voltar (cartão, você decide se entra); 📌 fixar e ✏️ trocar trecho selecionado; ⇆ comparar versões; 🧬 novo personagem no mesmo mundo; 📄 PDF da história. A revisão da ficha já existia (Testar antes de jogar → Revisar ficha com a IA) e passou a checar nomes, idades, parentesco e aberturas que não batem com o cenário.
 - Linha do tempo: Voltar, Regerar, trocar de versão, editar a última resposta e Ramificar levam o estado junto; "Recalcular do zero" para histórias antigas.
 - Simulação: fome, sede, energia, higiene, necessidades, saúde, relógio, inventário realista.
 - Idiomas: tradução por IA, Google e offline (Bergamot); dicionário de palavras aprendidas em cena, com níveis e revisão.
@@ -85,8 +87,6 @@ Leia isto primeiro, seja você (Kelvin) ou uma conversa nova com o Claude. Aqui 
 Feito em 18/11/2026 (saiu desta lista): ~~cena rápida~~ (o botão Continuar já existia), ~~tamanho e estilo da resposta~~ (Ajustes e Nota de cena já existiam), ~~resposta aparecendo aos poucos~~ (já existia), fatos fixos, agenda do mundo, aparência de {{user}} editável, etiquetas e busca, versões da ficha, mundos (lore compartilhada), repetição espaçada, corrigir minha frase, lembrete de backup, aparência da leitura, livro em ePub, testes automáticos no GitHub.
 
 - Revisão semanal agendada que só propõe melhorias (nunca publica sozinha); depende de a ferramenta de tarefas agendadas estar disponível na conversa.
-- Mapa desenhado dos lugares (a lista de lugares já existe).
-- Exportar também em PDF (o ePub já existe).
 - Sincronização dentro do app do Claude: não dá por ora, porque o app não acessa a internet (só o Claude). Os dados já aparecem em todos os aparelhos da mesma conta do Claude; para levar ao site, use "Copiar tudo" e cole lá.
 - Gerar as imagens de expressão dentro do app, se surgir um gerador disponível.
 

@@ -372,9 +372,10 @@ ol.steps a{color:var(--accent)}
 .dirpill span{flex:1;min-width:0;overflow-wrap:anywhere}
 .bond{display:flex;flex-direction:column;gap:8px}
 .brow{display:grid;grid-template-columns:7.5em 1fr 4.2em;gap:10px;align-items:center;font:500 13px/1.3 var(--f-mono)}
-.brow .bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
-.brow .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.brow .bar i.t{background:var(--ochre)}
+/* "bmeter", não "bar": .bar é a barra do topo (flex com padding) e deixava o preenchimento com altura zero */
+.brow .bmeter{display:block;height:10px;padding:0;border-radius:99px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line);box-sizing:border-box}
+.brow .bmeter i{display:block;height:100%;min-width:2px;background:var(--accent);border-radius:99px;transition:width .4s ease}
+.brow .bmeter i.t{background:var(--ochre)}
 .brow .bv{text-align:right;color:var(--muted)}
 .newsnote{border:1px solid var(--accent);border-radius:12px;padding:12px 14px;margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
 .news ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -387,14 +388,33 @@ pre.inspect{margin:0;max-height:58vh;overflow:auto;white-space:pre-wrap;overflow
 .mpick button:last-child{border-bottom:0}
 .mpick button:hover,.mpick button:focus-visible,.mpick button[aria-selected="true"]{background:var(--surface-2)}
 .mpick .help{margin:0;padding:10px 14px}
+.selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 12px/1.3 var(--f-mono);color:var(--muted)}
+.selbar span{flex:1 1 100%}
+.mapbox{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:6px;overflow:hidden}
+.mapsvg{display:block;width:100%;height:auto}
+.mapsvg .medge{stroke:var(--line);stroke-width:2;stroke-dasharray:4 4}
+.mapsvg .mmin{fill:var(--muted);font:500 9px var(--f-mono)}
+.mapsvg .mnode{fill:var(--surface-2);stroke:var(--accent);stroke-width:2}
+.mapsvg .mnode.on{fill:var(--accent)}
+.mapsvg .mlab{fill:var(--fg);font:500 10px var(--f-mono)}
+.mapsvg .mlab.on{fill:var(--accent);font-weight:700}
+.tline{display:flex;flex-direction:column;gap:10px}
+.tlday>b{font:600 12px/1.3 var(--f-mono);color:var(--accent);letter-spacing:.04em}
+.tlday ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font:400 14px/1.45 var(--f-body)}
+.tlday .txt{text-align:left;padding:0;font:inherit;color:var(--fg);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.cmpv{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cmpv.on{border-color:var(--accent)}
+.cmpv>b{font:600 12px/1.3 var(--f-mono);color:var(--muted)}
+.cmpv .btn{align-self:flex-start}
+.recap.rnote{border-color:var(--ochre)}
 .genbox{display:flex;flex-direction:column;gap:8px;align-items:center}
 .genbox img{max-width:100%;max-height:52vh;border-radius:10px;border:1px solid var(--line)}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pchips .hint{margin:0}
-.qa{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
-.qa>b{font:500 13px/1.4 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
-.qa .body p{margin:0 0 .4em}
-.qa .btn{align-self:flex-start}
+.askqa{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.askqa>b{font:500 13px/1.4 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+.askqa .body p{margin:0 0 .4em}
+.askqa .btn{align-self:flex-start}
 #io textarea#qa-in{width:100%;box-sizing:border-box;font:400 15px/1.45 var(--f-body);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .dirtag{margin-top:6px;font:500 11px/1.4 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
 .thbox{margin-top:10px;border-left:2px dashed var(--accent);padding:4px 0 4px 12px;font:400 14px/1.55 var(--f-body);color:var(--muted)}
@@ -596,6 +616,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
         <div class="pop" id="trmenu" hidden></div>
         <div class="ideas" id="ideas" hidden></div>
         <div class="att" id="att" hidden></div>
+        <div class="selbar" id="selbar" hidden><span>Trecho selecionado</span><button class="btn ghost sm" type="button" id="sel-pin">📌 Fixar como fato</button><button class="btn ghost sm" type="button" id="sel-edit">✏️ Trocar trecho</button></div>
         <div class="dirpill" id="dirpill" hidden></div>
         <div class="dirpill" id="secpill" hidden><span>🤫 A próxima ação é em segredo: só sabe quem vir e reconhecer você.</span><button class="txt" type="button" id="sec-x">Tirar</button></div>
         <div class="send-row">
@@ -624,6 +645,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
             <button class="btn ghost sm" type="button" id="b-copy">Copiar texto</button>
             <button class="btn ghost sm" type="button" id="b-diary">📜 Diário</button>
             <button class="btn ghost sm" type="button" id="b-epub">Baixar como livro (.epub)</button>
+            <button class="btn ghost sm" type="button" id="b-pdf">Baixar em PDF</button>
           </div>
           <p class="hint" id="st-stats" hidden></p>
           <p class="hint">O backup guarda a história inteira, as mensagens antigas, o personagem, as palavras aprendidas e os pontos de volta do estado. “Copiar backup” serve quando o download não funciona: cole o texto em outro aparelho.</p>
@@ -665,6 +687,7 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
         <div><h4>Conteúdo adulto</h4><div class="seg" id="seg-adult"></div><p class="hint">Contido: palavrão moderado e cenas íntimas cortadas. Maduro: palavrão, malícia e fala sexual liberados, intimidade sem descrição gráfica. Explícito: cenas íntimas sem cortes. Sempre só entre adultos e com consentimento. Vale para todas as histórias, a não ser que você escolha outro em Memória → Conteúdo desta história. Dentro do app do Claude, o Claude segue as próprias regras e pode deixar as cenas mais contidas que o nível pedido; pela API, depende do modelo escolhido.</p></div>
         <div><h4>Nível de realismo</h4><div class="seg" id="seg-real"></div><p class="hint">Vale para todas as histórias, a não ser que você escolha outro em Memória → Realismo desta história. Leve: aventura de cinema. Realista: consequência na medida. Cru: o mundo não protege você.</p></div>
         <div><h4>O mundo anda sem você</h4><div class="seg" id="seg-off"></div><p class="hint">Quando o tempo passa (dormir, viajar, Avançar tempo), uma consulta curta decide o que aconteceu longe de você. Fica em Memória → Enquanto isso.</p></div>
+        <div><h4>📨 Recados ao voltar</h4><div class="seg" id="seg-notes"></div><p class="hint">Se você ficar um dia ou mais sem jogar, às vezes o personagem deixou algo pra você (um recado, um presente, um sinal), quando a cena permite. Aparece como cartão; você escolhe se entra na história. Uma consulta rápida; desligado no modo econômico.</p></div>
         <div><h4>“Anteriormente…” ao voltar</h4><div class="seg" id="seg-recap"></div><p class="hint">Quando você volta para uma história depois de 6 horas ou mais, um resumo curto de onde parou (uma consulta rápida). Só você vê; não entra na conversa.</p></div>
         <div><h4>Lembrete de backup</h4><div class="seg" id="seg-bk"></div><p class="hint" id="bk-hint"></p></div>
         <div><h4>Diagnóstico</h4><div id="diag-box" style="display:flex;flex-direction:column;gap:10px"></div></div>
@@ -764,7 +787,7 @@ const PRO = {ele:"ele/dele", ela:"ela/dela", elu:"elu/delu (linguagem neutra)"};
 const GENERIC_PERSONA = {name:"Alex", pro:"ele", look:"", bio:"", extra:""};
 const KEEP = 12, COMPACT_CHARS = 60000, COMPACT_BYTES = 180000, LORE_CHARS = 4300, MAX_BYTES = 230000, DOC_LIMIT = 235000;
 
-const prefs = {theme:"auto", mode:"default", length:"media", lore:true, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, plan:false, quick:[], antirep:true, ban:[], bond:true, v:3};
+const prefs = {theme:"auto", mode:"default", length:"media", lore:true, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, plan:false, quick:[], antirep:true, ban:[], bond:true, notes:true, v:3};
 const S = {sample:null, downloads:null, store:null, index:{lastId:null, stories:[], chars:[]}, chars:new Map(),
   story:null, char:null, setupChar:null, view:"library", busy:false, ctl:null, live:null, error:null, editing:null,
   lastGen:"append", old:null, localNote:false, ai:{busy:false, ctl:null}, undo:null};
@@ -1100,7 +1123,7 @@ function header(st, ch, loreHead){
   const mem = st.memory ? "MEMÓRIA DA HISTÓRIA (o que já aconteceu antes das mensagens abaixo; é fato estabelecido)\n" + st.memory : "";
   return [intro, how, realismBlock(st), adultBlock(st), ch.rules && S_(ch.rules),
     ch.description && (ch.role === "narrator" ? "SOBRE O NARRADOR\n" : "FICHA DE " + c.toUpperCase() + "\n") + S_(ch.description),
-    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), langBlock(st, c, n), persona, examples, pins, goalsBlock(st), mem, agenda, stateBlock(st), bondBlock(st), npcBlock(st), placesBlock(st), repBlock(st), rumorBlock(st), secretsBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
+    ch.personality && "PERSONALIDADE\n" + S_(ch.personality), ch.scenario && "CENÁRIO\n" + S_(ch.scenario), castBlock(st, n), langBlock(st, c, n), persona, examples, pins, goalsBlock(st), mem, agenda, stateBlock(st), bondBlock(st), moodBlock(st), npcBlock(st), placesBlock(st), mapBlock(st), repBlock(st), rumorBlock(st), secretsBlock(st), offBlock(st), climaBlock(st), simBlock(st), vocabBlock(st), lore,
     "A cena já está em andamento; as mensagens a seguir são o histórico."].filter(Boolean).join("\n\n");
 }
 function tail(st, ch, loreTail, dir){
@@ -1389,6 +1412,7 @@ function openStory(st){
   persist();
   if (S.char && hasAI()) $("#in").focus({preventScroll:true});
   if (prefs.recap !== false && !ecoOn() && away > RECAP_GAP && st.messages.length >= 4 && S.char && hasAI()) makeRecap(st, false);
+  maybeNote(st, away);
 }
 /* dados */
 function rollDice(spec){
@@ -1659,6 +1683,7 @@ function msgNode(m, i){
     if (isTau && i >= 0 && window.speechSynthesis) { const sp = el("button", "", VOICE.on === i ? "Parar voz" : "Ouvir"); sp.dataset.act = "speak"; sp.dataset.i = i; a.append(sp); }
     if (isTau && i === lastAssistantIdx() && i > 0 && S.char) {
       const rg = el("button", "", "Regerar"); rg.dataset.act = "regen"; a.append(rg);
+      if (m.alts && m.alts.length > 1) { const cv = el("button", "", "⇆ Comparar " + m.alts.length); cv.dataset.act = "cmp"; cv.dataset.i = i; cv.title = "Ver as versões lado a lado"; a.append(cv); }
       const rd = el("button", "", "🧭 Regerar com pedido"); rd.dataset.act = "regen-dir"; rd.title = "Refaz ou corrige esta resposta seguindo uma instrução sua"; a.append(rd);
       const bk = el("button", "", "Voltar"); bk.dataset.act = "undo"; bk.title = "Apaga esta resposta e devolve sua ação para a caixa de texto"; a.append(bk);
     }
@@ -1710,6 +1735,7 @@ function renderLog(o = {}){
     box.append(msgNode(m, i));
   });
   if (S.recap && S.recap.id === st.id) box.append(recapNode());
+  { const nn = noteNode(st); if (nn) box.append(nn); }
   if (S.rewind && S.rewind.sid === st.id) box.append(rewindNode());
   if (o.liveAt == null && S.live) box.append(S.live.node);
   if (S.error) box.append(errNode());
@@ -1946,6 +1972,7 @@ function renderEditor(keepAI){
   pa.append(up);
   if (D.portrait) { const rm = el("button", "btn ghost sm", "Remover"); rm.type = "button"; rm.dataset.act = "rm-img"; pa.append(rm); }
   if (D.role !== "world") {
+    if (!D.isNew) { const nb = el("button", "btn ghost sm", "🧬 Novo neste mundo"); nb.type = "button"; nb.dataset.act = "char-base"; nb.title = "Cria outro personagem com o mesmo cenário, regras, lore e guia"; pa.append(nb); }
     const pp = el("button", "btn ghost sm", "Prompt do retrato"); pp.type = "button"; pp.dataset.act = "img-prompt"; pp.title = "Texto em inglês para colar no ChatGPT ou em outro gerador de imagem"; pa.append(pp);
     if (!IN_CLAUDE) { const gi = el("button", "btn ghost sm", "🎨 Gerar retrato"); gi.type = "button"; gi.dataset.act = "img-gen"; gi.title = "Gera uma imagem grátis pelo Pollinations a partir da descrição"; pa.append(gi); }
   }
@@ -2253,7 +2280,7 @@ async function saveFile(filename, data){
   if (!S.downloads) {
     if (IN_CLAUDE) { if (bin) toast("Este ambiente não permite baixar arquivos. Use a versão em texto (.md) e copie."); else copyDialog(data, "Este ambiente não permite baixar arquivos."); return false; }
     try {
-      const type = /\.json$/i.test(filename) ? "application/json" : /\.html?$/i.test(filename) ? "text/html" : /\.epub$/i.test(filename) ? "application/epub+zip" : "text/markdown";
+      const type = /\.json$/i.test(filename) ? "application/json" : /\.html?$/i.test(filename) ? "text/html" : /\.epub$/i.test(filename) ? "application/epub+zip" : /\.pdf$/i.test(filename) ? "application/pdf" : "text/markdown";
       const url = URL.createObjectURL(new Blob([data], {type: type + ";charset=utf-8"}));
       const a = document.createElement("a"); a.href = url; a.download = filename; a.rel = "noopener"; a.style.display = "none";
       lockExempt(30000); document.body.append(a); a.click(); a.remove();
@@ -2447,6 +2474,7 @@ function renderSettings(){
   adultSeg();
   seg($("#seg-real"), [["leve", "Leve"], ["real", "Realista"], ["cru", "Cru"]], REAL_LV[prefs.real] ? prefs.real : "real", id => { prefs.real = id; savePrefs(); });
   seg($("#seg-off"), [["on", "Ligado"], ["off", "Desligado"]], prefs.offscreen === false ? "off" : "on", id => { prefs.offscreen = id === "on"; savePrefs(); });
+  seg($("#seg-notes"), [["on", "Ligado"], ["off", "Desligado"]], prefs.notes === false ? "off" : "on", id => { prefs.notes = id === "on"; savePrefs(); });
   seg($("#seg-recap"), [["on", "Ligado"], ["off", "Desligado"]], prefs.recap === false ? "off" : "on", id => { prefs.recap = id === "on"; savePrefs(); });
   seg($("#seg-bk"), [["on", "Ligado"], ["off", "Desligado"]], prefs.bk === false ? "off" : "on", id => { prefs.bk = id === "on"; savePrefs(); });
   bkh();
@@ -2879,6 +2907,7 @@ function bind(){
     else if (act === "pick-img") pickFile($("#f-img"), "image/*");
     else if (act === "rm-img") { collectDraft(); D.portrait = ""; D.face = ""; rerender(); }
     else if (act === "img-prompt") { collectDraft(); portraitPromptDialog(); }
+    else if (act === "char-base") { collectDraft(); const src = normChar(clean(D)); openEditor(null); const nc = charFromBase(src); Object.assign(D, nc, {id: D.id, isNew: true, openings: D.openings}); renderEditor(true); toast("Personagem novo no mundo de " + src.name + ". Escreva quem ele é e salve."); }
     else if (act === "img-gen") { collectDraft(); genPortrait(); }
     else if (act === "imp-lore") pickFile($("#f-lore"), "");
     else if (act === "ai-img") pickFile($("#f-charimg"), "image/*");
@@ -2925,6 +2954,7 @@ function bind(){
   $("#b-exp-json").addEventListener("click", async () => { const ok = await saveFile("mesa-de-rp-" + slug(S.story.charName) + "-backup.json", await backupJSON()); if (ok || !$("#io").hidden) bkMark(); });
   $("#b-copy-json").addEventListener("click", async () => { copyText(await backupJSON()); bkMark(); });
   $("#b-epub").addEventListener("click", () => { if (S.story) saveEpub(S.story); });
+  $("#b-pdf").addEventListener("click", () => { if (S.story) savePdf(S.story); });
   $("#b-all-json").addEventListener("click", async () => { const ok = await saveFile("mesa-de-rp-tudo-" + new Date().toISOString().slice(0, 10) + ".json", await allJSON()); if (ok || !$("#io").hidden) bkMark(); });
   $("#b-all-copy").addEventListener("click", async () => { copyText(await allJSON()); bkMark(); });
   if (!IN_CLAUDE && navigator.clipboard && navigator.clipboard.readText) {
@@ -2993,6 +3023,7 @@ function bind(){
     else if (act === "swipe") { const m = st.messages[i]; m.ai = Math.max(0, Math.min(m.alts.length - 1, m.ai + Number(b.dataset.d))); m.text = m.alts[m.ai]; persist(); renderLog(); afterSwipe(i); }
     else if (act === "regen") generate("regen");
     else if (act === "regen-dir") openDirMenu("regen");
+    else if (act === "cmp") compareVersions(i);
     else if (act === "thoughts") thoughtsFor(i);
     else if (act === "speak") speak(i, b);
     else if (act === "undo") {
@@ -3234,6 +3265,9 @@ function storyStats(st){
 }
 function bindExtras(){
   $("#b-imp").addEventListener("click", writeForMe);
+  let selT = 0; document.addEventListener("selectionchange", () => { clearTimeout(selT); selT = setTimeout(renderSelBar, 180); });
+  $("#sel-pin").addEventListener("pointerdown", e => e.preventDefault()); $("#sel-edit").addEventListener("pointerdown", e => e.preventDefault());
+  $("#sel-pin").addEventListener("click", pinSelection); $("#sel-edit").addEventListener("click", editSelection);
   $("#b-lang").addEventListener("click", () => { if ($("#langmenu").hidden) { closeDirMenu(); closeTwist(); openLangMenu(); } else closeLangMenu(); });
   $("#langmenu").addEventListener("click", e => { const b = e.target.closest("[data-lg]"); if (!b || !S.story) return; closeLangMenu(); if (b.dataset.lg === "__mem") { openSheet("memory"); return; } setStoryLang(S.story, b.dataset.lg); });
   document.addEventListener("click", e => { if (!e.target.closest(".pop") && !$("#langmenu").hidden) closeLangMenu(); });
@@ -3307,7 +3341,7 @@ function openAskNarrator(){
   const draw = () => {
     o.body.textContent = "";
     ASKN.list.forEach((x, k) => {
-      const d = el("div", "qa"); d.append(el("b", "", "Você: " + x.q));
+      const d = el("div", "askqa"); d.append(el("b", "", "Você: " + x.q));
       const p = el("div", "body"); p.innerHTML = x.a ? fmt(x.a) : "<p class=\"hint\">Pensando…</p>"; d.append(p);
       if (x.a && !x.pinned) { const fb = el("button", "btn ghost sm", "📌 Fixar como fato"); fb.type = "button"; fb.addEventListener("click", () => { st.pins = (st.pins || []).concat([{id: rid(), t: trunc(x.a.replace(/[*_]/g, "").replace(/\s+/g, " ").trim(), 240)}]).slice(0, PIN_MAX); x.pinned = true; persist(); toast("📌 Fixado em Memória → Fatos fixos. Ajuste o texto lá se quiser."); draw(); }); d.append(fb); }
       o.body.append(d);
@@ -3403,7 +3437,7 @@ function bondEl(st){
   BOND_F.forEach(([k, , l, ic]) => {
     const d = b.prev ? b[k] - b.prev[k] : 0;
     const r = el("div", "brow"); r.append(el("span", "bl", ic + " " + l));
-    const bar = el("span", "bar"); const f = el("i"); f.style.width = b[k] + "%"; if (k === "t") f.className = "t"; bar.append(f);
+    const bar = el("span", "bmeter"); const f = el("i"); f.style.width = b[k] + "%"; if (k === "t") f.className = "t"; bar.append(f);
     bar.setAttribute("role", "meter"); bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", String(b[k])); bar.setAttribute("aria-label", l);
     r.append(bar, el("span", "bv", b[k] + (d ? (d > 0 ? " ▲" : " ▼") + Math.abs(d) : ""))); g.append(r);
   });
@@ -3419,8 +3453,14 @@ function customStart(ch, setup, premise, sim, lg){
   sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
 }
 /* ---------- novidades desta versão ---------- */
-const NEWS_V = "2026-12-11";
+const NEWS_V = "2026-12-13";
 const NEWS = [
+  ["🗺️ Mapa", "em Memória, abaixo dos lugares: desenha os lugares ligados por caminhos com o tempo de deslocamento, e o narrador respeita as distâncias."],
+  ["📅 Linha do tempo e 🎭 humor do dia", "em Memória: os acontecimentos marcantes por dia da história, e o humor do personagem a cada dia."],
+  ["📨 Recados ao voltar", "depois de um dia sem jogar, às vezes o personagem deixou algo pra você; você escolhe se entra na história."],
+  ["📌 Trecho selecionado", "selecione um pedaço de uma resposta para fixar como fato ou trocar só aquele trecho."],
+  ["⇆ Comparar versões", "na resposta com mais de uma versão, veja todas juntas e escolha."],
+  ["🧬 Novo neste mundo e 📄 PDF", "no editor, crie outro personagem com o mesmo mundo; em Histórias, baixe a história em PDF."],
   ["🎨 Retrato", "no editor do personagem: “Prompt do retrato” escreve o texto pro ChatGPT ou outro gerador; no site, “Gerar retrato” cria uma imagem grátis pelo Pollinations."],
   ["💸 Modo econômico", "no site, com modelos grátis (:free, Groq, Gemini): corta os pedidos extras pra render mais turnos por dia. Em Ajustes, com contador de pedidos do dia."],
   ["🗣️ Língua das falas", "na barra da conversa, em Memória e na tela de início: troque a língua do personagem e da gente dele (suaíli, inglês, português…) só naquela história."],
@@ -3769,6 +3809,303 @@ function fitPops(){ POP_IDS.forEach(id => fitPop(document.getElementById(id))); 
   if (window.visualViewport) window.visualViewport.addEventListener("resize", fitPops);
   const tin = document.getElementById("in"); if (tin) tin.addEventListener("input", () => requestAnimationFrame(fitPops));
 })();
+/* ---------- linha do tempo e humor do dia (o anotador preenche junto com o estado da cena) ---------- */
+const TL_MAX = 300;
+function moodOn(st){ return bondOn(st); }
+function dayNow(st){ const c = agClock(st); return c ? c.day : null; }
+function extraSpec(st){
+  const c = S.char ? S.char.name : "o personagem", md = st.mood, d = dayNow(st);
+  let json = `,"marco":"o acontecimento mais marcante destas mensagens, em até 14 palavras, no passado; \\"\\" se nada marcante aconteceu"`;
+  let rules = `Marco: só algo que a pessoa lembraria depois (primeira vez, briga, descoberta, promessa, perigo, mudança no relacionamento); rotina não é marco.`;
+  if (moodOn(st)) {
+    json += `,"humor_do_dia":{"humor":"até 4 palavras","porque":"motivo concreto da vida de ${c}, até 14 palavras"}`;
+    rules += ` Humor do dia de ${c}: ${md ? "hoje está " + md.t + " (" + md.why + ")" + (md.day != null ? ", desde o dia " + md.day : "") + "; troque só se um dia novo começou nas mensagens ou se algo forte mudou o humor dele" : "defina pelo que as mensagens e a vida dele sugerem"}. O humor colore o dia, sem virar o personagem do avesso.`;
+  }
+  return {json, rules};
+}
+function applyExtra(st, j){
+  if (!j || typeof j !== "object") return;
+  const mk = str(j.marco, 160);
+  if (mk && mk.length > 6) {
+    const last = st.messages.slice().reverse().find(m => m.role === "assistant");
+    const tl = Array.isArray(st.timeline) ? st.timeline.slice() : [];
+    if (!tl.length || vnorm(tl[tl.length - 1].t) !== vnorm(mk)) { tl.push({id: "t" + rid(), t: mk, day: dayNow(st), mid: last ? last.id : null, at: Date.now()}); st.timeline = tl.slice(-TL_MAX); }
+  }
+  const h = j.humor_do_dia;
+  if (moodOn(st) && h && typeof h === "object") {
+    const t = str(h.humor, 40), why = str(h.porque, 140);
+    if (t && (!st.mood || vnorm(st.mood.t) !== vnorm(t))) st.mood = {t, why, day: dayNow(st)};
+  }
+}
+function moodBlock(st){
+  const m = st.mood; if (!m || !moodOn(st)) return "";
+  return "HUMOR DE " + S.char.name.toUpperCase() + " HOJE: " + m.t + (m.why ? " (" + m.why + ")" : "") + ". Deixe isso aparecer no tom, na paciência e nas escolhas dele, sem anunciar.";
+}
+function timelineEl(st){
+  const w = el("div"); w.append(el("h4", "", "📅 Linha do tempo"));
+  const tl = Array.isArray(st.timeline) ? st.timeline : [];
+  if (!tl.length) { w.append(el("p", "hint", "Os acontecimentos marcantes aparecem aqui, por dia da história, conforme o anotador do estado da cena lê a conversa. Toque num deles para ir até a mensagem.")); return w; }
+  const ids = new Set(st.messages.map(m => m.id));
+  const byDay = new Map(); tl.forEach(x => { const k = x.day != null ? "Dia " + x.day : "Sem data"; if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(x); });
+  const box = el("div", "tline");
+  [...byDay.entries()].reverse().forEach(([k, items]) => {
+    const g = el("div", "tlday"); g.append(el("b", "", k));
+    const ul = el("ul");
+    items.slice().reverse().forEach(x => {
+      const li = el("li"); const live = x.mid && ids.has(x.mid);
+      if (live) { const a = el("button", "txt", x.t); a.type = "button"; a.title = "Ir até a mensagem"; a.addEventListener("click", () => jumpTo(x.mid)); li.append(a); }
+      else li.append(el("span", "", x.t));
+      ul.append(li);
+    });
+    g.append(ul); box.append(g);
+  });
+  w.append(box);
+  return w;
+}
+function moodEl(st){
+  if (!moodOn(st) || !st.mood) return null;
+  const w = el("p", "hint"); w.append(el("b", "", "🎭 Humor de " + S.char.name + " hoje: "), document.createTextNode(st.mood.t + (st.mood.why ? " · " + st.mood.why : "")));
+  return w;
+}
+
+/* ---------- mapa dos lugares (desenhado sob pedido, com tempos de deslocamento) ---------- */
+const MAPX = {busy: false};
+function mapBlock(st){
+  const m = st.map; if (!m || !Array.isArray(m.edges) || !m.edges.length) return "";
+  return "DISTÂNCIAS ENTRE LUGARES (respeite o tempo de deslocamento; ninguém chega antes disso)\n" + m.edges.slice(0, 24).map(e => "- " + e.a + " ↔ " + e.b + ": " + e.min + " min" + (e.como ? " (" + e.como + ")" : "")).join("\n");
+}
+async function drawMap(st){
+  if (MAPX.busy || !hasAI()) return;
+  const pl = st.places || []; if (pl.length < 2) { toast("O mapa precisa de pelo menos dois lugares anotados."); return; }
+  const prompt = `Monte um mapa simples dos lugares de um roleplay. Use só os lugares listados, com posições coerentes com o que se sabe de cada um (o que fica perto do quê, na praia, no alto, no centro) e ligações por onde dá para ir de um ao outro, com o tempo de deslocamento a pé (ou do jeito que se vai, se for barco ou carro).
+LUGARES:
+${pl.slice(0, 30).map(p => "- " + p.name + ": " + [p.tipo, p.onde && "fica: " + p.onde, p.notas].filter(Boolean).join("; ")).join("\n")}
+${st.memory ? "\nMEMÓRIA (para as distâncias): " + trunc(st.memory, 2500) : ""}
+Responda SOMENTE com JSON: {"lugares":[{"nome":"exatamente como na lista","x":0 a 100,"y":0 a 100}],"ligacoes":[{"a":"nome","b":"nome","min":minutos,"como":"a pé, barco, trilha… até 3 palavras"}],"fundo":"ilha, cidade, vila, floresta, litoral ou outro, em uma palavra"}. x cresce para a direita, y para baixo. No máximo 3 ligações por lugar.`;
+  MAPX.busy = true; renderMemExtra();
+  try {
+    const r = await ask(prompt, {cache:false, modelTier: prefs.mode, maxTokens: 1800});
+    const j = parseJSON(r.text); if (!j || !Array.isArray(j.lugares)) throw new Error("json");
+    const names = new Map(pl.map(p => [vnorm(p.name), p.name]));
+    const nodes = j.lugares.map(x => ({n: names.get(vnorm(String(x.nome || ""))), x: clamp(Number(x.x) || 50, 0, 100), y: clamp(Number(x.y) || 50, 0, 100)})).filter(x => x.n);
+    const have = new Set(nodes.map(x => vnorm(x.n)));
+    const edges = (Array.isArray(j.ligacoes) ? j.ligacoes : []).map(e => ({a: names.get(vnorm(String(e.a || ""))), b: names.get(vnorm(String(e.b || ""))), min: Math.max(1, Math.round(Number(e.min) || 0)), como: str(e.como, 30)})).filter(e => e.a && e.b && e.a !== e.b && have.has(vnorm(e.a)) && have.has(vnorm(e.b)) && e.min).slice(0, 60);
+    if (nodes.length < 2) throw new Error("poucos");
+    st.map = {nodes, edges, bg: str(j.fundo, 20), n: pl.length, upd: Date.now()}; persist();
+    toast("🗺️ Mapa desenhado. O narrador passa a respeitar as distâncias.");
+  } catch (e) { toast("Não consegui desenhar o mapa agora. " + errText(e)); }
+  finally { MAPX.busy = false; if (S.story === st) renderMemExtra(); }
+}
+function mapSvg(st){
+  const m = st.map, W = 340, H = 260, P = 26, ns = "http://www.w3.org/2000/svg";
+  const sv = document.createElementNS(ns, "svg"); sv.setAttribute("viewBox", "0 0 " + W + " " + H); sv.setAttribute("class", "mapsvg"); sv.setAttribute("role", "img");
+  sv.setAttribute("aria-label", "Mapa: " + m.nodes.map(x => x.n).join(", "));
+  const pos = new Map(m.nodes.map(x => [x.n, [P + x.x / 100 * (W - 2 * P), P + x.y / 100 * (H - 2 * P)]]));
+  const here = vnorm((st.state && st.state.lugar) || ""), mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  m.edges.forEach(e => {
+    const [x1, y1] = pos.get(e.a), [x2, y2] = pos.get(e.b);
+    sv.append(mk("line", {x1, y1, x2, y2, class: "medge"}));
+    const t = mk("text", {x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 3, class: "mmin", "text-anchor": "middle"}); t.textContent = e.min + " min"; sv.append(t);
+  });
+  m.nodes.forEach(x => {
+    const [cx, cy] = pos.get(x.n), on = here && (here.includes(vnorm(x.n)) || vnorm(x.n).includes(here));
+    sv.append(mk("circle", {cx, cy, r: on ? 7 : 5, class: on ? "mnode on" : "mnode"}));
+    const t = mk("text", {x: cx, y: cy + (cy > H - 40 ? -11 : 17), class: on ? "mlab on" : "mlab", "text-anchor": cx < 60 ? "start" : cx > W - 60 ? "end" : "middle"}); t.textContent = trunc(x.n, 22); sv.append(t);
+  });
+  return sv;
+}
+function mapEl(st){
+  const w = el("div"); w.append(el("h4", "", "🗺️ Mapa"));
+  const pl = st.places || [];
+  if (st.map && st.map.nodes && st.map.nodes.length) {
+    const fig = el("div", "mapbox"); fig.append(mapSvg(st)); w.append(fig);
+    w.append(el("p", "hint", "Ponto cheio: onde a cena está agora. Os tempos entram no que o narrador lê." + (pl.length > (st.map.n || 0) ? " Há lugares novos desde o último desenho." : "")));
+  } else w.append(el("p", "hint", pl.length >= 2 ? "Desenha os lugares anotados, ligados por caminhos com o tempo de deslocamento. O narrador passa a respeitar as distâncias." : "Aparece quando houver pelo menos dois lugares anotados acima."));
+  if (pl.length >= 2) {
+    const b = el("button", "btn ghost sm", MAPX.busy ? "Desenhando…" : st.map ? "Redesenhar mapa" : "Desenhar mapa"); b.type = "button"; b.disabled = MAPX.busy || !hasAI();
+    b.addEventListener("click", () => drawMap(st)); const r = el("div", "actions"); r.append(b);
+    if (st.map) { const x = el("button", "btn ghost sm danger", "Apagar mapa"); x.type = "button"; x.addEventListener("click", () => { delete st.map; persist(); renderMemExtra(); }); r.append(x); }
+    w.append(r);
+  }
+  return w;
+}
+
+/* ---------- recado do personagem ao voltar depois de dias ---------- */
+const NOTE_GAP = 20 * 3600 * 1000;
+async function maybeNote(st, away){
+  if (prefs.notes === false || ecoOn() || !hasAI() || !S.char || S.char.role === "narrator" || away < NOTE_GAP || st.note || !st.messages.length) return;
+  const c = S.char.name, n = st.setup.name;
+  const prompt = `Roleplay entre ${n} (jogador) e ${c}. O jogador ficou alguns dias sem jogar. Decida se faz sentido, DENTRO da história, ${c} ter deixado algo para ${n} enquanto os dois não estavam juntos: um recado por alguém, um bilhete, um presente, um sinal combinado. Só se a cena atual permitir (se os dois estão juntos agora, ou se não houve tempo nem motivo, não tem recado). Coerente com quem ${c} é, com o que ele sabe e com o momento da relação; sem decidir nada por ${n}.
+ESTADO: ${JSON.stringify(st.state || {})}
+MEMÓRIA: ${trunc(st.memory || "", 2000)}
+ÚLTIMAS MENSAGENS:
+${recentLog(st, 6, 4000)}
+Responda SOMENTE com JSON: {"tem":true ou false,"texto":"a cena curta, em 2 a 4 frases, narrada no estilo da história (narração entre *asteriscos*, fala entre aspas)"}.`;
+  try {
+    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:500});
+    const j = parseJSON(r.text);
+    if (j && j.tem === true && typeof j.texto === "string" && j.texto.trim().length > 20 && S.story === st) { st.note = {t: j.texto.trim().slice(0, 1200), at: Date.now()}; persist(); renderLog(); }
+  } catch {}
+}
+function noteNode(st){
+  if (!st.note) return null;
+  const c = S.char ? S.char.name : st.charName;
+  const box = el("div", "recap rnote"); box.append(el("b", "", "📨 " + c + " deixou algo pra você"));
+  const body = el("div", "body"); body.innerHTML = fmt(st.note.t); box.append(body);
+  const ac = el("div", "actions");
+  const use = el("button", "btn sm", "Colocar na história"); use.type = "button";
+  use.addEventListener("click", () => { st.messages.push({id: rid(), role: "assistant", text: st.note.t, alts: [st.note.t], ai: 0, note: true}); delete st.note; persist(); renderLog(); toBottom(); });
+  const no = el("button", "btn ghost sm", "Dispensar"); no.type = "button"; no.addEventListener("click", () => { delete st.note; persist(); renderLog(); });
+  ac.append(use, no); box.append(ac);
+  return box;
+}
+
+/* ---------- fixar trecho e trocar trecho (selecionando texto de uma resposta) ---------- */
+const SEL = {t: "", mid: null};
+function selMsg(){
+  const s = window.getSelection && window.getSelection(); if (!s || s.isCollapsed || !s.rangeCount) return null;
+  const t = s.toString().replace(/\s+/g, " ").trim(); if (t.length < 4) return null;
+  const a = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement), b = s.focusNode && (s.focusNode.nodeType === 1 ? s.focusNode : s.focusNode.parentElement);
+  const ma = a && a.closest("#msgs .msg[data-mid]"), mb = b && b.closest("#msgs .msg[data-mid]");
+  if (!ma || ma !== mb) return null;
+  return {t: t.slice(0, 400), mid: ma.dataset.mid};
+}
+function renderSelBar(){
+  const bar = $("#selbar"); if (!bar) return;
+  const x = S.view === "chat" && S.story ? selMsg() : null;
+  if (!x) { bar.hidden = true; return; }
+  SEL.t = x.t; SEL.mid = x.mid;
+  const m = S.story.messages.find(q => q.id === x.mid);
+  $("#sel-edit").hidden = !(m && m.role === "assistant");
+  bar.hidden = false;
+}
+function pinSelection(){
+  const st = S.story; if (!st || !SEL.t) return;
+  st.pins = (st.pins || []).concat([{id: rid(), t: SEL.t.replace(/[*_]/g, "").trim().slice(0, 240)}]).slice(0, PIN_MAX);
+  persist(); toast("📌 Fixado em Memória → Fatos fixos."); try { window.getSelection().removeAllRanges(); } catch {} renderSelBar();
+}
+function editSelection(){
+  const st = S.story; if (!st || !SEL.t || !SEL.mid) return;
+  const m = st.messages.find(q => q.id === SEL.mid); if (!m) return;
+  const plain = SEL.t;
+  /* acha o trecho no texto com marcação (ignora * e espaços extras) */
+  const esc = plain.split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s*_\"“”]+");
+  const re = new RegExp(esc.replace(/^/, "[*_]?"));
+  const hit = re.exec(m.text);
+  const o = ioOpen("seledit", "✏️ Trocar trecho", hit ? "Escreva como esse pedaço deve ficar. O resto da resposta continua igual, e a versão anterior fica em ‹." : "Não achei esse trecho exato no texto (às vezes a seleção pega pedaços de formatação). Use Editar na mensagem.");
+  if (!hit) { o.btn("Fechar", ioClose); return; }
+  const ta = el("textarea"); ta.className = "big"; ta.rows = 4; ta.value = hit[0]; ta.setAttribute("aria-label", "Novo texto do trecho"); o.body.append(ta);
+  o.btn("Cancelar", ioClose);
+  o.btn("Trocar", () => {
+    const nt = m.text.slice(0, hit.index) + ta.value + m.text.slice(hit.index + hit[0].length);
+    if (nt !== m.text) {
+      const oldKey = ckKey(m);
+      m.alts = m.alts || [m.text]; m.alts.push(nt); m.ai = m.alts.length - 1; m.text = nt;
+      if (CK.sid === st.id && CK.map[oldKey]) { CK.map[ckKey(m)] = Object.assign({}, CK.map[oldKey]); CK.dirty = true; }
+      persist(); renderLog(); toast("Trecho trocado. A versão anterior continua em ‹.");
+    }
+    ioClose();
+  }, "btn sm");
+  try { window.getSelection().removeAllRanges(); } catch {} renderSelBar();
+}
+
+/* ---------- comparar versões de uma resposta ---------- */
+function compareVersions(i){
+  const st = S.story, m = st && st.messages[i]; if (!m || !m.alts || m.alts.length < 2) return;
+  const o = ioOpen("cmp", "⇆ Versões desta resposta", m.alts.length + " versões. Toque em Usar esta para escolher.");
+  m.alts.forEach((t, k) => {
+    const card = el("div", "cmpv" + (k === (m.ai || 0) ? " on" : ""));
+    card.append(el("b", "", "Versão " + (k + 1) + (k === (m.ai || 0) ? " · na história" : "")));
+    const body = el("div", "body"); body.innerHTML = fmt(t); card.append(body);
+    if (k !== (m.ai || 0)) { const u = el("button", "btn ghost sm", "Usar esta"); u.type = "button"; u.addEventListener("click", () => { ioClose(); m.ai = k; m.text = m.alts[k]; persist(); renderLog(); afterSwipe(i); }); card.append(u); }
+    o.body.append(card);
+  });
+  o.btn("Fechar", ioClose);
+}
+
+/* ---------- personagem novo a partir de outro (mesmo mundo, outra pessoa) ---------- */
+function charFromBase(src){
+  const c = blankChar();
+  ["scenario", "tags", "trLang", "guide", "world", "rules", "post"].forEach(k => { if (src[k] != null) c[k] = JSON.parse(JSON.stringify(src[k])); });
+  c.lore = (src.lore || []).map(e => Object.assign({}, e, {id: "l" + rid()}));
+  c.name = ""; c.tagline = "Do mesmo mundo de " + src.name;
+  c.rules = String(c.rules || "").split(src.name).join("{{char}}");
+  c.scenario = String(c.scenario || "").split(src.name).join("{{char}}");
+  return c;
+}
+
+/* ---------- PDF da história (texto, sem biblioteca) ---------- */
+const PDFX = {W: 595.28, H: 841.89, M: 56, fs: 11, lh: 15.5};
+function pdfLatin(s){
+  return String(s).normalize("NFD").replace(/[̀-ͯ]/g, m => m).normalize("NFC")
+    .replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/[—–]/g, "-").replace(/…/g, "...")
+    .split("").map(ch => { const c = ch.charCodeAt(0); if (c < 128 || (c >= 160 && c <= 255)) return ch; const b = ch.normalize("NFD").replace(/[̀-ͯ]/g, ""); return b.charCodeAt(0) < 256 ? b : ""; }).join("");
+}
+function pdfWrap(text, font, size, width, ctx){
+  ctx.font = font; const out = [];
+  String(text).split("\n").forEach(par => {
+    const words = par.split(/\s+/).filter(Boolean); let line = "";
+    if (!words.length) { out.push(""); return; }
+    words.forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width * size / 100 > width && line) { out.push(line); line = w; } else line = t; });
+    out.push(line);
+  });
+  return out;
+}
+function buildPdf(st){
+  const cn = S.char ? S.char.name : st.charName || "Narrador", who = st.setup.name;
+  const ms = st.messages.filter(m => m && m.text && m.kind !== "cmd"); if (!ms.length) return null;
+  const ctx = document.createElement("canvas").getContext("2d"), X = PDFX, width = X.W - 2 * X.M;
+  const lines = [];
+  const add = (txt, f, size) => pdfWrap(pdfLatin(txt), (f === "B" ? "bold " : f === "I" ? "italic " : "") + "100px Helvetica, Arial, sans-serif", size, width, ctx).forEach(l => lines.push({t: l, f, s: size}));
+  add(st.title || "História", "B", 18); lines.push({t: "", f: "R", s: 8});
+  add(cn + " · " + who + " · " + fmtDate(Date.now()), "I", 10); lines.push({t: "", f: "R", s: 10});
+  ms.forEach(m => {
+    add(m.role === "assistant" ? cn : who, "B", 10);
+    const txt = m.text.replace(/\*\*/g, "").replace(/\*([^*\n]+)\*/g, "$1").replace(/_([^_\n]+)_/g, "$1");
+    add(txt, m.role === "assistant" ? "R" : "I", X.fs); lines.push({t: "", f: "R", s: 6});
+  });
+  const pages = []; let cur = [], y = X.H - X.M;
+  lines.forEach(l => { const h = l.s * 1.4; if (y - h < X.M) { pages.push(cur); cur = []; y = X.H - X.M; } y -= h; cur.push({...l, y}); });
+  if (cur.length) pages.push(cur);
+  const esc = s => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  const fonts = {R: "F1", B: "F2", I: "F3"};
+  const objs = []; const add_ = s => { objs.push(s); return objs.length; };
+  const f1 = add_("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const f2 = add_("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const f3 = add_("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
+  const kids = [];
+  const contentIds = [];
+  pages.forEach((pg, k) => {
+    const body = pg.filter(l => l.t).map(l => "BT /" + fonts[l.f] + " " + l.s + " Tf " + X.M + " " + l.y.toFixed(2) + " Td (" + esc(l.t) + ") Tj ET").join("\n") +
+      "\nBT /F1 8 Tf " + (X.W / 2 - 8).toFixed(2) + " " + (X.M / 2).toFixed(2) + " Td (" + (k + 1) + ") Tj ET";
+    contentIds.push(add_({stream: body}));
+    kids.push(add_(null));
+  });
+  const pagesObj = add_(null);
+  kids.forEach((id, k) => { objs[id - 1] = "<< /Type /Page /Parent " + pagesObj + " 0 R /MediaBox [0 0 " + X.W + " " + X.H + "] /Resources << /Font << /F1 " + f1 + " 0 R /F2 " + f2 + " 0 R /F3 " + f3 + " 0 R >> >> /Contents " + contentIds[k] + " 0 R >>"; });
+  objs[pagesObj - 1] = "<< /Type /Pages /Kids [" + kids.map(k => k + " 0 R").join(" ") + "] /Count " + kids.length + " >>";
+  const cat = add_("<< /Type /Catalog /Pages " + pagesObj + " 0 R >>");
+  const info = add_("<< /Title (" + esc(pdfLatin(st.title || "História")) + ") /Producer (Mesa de RP) >>");
+  /* bytes em Latin-1 */
+  const parts = []; let len = 0; const offs = [];
+  const push = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; parts.push(b); len += b.length; };
+  push("%PDF-1.4\n%âãÏÓ\n");
+  objs.forEach((o, k) => {
+    offs.push(len);
+    if (o && typeof o === "object" && o.stream != null) push((k + 1) + " 0 obj\n<< /Length " + o.stream.length + " >>\nstream\n" + o.stream + "\nendstream\nendobj\n");
+    else push((k + 1) + " 0 obj\n" + o + "\nendobj\n");
+  });
+  const xref = len;
+  push("xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n" + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join(""));
+  push("trailer\n<< /Size " + (objs.length + 1) + " /Root " + cat + " 0 R /Info " + info + " 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+  const out = new Uint8Array(len); let p = 0; parts.forEach(b => { out.set(b, p); p += b.length; });
+  return out;
+}
+async function savePdf(st){
+  const b = buildPdf(st); if (!b) { toast("Ainda não há texto para o PDF."); return; }
+  await saveFile("historia-" + slug(st.title) + ".pdf", b);
+}
+
 /* ---------- começar com um toque ---------- */
 function loadMe(){ try { return Object.assign({name:"", pro:"ele", look:"", bio:""}, JSON.parse(LS.get("rp.me") || "{}")); } catch { return {name:"", pro:"ele", look:"", bio:""}; } }
 function personaFor(ch){
@@ -4508,7 +4845,7 @@ async function keeper(force, o = {}){
   const st = S.story; if (!st || !S.char || !hasAI() || AUX.keeping) return false;
   if (!st.messages.some(m => m.role === "assistant")) return false;
   const n = st.setup.name, c = S.char.name, fresh = !!o.fresh;
-  const tok = ckTok(st), vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null, gs = goalSpec(st), bs = bondSpec(st), cs = clockSpec(st), ss = secretSpec(st);
+  const tok = ckTok(st), vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null, gs = goalSpec(st), bs = bondSpec(st), cs = clockSpec(st), ss = secretSpec(st), es = extraSpec(st);
   const prompt = `Você é o anotador de continuidade de um roleplay entre ${n} (jogador) e ${c} (${S.char.role === "narrator" ? "narrador que interpreta o mundo e todos os NPCs" : "personagem interpretado pelo narrador, junto com o mundo"}). ${fresh ? "Monte o ESTADO DA CENA do zero, só a partir da memória e das mensagens abaixo (anotações antigas foram descartadas porque podiam ter coisas de um caminho que o jogador desfez)" : "Atualize o ESTADO DA CENA a partir do estado atual e das mensagens recentes"}, e aponte fatos novos que merecem virar lore.
 
 ${fresh ? "" : "ESTADO ATUAL (JSON): " + JSON.stringify(st.state || {}) + "\n"}LORE JÁ EXISTENTE (nomes): ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}
@@ -4517,8 +4854,8 @@ MENSAGENS RECENTES:
 ${fresh ? recentLog(st, 40, 24000) : recentLog(st, 8, 10000)}
 
 Responda SOMENTE com um objeto JSON neste formato:
-{"estado":{"lugar":"onde a cena está agora","hora":"momento do dia, dia da história ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, fome e roupas relevantes de cada um","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "como estão as relações de " + n + " com os NPCs importantes" : "estado da relação e da confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente, quem só SUSPEITA (e por qual pista que a pessoa viu) e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga; ninguém sabe que o mascarado era Diego)"},"lore":[{"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras com o fato estabelecido"}]${vs ? vs.json : ""}${ns ? ns.json : ""}${gs ? gs.json : ""}${bs ? bs.json : ""}${cs ? cs.json : ""}${ss.json}}
-Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha por fato); use "—" quando não houver informação. Em "lore", no máximo 2 itens, só com fatos NOVOS e duradouros que apareceram nas mensagens (pessoas com nome, lugares, combinados, objetos importantes${vocabOn() ? "" : ", palavras aprendidas"}) e que não estão na lore existente; se não houver, use []. Escreva no idioma das mensagens.${vs ? "\n" + vs.rules : ""}${ns ? "\n" + ns.rules : ""}${gs ? "\n" + gs.rules : ""}${bs ? "\n" + bs.rules : ""}${cs ? "\n" + cs.rules : ""}\n${ss.rules}`;
+{"estado":{"lugar":"onde a cena está agora","hora":"momento do dia, dia da história ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, fome e roupas relevantes de cada um","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "como estão as relações de " + n + " com os NPCs importantes" : "estado da relação e da confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente, quem só SUSPEITA (e por qual pista que a pessoa viu) e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga; ninguém sabe que o mascarado era Diego)"},"lore":[{"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras com o fato estabelecido"}]${vs ? vs.json : ""}${ns ? ns.json : ""}${gs ? gs.json : ""}${bs ? bs.json : ""}${cs ? cs.json : ""}${ss.json}${es.json}}
+Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha por fato); use "—" quando não houver informação. Em "lore", no máximo 2 itens, só com fatos NOVOS e duradouros que apareceram nas mensagens (pessoas com nome, lugares, combinados, objetos importantes${vocabOn() ? "" : ", palavras aprendidas"}) e que não estão na lore existente; se não houver, use []. Escreva no idioma das mensagens.${vs ? "\n" + vs.rules : ""}${ns ? "\n" + ns.rules : ""}${gs ? "\n" + gs.rules : ""}${bs ? "\n" + bs.rules : ""}${cs ? "\n" + cs.rules : ""}\n${ss.rules}\n${es.rules}`;
   AUX.keeping = true; renderScene();
   try {
     const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens: (fresh ? 1400 : 900) + (vs ? 250 : 0) + (ns ? 900 : 0) + 300});
@@ -4544,7 +4881,7 @@ function applyKeeperJSON(st, j, fresh){
   const have = new Set(allLoreNames(st));
   const sug = genLore(asList(j && j.lore, "x")).filter(x => !have.has(x.name.toLowerCase().trim())).slice(0, 2);
   st.sloreSug = (st.sloreSug || []).concat(sug).slice(-6);
-  if (j && typeof j === "object" && !Array.isArray(j)) { applyGoals(st, j.objetivos); applyBond(st, j.vinculo); applyClock(st, j.relogio); applySecrets(st, j.segredos); }
+  if (j && typeof j === "object" && !Array.isArray(j)) { applyGoals(st, j.objetivos); applyBond(st, j.vinculo); applyClock(st, j.relogio); applySecrets(st, j.segredos); applyExtra(st, j); }
   if (npcOn() && j && typeof j === "object" && !Array.isArray(j)) { applyNpcs(st, j.npcs); applyPlaces(st, j.lugares); applyRep(st, j.reputacao); if (Array.isArray(j.boatos)) applyRumors(st, j.boatos); }
   st.keepN = 0; st.keepDue = false;
   renderScene();
@@ -4553,8 +4890,8 @@ function keeperSpec(st){
   const n = st.setup.name, c = S.char.name;
   return {json: `,
  "estado": {"lugar":"onde a cena está agora","hora":"momento do dia ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, roupas relevantes","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "relações de " + n + " com os NPCs importantes" : "relação e confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente, quem só SUSPEITA (e por qual pista que a pessoa viu) e quem NÃO sabe (ex.: Ousmane não sabe da conversa com o capanga; ninguém sabe que o mascarado era Diego)"},
- "lore": [no máximo 2 fatos NOVOS e duradouros: {"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras"}]` + (goalSpec(st) ? goalSpec(st).json : "") + (bondSpec(st) ? bondSpec(st).json : "") + secretSpec(st).json,
-    rules: (goalSpec(st) ? goalSpec(st).rules + "\n" : "") + (bondSpec(st) ? bondSpec(st).rules + "\n" : "") + secretSpec(st).rules + "\n" + `Estado: cada campo com no máximo 20 palavras (\"saber\" até 50, uma linha por fato, mantendo os fatos antigos que continuam valendo), considerando a memória e o estado anterior (${JSON.stringify(st.state || {})}); use "—" quando não houver informação. Lore: só pessoas com nome, lugares, combinados${vocabOn() ? " ou objetos importantes" : ", objetos importantes ou palavras aprendidas"} que apareceram agora e não estão em: ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}; se não houver, []. Escreva no idioma das mensagens.`};
+ "lore": [no máximo 2 fatos NOVOS e duradouros: {"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras"}]` + (goalSpec(st) ? goalSpec(st).json : "") + (bondSpec(st) ? bondSpec(st).json : "") + secretSpec(st).json + extraSpec(st).json,
+    rules: extraSpec(st).rules + "\n" + (goalSpec(st) ? goalSpec(st).rules + "\n" : "") + (bondSpec(st) ? bondSpec(st).rules + "\n" : "") + secretSpec(st).rules + "\n" + `Estado: cada campo com no máximo 20 palavras (\"saber\" até 50, uma linha por fato, mantendo os fatos antigos que continuam valendo), considerando a memória e o estado anterior (${JSON.stringify(st.state || {})}); use "—" quando não houver informação. Lore: só pessoas com nome, lugares, combinados${vocabOn() ? " ou objetos importantes" : ", objetos importantes ou palavras aprendidas"} que apareceram agora e não estão em: ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}; se não houver, []. Escreva no idioma das mensagens.`};
 }
 function afterReply(){
   const st = S.story; if (!st) return;
@@ -4573,6 +4910,10 @@ function cleanExtras(st){
   if (st.adult && !ADULT_LV[st.adult]) delete st.adult;
   ["places", "rep", "offscreen"].forEach(k => { if (st[k] != null && !Array.isArray(st[k])) delete st[k]; });
   st.pins = (Array.isArray(st.pins) ? st.pins : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(0, PIN_MAX).map(x => ({id: String(x.id || rid()), t: x.t.slice(0, 240)}));
+  st.timeline = (Array.isArray(st.timeline) ? st.timeline : []).filter(x => x && typeof x.t === "string" && x.t.trim()).slice(-TL_MAX);
+  if (st.mood && !(typeof st.mood === "object" && typeof st.mood.t === "string")) delete st.mood;
+  if (st.map && !(typeof st.map === "object" && Array.isArray(st.map.nodes) && Array.isArray(st.map.edges))) delete st.map;
+  if (st.note && !(typeof st.note === "object" && typeof st.note.t === "string")) delete st.note;
   st.secrets = (Array.isArray(st.secrets) ? st.secrets : []).filter(x => x && typeof x === "object" && typeof x.t === "string" && x.t.trim()).slice(0, SEC_MAX).map(x => ({id: String(x.id || "s" + rid()), t: x.t.slice(0, 300), sabem: Array.isArray(x.sabem) ? x.sabem.map(String).slice(0, 16) : [], susp: Array.isArray(x.susp) ? x.susp.filter(y => y && y.q).map(y => ({q: String(y.q).slice(0, 50), por: String(y.por || "").slice(0, 140)})).slice(0, 8) : [], pistas: String(x.pistas || "").slice(0, 200)}));
   if (st.clock && !(typeof st.clock === "object" && st.clock.day > 0 && Number.isFinite(st.clock.min))) delete st.clock;
   if (st.bond && !(typeof st.bond === "object" && ["c", "a", "t"].every(k => Number.isFinite(st.bond[k])))) delete st.bond;
@@ -4632,7 +4973,7 @@ function renderMemExtra(){
   const box = $("#mem-extra"); if (!box || !S.story) return;
   const st = S.story; box.textContent = "";
   const dr = el("div", "actions"); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); const isp = el("button", "btn ghost sm", "🔎 O que o narrador lê"); isp.type = "button"; isp.dataset.mx = "inspect"; isp.disabled = !S.char; isp.title = "Mostra as instruções e anotações que vão junto de cada resposta"; dr.append(isp); box.append(dr);
-  box.append(...[bondEl(st), langOn(S.char) || storyLang(st) ? langEl(st) : null, realEl(st), adultEl(st), youEl(st), secretsEl(st), goalsEl(st), pinsEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
+  box.append(...[bondEl(st), moodEl(st), langOn(S.char) || storyLang(st) ? langEl(st) : null, realEl(st), adultEl(st), youEl(st), secretsEl(st), goalsEl(st), timelineEl(st), pinsEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
   const a = el("div"); a.append(el("h4", "", "Estado da cena"));
   const s = st.state || {};
   STATE_FIELDS.forEach(([k, i, l]) => {
@@ -5285,6 +5626,8 @@ const CK_PARTS = {
   bond: st => st.bond || null,
   clock: st => st.clock || null,
   secrets: st => st.secrets || [],
+  tl: st => st.timeline || [],
+  mood: st => st.mood || null,
   simS: st => st.sim && st.sim.ready ? {clock: st.sim.clock, player: st.sim.player, npc: st.sim.npc, notes: st.sim.notes || []} : null,
   simI: st => st.sim && st.sim.ready ? st.sim.items || [] : null
 };
@@ -5306,6 +5649,8 @@ function ckApply(st, snap, pool){
   if (snap.off !== undefined) st.offscreen = ckGet(pool, snap.off, []);
   if (snap.goals !== undefined) st.goals = ckGet(pool, snap.goals, []);
   if (snap.secrets !== undefined) st.secrets = ckGet(pool, snap.secrets, []);
+  if (snap.tl !== undefined) st.timeline = ckGet(pool, snap.tl, []);
+  if (snap.mood !== undefined) { const md = ckGet(pool, snap.mood, null); st.mood = md && md.t ? md : undefined; }
   if (snap.clock !== undefined) { const ck = ckGet(pool, snap.clock, null); st.clock = ck && ck.day > 0 ? ck : undefined; }
   if (snap.bond !== undefined) { const bd = ckGet(pool, snap.bond, null); st.bond = bd && typeof bd === "object" ? bd : undefined; }
   if (st.sim) {
@@ -5318,7 +5663,7 @@ function ckApply(st, snap, pool){
 /* decisões suas (lore aceita ou removida, palavra anotada ou apagada) valem em todos os pontos */
 function ckEditAll(part, fn){
   const d = part === "state" || part === "simS" || part === "simI" ? null : [];
-  for (const s of Object.values(CK.map)) { if (["places", "rep", "off", "goals", "secrets"].includes(part) && s[part] === undefined) continue; s[part] = ckIntern(CK.pool, fn(ckGet(CK.pool, s[part], d))); }
+  for (const s of Object.values(CK.map)) { if (["places", "rep", "off", "goals", "secrets", "tl"].includes(part) && s[part] === undefined) continue; s[part] = ckIntern(CK.pool, fn(ckGet(CK.pool, s[part], d))); }
   CK.dirty = true;
 }
 function ckBackfillSim(st){
@@ -6293,7 +6638,7 @@ function peopleEl(box, st){
     r.append(ul2);
   }
   box.append(r);
-  box.append(placesEl(st), repEl(st), offEl(st));
+  box.append(placesEl(st), mapEl(st), repEl(st), offEl(st));
 }
 function bindPeople(){
   $("#mem-extra").addEventListener("change", e => {
@@ -6688,7 +7033,7 @@ async function trySend(){
 async function tryReview(){
   if (TRY.rbusy || !hasAI() || !D) return; collectDraft();
   TRY.rbusy = true; tryRender();
-  const prompt = `Você revisa fichas de personagens de roleplay para que uma IA consiga interpretá-los bem. Leia a ficha e aponte de 3 a 6 problemas concretos: partes vagas demais, contradições entre campos, trechos que levam a IA a escrever pelo jogador ou a resolver tudo rápido, aberturas que decidem pelo jogador, lore duplicada ou que contradiz a descrição, falta de motivação ou de voz própria. Para cada um, diga onde está e uma correção curta e prática. Se a ficha estiver boa, aponte só o que ainda melhoraria. Escreva em português.
+  const prompt = `Você revisa fichas de personagens de roleplay para que uma IA consiga interpretá-los bem. Leia a ficha e aponte de 3 a 6 problemas concretos: partes vagas demais, contradições entre campos (idade, nomes, parentesco, lugar, época, quem conhece quem), o mesmo nome para pessoas diferentes, aberturas que não batem com o cenário, trechos que levam a IA a escrever pelo jogador ou a resolver tudo rápido, aberturas que decidem pelo jogador, lore duplicada ou que contradiz a descrição, falta de motivação ou de voz própria. Para cada um, diga onde está e uma correção curta e prática. Se a ficha estiver boa, aponte só o que ainda melhoraria. Escreva em português.
 
 FICHA (JSON):
 ${trunc(sheetText(normChar(clean(D))), 24000)}
@@ -7079,7 +7424,7 @@ async function boot(){
 }
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }};
+if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }, buildPdf, applyExtra, charFromBase, renderSelBar, compareVersions, drawMap, openSheet};
 })();
 </script>
 
