@@ -20,7 +20,7 @@ with sync_playwright() as p:
     # marcar
     pg.locator('#msgs article[data-i="2"] [data-act=star]').click(); pg.wait_for_timeout(250)
     ok(ev("return !!M.S.story.messages[2].star") and pg.locator('#msgs article.starred').count() == 1, 'marcar mensagem')
-    ok('★ Marcado' in pg.inner_text('#msgs article[data-i="2"] .acts'), 'botão vira ★ Marcado')
+    ok('★ Marcado' in pg.inner_text('#msgs article[data-i="2"]'), 'botão vira ★ Marcado')
     pg.click('#b-find'); pg.wait_for_timeout(600)
     t = pg.inner_text('#find-out')
     ok('Neema' in t and 'FAROL' in t, 'lista de marcados mostra atual e antiga: ' + t[:100].replace('\n', ' '))
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.fill('#find-q', 'farol'); pg.wait_for_timeout(500)
     ok('antiga' in pg.inner_text('#find-out'), 'busca acha mensagem arquivada')
     pg.click('#find-out button:has-text("Ir até lá")'); pg.wait_for_timeout(500)
-    ok(pg.locator('#msgs [data-mid=a1]').count() == 1 and pg.evaluate("window.__mesa.S.old != null"), 'ir até lá carrega antigas e encontra a mensagem')
+    ok(pg.locator('#msgs article[data-mid=a1]').count() == 1 and pg.evaluate("window.__mesa.S.old != null"), 'ir até lá carrega antigas e encontra a mensagem')
     pg.click('#b-find'); pg.wait_for_timeout(300); pg.fill('#find-q', 'Neema'); pg.wait_for_timeout(500)
     pg.click('#find-out button:has-text("Ir até lá")'); pg.wait_for_timeout(300)
     ok(pg.locator('#msgs article.flash[data-mid=m2]').count() == 1, 'mensagem destacada ao pular')

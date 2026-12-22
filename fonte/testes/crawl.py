@@ -26,15 +26,28 @@ LIST = """() => [...document.querySelectorAll('button, a[href], [data-act], summ
   .map((e, i) => { e.setAttribute('data-ci', i); return {i, id: e.id || '', tag: e.tagName, act: e.dataset.act || e.dataset.mx || e.dataset.vx || e.dataset.px || e.dataset.lx || e.dataset.dx || e.dataset.sy || e.dataset.ty || e.dataset.sx || '', txt: (e.textContent || e.title || e.getAttribute('aria-label') || '').trim().slice(0, 40)}; })"""
 def open_story(pg):
     pg.click('#b-stories'); pg.wait_for_timeout(250); pg.locator('#stlist li').first.locator('button', has_text='Abrir').click(); pg.wait_for_timeout(700)
-def sheet(btn):
-    def f(pg): open_story(pg); pg.click(btn); pg.wait_for_timeout(350)
+def sheet(btn, pre=None):
+    def f(pg):
+        open_story(pg)
+        if pre: pg.click(pre); pg.wait_for_timeout(150)
+        pg.click(btn); pg.wait_for_timeout(350)
     return f
-def guia(pg): sheet('#b-vocab')(pg); pg.locator('#guide > summary').click(); pg.wait_for_timeout(250)
-def look(pg): pg.locator('#lib [data-act=look]').first.click(); pg.wait_for_timeout(350)
-def editor(pg): pg.locator('#lib [data-act=edit]').first.click(); pg.wait_for_timeout(500)
-def setup(pg): pg.locator('#lib [data-act=play]').first.click(); pg.wait_for_timeout(400)
-STATES = [('biblioteca', lambda pg: None), ('início', setup), ('conversa', open_story), ('painel Histórias', sheet('#b-stories')), ('painel Memória', sheet('#b-memory')), ('painel Ajustes', sheet('#b-settings')),
-          ('painel Ficha', sheet('#b-sim')), ('painel Palavras', sheet('#b-vocab')), ('guia aberto', guia), ('painel Rosto e voz', look), ('editor', editor)]
+def card_more(pg): pg.locator('#lib .pc:has([data-act=edit]) [data-act=card-more]').first.click(); pg.wait_for_timeout(150)
+def guia(pg): sheet('#b-vocab', '#b-tools')(pg); pg.locator('#guide > summary').click(); pg.wait_for_timeout(250)
+def look(pg): card_more(pg); pg.locator('#lib [data-act=look]').first.click(); pg.wait_for_timeout(350)
+def editor(pg): card_more(pg); pg.locator('#lib [data-act=edit]').first.click(); pg.wait_for_timeout(500)
+def setup(pg): card_more(pg); pg.locator('#lib [data-act=play]').first.click(); pg.wait_for_timeout(400)
+def msg_more(pg): open_story(pg); pg.locator('#msgs .msg.tau .acts .more').last.click(); pg.wait_for_timeout(200)
+def tray_open(pg): open_story(pg); pg.click('#b-tools'); pg.wait_for_timeout(200)
+def settings_all(pg): sheet('#b-settings')(pg); pg.evaluate("document.querySelectorAll('#sh-settings details.grp').forEach(d => d.open = true)"); pg.wait_for_timeout(150)
+def mem_tab(t):
+    def f(pg): sheet('#b-memory')(pg); pg.click('#mtabs [data-tab=%s]' % t); pg.wait_for_timeout(200)
+    return f
+def ficha(pg): mem_tab('hist')(pg); pg.locator('#sh-memory button', has_text='ficha').first.click(); pg.wait_for_timeout(350)
+STATES = [('biblioteca', lambda pg: None), ('biblioteca ⋯', card_more), ('início', setup), ('conversa', open_story), ('conversa ⋯', msg_more), ('conversa ＋', tray_open), ('painel Histórias', sheet('#b-stories')),
+          ('painel Memória', sheet('#b-memory')), ('Memória: Cena agora', mem_tab('cena')), ('Memória: Pessoas e lore', mem_tab('gente')), ('Memória: Desta história', mem_tab('hist')),
+          ('painel Ajustes', sheet('#b-settings')), ('Ajustes abertos', settings_all),
+          ('painel Ficha', ficha), ('painel Palavras', sheet('#b-vocab', '#b-tools')), ('guia aberto', guia), ('painel Rosto e voz', look), ('editor', editor)]
 only = sys.argv[2] if len(sys.argv) > 2 else None
 report = []
 with sync_playwright() as p:
@@ -46,7 +59,7 @@ with sync_playwright() as p:
     def load(): pg.goto(URL); pg.wait_for_selector('#v-library:not([hidden])'); pg.wait_for_timeout(250)
     # semente: um personagem próprio e uma história com duas trocas
     load(); pg.evaluate("sessionStorage.clear()"); load()
-    pg.locator('#lib [data-act=dup][data-id=tau]').click(); pg.wait_for_timeout(400); pg.click('#e-save'); pg.wait_for_timeout(600)
+    pg.locator('#lib .pc[data-id=tau] [data-act=card-more]').click(); pg.locator('#lib [data-act=dup][data-id=tau]').click(); pg.wait_for_timeout(400); pg.click('#e-save'); pg.wait_for_timeout(600)
     pg.click('#b-home') if pg.is_visible('#b-home') and not pg.is_visible('#v-library') else None; pg.wait_for_timeout(300)
     pg.locator('[data-act=quick][data-id=tau]').click(); pg.wait_for_timeout(1500)
     for t in ['*Olho em volta.*', '*Mostro as mãos.*']: pg.fill('#in', t); pg.click('#b-send'); pg.wait_for_timeout(2600)
@@ -74,7 +87,7 @@ with sync_playwright() as p:
             bad = errs + r['errs']
             dead = r['mut'] == 0 and not r['fx'] and not r['saved'] and not r['calls']
             # sem efeito de propósito: logo já na biblioteca, e Enviar com a caixa vazia (só foca o campo)
-            if dead and ((name == 'biblioteca' and it['id'] == 'b-home') or it['txt'].strip() == 'Enviar'): dead = False
+            if dead and ((name.startswith('biblioteca') and it['id'] == 'b-home') or it['txt'].strip() == 'Enviar'): dead = False
             fileonly = any(x.startswith('file:') for x in r['fx']) and r['mut'] <= 2 and not r['toast']
             if bad or dead or fileonly:
                 why = ('ERRO ' + ' | '.join(bad)) if bad else ('MORTO (nada acontece)' if dead else 'SÓ ABRE SELETOR DE ARQUIVO (sem alternativa visível)')

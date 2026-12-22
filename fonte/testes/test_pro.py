@@ -19,7 +19,7 @@ with sync_playwright() as p:
     load(); pg.evaluate("sessionStorage.clear(); localStorage.clear(); localStorage.setItem('rp.prefs', JSON.stringify({theme:'auto', sim:true}))"); load()
     pg.wait_for_timeout(1700)
     pr = pg.evaluate("JSON.parse(localStorage.getItem('rp.prefs'))")
-    ok('migração: simulação desligada e aviso único', pr.get('sim') is False and pr.get('v') == 3 and pr.get('rf') == 'sans' and 'simulação agora vem desligada' in pg.inner_text('#toast'), pr)
+    ok('migração: simulação desligada e aviso único', pr.get('sim') is False and pr.get('v') == 4 and pr.get('rf') == 'sans' and 'simulação agora vem desligada' in pg.inner_text('#toast'), pr)
     load(); ok('aviso não repete', 'simulação agora' not in (pg.inner_text('#toast') if pg.is_visible('#toast') else ''))
     # 1. início rápido sem simulação
     pg.locator('[data-act=quick][data-id=tau]').click(); pg.wait_for_timeout(1600)
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__dlfail = true")
     # 5. imagem sem seletor: colar
     pg.click('#b-close') if pg.is_visible('#b-close') else None; pg.click('#b-home'); pg.wait_for_timeout(300)
-    pg.locator('#lib [data-act=dup][data-id=tau]').click(); pg.wait_for_timeout(500)
+    pg.locator('#lib .pc[data-id=tau] [data-act=card-more]').click(); pg.locator('#lib [data-act=dup][data-id=tau]').click(); pg.wait_for_timeout(500)
     pg.locator('[data-act=pick-img]').first.click(); pg.wait_for_timeout(1700)
     ok('imagem sem seletor: abre Trazer imagem', pg.is_visible('#io') and 'Trazer imagem' in pg.inner_text('#io-t'))
     pg.evaluate("""b64 => { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
@@ -59,13 +59,13 @@ with sync_playwright() as p:
     ok('imagem colada vira retrato', not pg.is_visible('#io') and pg.locator('#ed-body .tile, #ed-body .portrait, #ed-body [style*="data:image"]').count() >= 1)
     pg.click('#e-cancel'); pg.wait_for_timeout(300)
     # 6. tela de início com simulação ligada
-    pg.locator('#lib [data-act=play][data-id=tau]').click(); pg.wait_for_timeout(400)
+    pg.locator('#lib .pc[data-id=tau] [data-act=card-more]').click(); pg.locator('#lib [data-act=play][data-id=tau]').click(); pg.wait_for_timeout(400)
     ok('início mostra a simulação desligada', pg.locator('#setup-form .seg button[aria-pressed=true]', has_text='Desligada').count() == 1 or pg.locator('#setup-form .seg button.on', has_text='Desligada').count() == 1)
     pg.locator('#setup-form .seg').get_by_role('button', name='Ligada', exact=True).click(); pg.locator('#setup-form button[type=submit]').click(); pg.wait_for_timeout(1800)
     calls = pg.evaluate("window.__calls.filter(c => typeof c.input === 'string').map(c => c.input.slice(0, 80))")
     ok('ligada no início: monta a ficha', any('simula' in c.lower() for c in calls), calls[-3:])
     # 7. guia de suaíli
-    pg.click('#b-vocab'); pg.wait_for_timeout(300); pg.locator('#guide > summary').click(); pg.wait_for_timeout(200)
+    pg.click('#b-tools'); pg.click('#b-vocab'); pg.wait_for_timeout(300); pg.locator('#guide > summary').click(); pg.wait_for_timeout(200)
     ok('guia com seções de regras', pg.locator('#guide details.gsec').count() >= 5 and pg.locator('#guide details.gsec summary', has_text='Dizer “não”').count() == 1, pg.locator('#guide details.gsec').count())
     pg.locator('#guide details.gsec summary', has_text='Dizer “não”').click(); pg.wait_for_timeout(150)
     pg.screenshot(path=D + 'pro_guide.png')
@@ -75,6 +75,7 @@ with sync_playwright() as p:
     ok('frase do guia vai para a mensagem', 'Ninataka maji' in pg.input_value('#in'), pg.input_value('#in'))
     # 8. diagnóstico
     pg.click('#b-settings'); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#diag-box').closest('details').open = true"); pg.wait_for_timeout(100)
     dg = pg.inner_text('#diag-box'); ok('diagnóstico mostra ambiente', 'dentro do Claude' in dg and 'Mesa de RP 2026' in dg, dg[:100])
     # 9. janela que "pisca" e não entrega nada: o segundo toque oferece colar
     pg.evaluate("document.querySelector('#b-close') && !document.querySelector('#sheet').hidden && document.querySelector('#b-close').click()"); pg.wait_for_timeout(200)
