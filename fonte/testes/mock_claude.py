@@ -46,11 +46,14 @@ MOCK = r"""
       if (input.includes('NA CABEÇA dos personagens')) return {text: JSON.stringify(window.__th || [{nome:'Tau', pensa:'Ele não sabe que eu vi tudo.'}, {nome:'Alex', pensa:'não devia aparecer'}]), truncated:false};
       if (input.includes('Aplique SÓ a correção pedida')) return {text: window.__fix || '*Ela sorri de leve.* "Ana, então." (corrigida)', truncated:false};
       if (input.includes('Você escreve a próxima vez de')) return {text: window.__imp || '*Dou um passo à frente e estendo a mão.* "Prazer, eu sou o Alex."', truncated:false};
+      if (input.includes('motor de um jogo narrativo')) return {text: window.__gask === '' ? 'não sei' : window.__gask || '<jogo>' + JSON.stringify({lugar:'Praia do Norte', tipo:'praia', dia:1, hora:'07:20', clima:'limpo', vinculo:{confianca:30, afeto:28, tensao:40, porque:'acabaram de se ver'}, calor:0, nova_missao:'', escolhas:['*Levanto as mãos devagar.* “Calma.”','*Corro para a água.*','*Ofereço meu relógio.*']}) + '</jogo>', truncated:false};
       if (input.includes('Você é o anotador de continuidade') && window.__keep) return {text: JSON.stringify(window.__keep), truncated:false};
       return {text:'- Resumo: os dois se conheceram.', truncated:false};
     }
-    const full = `*Ela inclina a cabeça e observa por um longo instante.* "Ka-ru." [som de trovão]\n\n*Dá um passo atrás, esperando.* (resposta ${n})`;
-    if (opts.onText) { for (let i = 20; i < full.length; i += 40) opts.onText({text: full.slice(0, i), delta: ''}); opts.onText({text: full, delta: ''}); }
+    /* Modo jogo: window.__say troca o texto da resposta, window.__game (objeto ou texto) vira o bloco escondido no fim */
+    const gm = window.__game == null ? '' : '\n\n' + (typeof window.__game === 'string' ? window.__game : '<jogo>' + JSON.stringify(window.__game) + '</jogo>');
+    const full = (window.__say || `*Ela inclina a cabeça e observa por um longo instante.* "Ka-ru." [som de trovão]\n\n*Dá um passo atrás, esperando.* (resposta ${n})`) + gm;
+    if (opts.onText) { for (let i = 20; i < full.length; i += 40) { opts.onText({text: full.slice(0, i), delta: ''}); if (window.__slow) await new Promise(r => setTimeout(r, window.__slow)); } opts.onText({text: full, delta: ''}); }
     return {text: full, truncated: false};
   };
   window.claude = { use: async name => ({sample, db, user: {id: async () => 'u1'}, downloads: {save: async r => { window.__saved.push(r); return {status: 'saved'}; }}})[name] || null };

@@ -44,7 +44,19 @@ def mem_tab(t):
     def f(pg): sheet('#b-memory')(pg); pg.click('#mtabs [data-tab=%s]' % t); pg.wait_for_timeout(200)
     return f
 def ficha(pg): mem_tab('hist')(pg); pg.locator('#sh-memory button', has_text='ficha').first.click(); pg.wait_for_timeout(350)
-STATES = [('biblioteca', lambda pg: None), ('biblioteca ⋯', card_more), ('início', setup), ('conversa', open_story), ('conversa ⋯', msg_more), ('conversa ＋', tray_open), ('painel Histórias', sheet('#b-stories')),
+def jogo(pg):
+    open_story(pg); pg.evaluate("window.__game = {lugar:'Cais', tipo:'agua', dia:2, hora:'18:00', clima:'limpo', vinculo:{confianca:40, afeto:40, tensao:40, porque:'x'}, calor:2, nova_missao:'Achar o barco', escolhas:['*Entro.*', '*Saio.*', '*Espero.*']}")
+    if pg.is_visible('#b-game'): pg.click('#b-game')
+    pg.wait_for_timeout(300); pg.fill('#in', 'Oi.'); pg.click('#b-send'); pg.wait_for_timeout(900)
+    for _ in range(20):
+        if not pg.is_visible('#g-next'): break
+        pg.click('#g-next'); pg.wait_for_timeout(60)
+    pg.click('#g-box .g-text'); pg.wait_for_timeout(300)
+def pausa(pg): jogo(pg); pg.click('#g-pause'); pg.wait_for_timeout(300)
+def conquistas(pg): pausa(pg); pg.click('.gmenu button:has-text("Conquistas")'); pg.wait_for_timeout(300)
+# CRAWL_PARTE=0/2 roda só metade dos estados (para rodar em paralelo)
+PARTE = tuple(int(x) for x in os.environ['CRAWL_PARTE'].split('/')) if os.environ.get('CRAWL_PARTE') else None
+STATES = [('Modo jogo', jogo), ('Modo jogo: Pausa', pausa), ('Modo jogo: Conquistas', conquistas), ('biblioteca', lambda pg: None), ('biblioteca ⋯', card_more), ('início', setup), ('conversa', open_story), ('conversa ⋯', msg_more), ('conversa ＋', tray_open), ('painel Histórias', sheet('#b-stories')),
           ('painel Memória', sheet('#b-memory')), ('Memória: Cena agora', mem_tab('cena')), ('Memória: Pessoas e lore', mem_tab('gente')), ('Memória: Desta história', mem_tab('hist')),
           ('painel Ajustes', sheet('#b-settings')), ('Ajustes abertos', settings_all),
           ('painel Ficha', ficha), ('painel Palavras', sheet('#b-vocab', '#b-tools')), ('guia aberto', guia), ('painel Rosto e voz', look), ('editor', editor)]
@@ -67,7 +79,8 @@ with sync_playwright() as p:
     print('semente ok, erros até aqui:', errs + (pg.evaluate("window.__errs || []")))
     for name, enter in STATES:
         if only and only not in name: continue
-        load(); 
+        if PARTE and STATES.index((name, enter)) % PARTE[1] != PARTE[0]: continue
+        pg.evaluate("s => sessionStorage.setItem('__mockdb', s)", seed); load()  # cada estado começa da mesma semente
         try: enter(pg)
         except Exception as e: print('NÃO ENTROU EM', name, str(e)[:120]); continue
         items = pg.evaluate(LIST); print('==', name, len(items), 'controles', flush=True)

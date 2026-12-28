@@ -21,6 +21,7 @@ DET = r"""(label) => {
   const root = io || sh || document.body;
   root.querySelectorAll('*').forEach(e => {
     if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') return;
+    if (e.closest('#gstage, #gshow')) return; /* cenário e avisos do Modo jogo são desenho, saem da tela de propósito */
     const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) return;
     const cs = getComputedStyle(e); const txt = (e.innerText || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 45);
     if (r.right > W + 1 && !inScroller(e)) out.push(['GRAVE', 'passa da tela', txt || e.id || e.className]);
@@ -90,6 +91,22 @@ with sync_playwright() as p:
                     tab.click(); pg.wait_for_timeout(300); check(pg, t + name + '_' + tab.get_attribute('data-tab'), 8)
             else: check(pg, t + name, 4)
             pg.click('#b-close'); pg.wait_for_timeout(300)
+        # Modo jogo: fala, escolhas com missão, ferramentas, histórico, pausa e conquistas; e em telas pequenas
+        pg.evaluate("g => { window.__game = g; }", {'lugar': 'Rua do mercado velho', 'tipo': 'bairro', 'dia': 3, 'hora': '19:12', 'clima': 'chuva', 'vinculo': {'confianca': 46, 'afeto': 63, 'tensao': 58, 'porque': 'x'}, 'calor': 3, 'nova_missao': 'Descobrir quem está no carro prata', 'escolhas': ['*Entro sem discutir e fecho o portão devagar.*', '"Entra você. Eu vou ver quem é esse carro."', '*Fico parado e pego o celular.* "Diz a placa. Vou anotar."']})
+        if pg.is_visible('#b-game'):
+            pg.click('#b-game'); pg.wait_for_timeout(800)
+            pg.fill('#in', '*Olho em volta.* "Tudo bem?"'); pg.click('#b-send'); pg.wait_for_timeout(1500); check(pg, t + '6_jogo_fala', 1)
+            k = 0
+            while pg.is_visible('#g-next') and k < 30: pg.click('#g-next'); pg.wait_for_timeout(80); k += 1
+            pg.wait_for_timeout(5000); check(pg, t + '6b_jogo_escolhas', 1)
+            pg.click('.g-offer button >> nth=0'); pg.wait_for_timeout(400); check(pg, t + '6c_jogo_missao', 1)
+            pg.click('#g-tools'); pg.wait_for_timeout(300); check(pg, t + '6d_jogo_ferramentas', 1); pg.click('#g-tools')
+            pg.click('#g-log'); pg.wait_for_timeout(400); check(pg, t + '6e_jogo_historico', 1); pg.click('#g-log')
+            for w, h in [(360, 640), (412, 480)]:
+                pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(300); check(pg, f'{t}6f_jogo_{w}x{h}', 1)
+            pg.set_viewport_size({'width': 412, 'height': 915})
+            pg.click('#g-pause'); pg.wait_for_timeout(400); check(pg, t + '7_pausa', 4)
+            pg.click('.gmenu button:has-text("Conquistas")'); pg.wait_for_timeout(400); check(pg, t + '7b_conquistas', 3); pg.click('#b-close')
         if errs: ISSUES.append([theme, 'GRAVE', 'erro de script', '; '.join(errs)[:300]])
         b.close()
 

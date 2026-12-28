@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.removeItem('rp.news')"); ev("M.S.index.stories.push({id:'x1', charId:'tau', title:'Velha', updated: Date.now(), count: 3}); M.renderLibrary();"); pg.wait_for_timeout(200)
     ok(pg.is_visible('.newsnote') and 'Novidades' in pg.inner_text('.newsnote'), 'biblioteca mostra as novidades')
     pg.click('.newsnote summary'); pg.wait_for_timeout(100)
-    ok('Memória em abas' in pg.inner_text('.newsnote'), 'lista abre com as novidades')
+    ok('Modo jogo' in pg.inner_text('.newsnote'), 'lista abre com as novidades')
     pg.click('[data-act=news-ok]'); pg.wait_for_timeout(200)
     ok(pg.query_selector('.newsnote') is None, 'Entendi esconde')
     pg.reload(); pg.wait_for_timeout(900)

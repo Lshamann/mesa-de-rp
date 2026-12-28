@@ -1,6 +1,7 @@
 <title>Mesa de RP</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500..700&family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
 <style>
 :root{
   /* Layout: cabeçalho fino com costura tracejada; uma coluna por vez (biblioteca larga, o resto estreito); painéis deslizam por cima. */
@@ -583,6 +584,175 @@ details.grp>.grpb{display:flex;flex-direction:column;gap:22px;padding:4px 16px 1
 @media (max-width:420px){#app[data-view="chat"] .bar .ib{min-width:36px;height:36px}}
 .acts .more{font-size:18px;letter-spacing:.05em;min-width:40px;justify-content:center}
 .msg.open .acts .more{background:var(--surface-2);color:var(--fg)}
+/* ---------- modo jogo (28/12/2026): palco, HUD, caixa de fala, escolhas, missões, conquistas ---------- */
+#v-chat{position:relative}
+#app.game{
+  --bg:#0a0a0f; --surface:#17161f; --surface-2:#23212e; --line:#3a3748;
+  --fg:#f6f4ff; --nar:#d6d1e6; --muted:#b9b4cb; --faint:#a29db6; --scrim:rgba(4,3,8,.72);
+  --accent:var(--g-ac,#b9a3ff); --accent-ink:var(--g-aci,#120c24); --danger:#ff9b8f; --ochre:#ffb86b;
+  --g-gold:#ffcb45; --g-bad:#ff6b5e; --g-ink:#0b0a10;
+  --f-game:"Anton","Impact","Haettenschweiler","Arial Narrow Bold",sans-serif;
+  color-scheme:dark; background:var(--bg); color:var(--fg);
+}
+#app.game .top,#app.game .scene{display:none}
+#app.game .simbar{position:relative;z-index:3;background:rgba(8,7,13,.72)}
+#gstage{position:absolute;inset:0;overflow:hidden;z-index:0;background:#0a0a0f}
+#gstage .g-bg,#gstage .g-bg svg,#gstage .g-bg img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gstage .g-bg svg{height:76%}
+#gstage .g-bg img{object-fit:cover}
+#gstage .g-bg{animation:gfade .7s ease-out}
+#gstage .g-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,5,11,.62) 0,rgba(6,5,11,.08) 24%,rgba(6,5,11,0) 44%,rgba(6,5,11,.96) 74%)}
+@keyframes gfade{from{opacity:0}to{opacity:1}}
+.g-wx{position:absolute;inset:-20% -10%;pointer-events:none}
+.g-wx.chuva,.g-wx.tempestade{background-image:repeating-linear-gradient(100deg,transparent 0 13px,rgba(200,220,255,.24) 13px 14px,transparent 14px 31px),repeating-linear-gradient(100deg,transparent 0 23px,rgba(200,220,255,.15) 23px 24px,transparent 24px 47px);-webkit-mask-image:repeating-linear-gradient(190deg,#000 0 16px,transparent 16px 40px);mask-image:repeating-linear-gradient(190deg,#000 0 16px,transparent 16px 40px);animation:grain .55s linear infinite}
+@keyframes grain{from{transform:translate(0,0)}to{transform:translate(-7px,40px)}}
+.g-wx.neve{background-image:radial-gradient(circle,rgba(255,255,255,.85) 1.6px,transparent 2.2px),radial-gradient(circle,rgba(255,255,255,.55) 1.1px,transparent 1.7px);background-size:58px 58px,37px 37px;animation:gsnow 7s linear infinite}
+@keyframes gsnow{from{background-position:0 0,0 0}to{background-position:58px 116px,-37px 74px}}
+.g-wx.neblina{background:linear-gradient(180deg,transparent 20%,rgba(214,220,232,.34) 48%,rgba(214,220,232,.16) 66%,transparent 90%)}
+.g-wx.nublado{background:linear-gradient(180deg,rgba(120,126,140,.34),transparent 46%)}
+/* o personagem: um quadro inclinado, como capa de quadrinho, na frente do cenário */
+#gport{position:absolute;right:-14px;top:58px;width:min(66%,330px);height:min(50%,440px);filter:drop-shadow(0 10px 26px rgba(0,0,0,.55))}
+#gport .fr{position:absolute;inset:0;clip-path:polygon(17% 0,100% 0,100% 94%,0 100%);background:#f6f4ff}
+#gport .im{position:absolute;inset:4px 0 4px 5px;clip-path:polygon(17% 0,100% 0,100% 94%,0 100%);background:var(--surface-2) 50% 12%/cover no-repeat;display:grid;place-items:center;font:400 96px/1 var(--f-game);color:rgba(255,255,255,.86)}
+#gport.pop .im{animation:gpop .34s ease-out}
+@keyframes gpop{0%{transform:scale(1.045)}100%{transform:none}}
+#gplay{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column}
+.g-hud{flex:none;display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.g-row{display:flex;align-items:center;gap:6px}
+.g-row .sp{flex:1}
+.g-ib{flex:none;display:inline-grid;place-items:center;min-width:42px;height:42px;padding:0 10px;border:0;border-radius:4px;background:rgba(10,9,15,.72);color:#fff;font:600 16px/1 var(--f-body)}
+.g-ib svg{width:20px;height:20px}
+.g-ib:hover,.g-ib[aria-pressed="true"]{background:#fff;color:var(--g-ink)}
+.g-goal{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;max-width:100%;align-self:flex-start;border:0;border-left:4px solid var(--g-gold);background:rgba(10,9,15,.78);color:#fff;padding:6px 12px;text-align:left;font:600 13.5px/1.3 var(--f-body)}
+.g-goal span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.g-side{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:118px}
+.g-radar{border:0;background:none;padding:0;width:100px;height:100px;border-radius:50%}
+.g-radar svg{display:block;width:100%;height:100%}
+.g-time{font:400 25px/1 var(--f-game);letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.7)}
+.g-time small{display:block;margin-top:4px;font:600 12px/1.2 var(--f-body);letter-spacing:0;color:#e8e4f4}
+.g-bars{display:flex;flex-direction:column;gap:5px;width:100%;border:0;padding:7px 8px;background:rgba(10,9,15,.72);color:#fff;border-radius:4px;text-align:left}
+.g-bar{position:relative;display:grid;grid-template-columns:18px 1fr 24px;align-items:center;gap:5px;font:600 12px/1 var(--f-body)}
+.g-bar i{display:block;height:7px;background:rgba(255,255,255,.22);overflow:hidden;font-style:normal}
+.g-bar i b{display:block;height:100%;background:var(--gc,#fff);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.g-bar em{font-style:normal;text-align:right}
+.g-dl{position:absolute;padding:4px 7px;background:#fff;color:var(--g-ink);font:400 16px/1 var(--f-game);white-space:nowrap;animation:gdl 2.8s ease-out forwards}
+.g-dl.neg{background:var(--g-bad);color:#1b0603}
+@keyframes gdl{0%{opacity:0;transform:translateX(-10px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.g-heat{display:flex;gap:2px;padding:5px 7px;background:rgba(10,9,15,.72);border-radius:4px}
+.g-heat svg{width:15px;height:18px;fill:rgba(255,255,255,.22)}
+.g-heat svg.on{fill:#ff8a3c}
+.g-heat.hot svg.on{animation:gheat 1s ease-in-out infinite alternate}
+@keyframes gheat{to{fill:var(--g-gold)}}
+.g-mid{flex:1;min-height:0}
+.g-chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}
+.g-chips button{border:0;min-height:36px;padding:0 12px;background:#fff;color:var(--g-ink);font:600 13px/1 var(--f-body);border-radius:4px}
+/* escolhas e fala */
+.g-opts{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding-bottom:28px;scrollbar-width:none}
+.g-opts::-webkit-scrollbar{display:none}
+.g-opts.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 74px),transparent calc(100% - 14px));mask-image:linear-gradient(#000 calc(100% - 74px),transparent calc(100% - 14px))}
+.g-opt{flex:none;display:flex;align-items:stretch;background:rgba(12,11,18,.86);border-left:4px solid var(--accent);animation:gin .28s ease-out both}
+.g-opt:nth-child(2){animation-delay:.05s}.g-opt:nth-child(3){animation-delay:.1s}.g-opt:nth-child(4){animation-delay:.15s}
+@keyframes gin{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.g-opt .go{flex:1;min-width:0;min-height:46px;border:0;background:none;color:#fff;text-align:left;padding:9px 6px 9px 12px;font:500 14.5px/1.4 var(--f-body)}
+.g-opt .go:hover,.g-opt .go:focus-visible{background:#fff;color:var(--g-ink)}
+.g-opt .go p{margin:0}
+.g-opt .go .nar{color:inherit;opacity:.86}
+.g-opt .go .fala{color:inherit}
+.g-opt .ed{flex:none;width:44px;border:0;background:none;color:#d6d1e6;display:grid;place-items:center}
+.g-opt .ed:hover{background:rgba(255,255,255,.14)}
+.g-opt .ed svg{width:17px;height:17px}
+.g-offer{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--g-gold);color:var(--g-ink);padding:9px 12px;font:600 14px/1.35 var(--f-body);animation:gin .28s ease-out both}
+.g-offer>span{flex:1 1 170px;min-width:0}
+.g-offer b{display:block;font:400 15px/1.1 var(--f-game);letter-spacing:.04em;text-transform:uppercase}
+.g-offer button{border:0;min-height:38px;padding:0 13px;background:var(--g-ink);color:#fff;font:600 13.5px/1 var(--f-body);border-radius:3px}
+.g-offer button.no{background:transparent;color:var(--g-ink);text-decoration:underline;padding:0 6px}
+.g-box{flex:none;position:relative;background:rgba(11,10,16,.93);border-top:4px solid var(--accent)}
+.g-name{position:absolute;left:max(12px,calc((100vw - 760px)/2));top:-20px;max-width:70%;background:var(--accent);color:var(--accent-ink);font:400 17px/1 var(--f-game);letter-spacing:.03em;padding:7px 12px 6px;transform:skewX(-8deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-box.me .g-name{background:#fff;color:var(--g-ink)}
+.g-text{height:176px;overflow-y:auto;overscroll-behavior:contain;padding:22px max(14px,calc((100vw - 760px)/2)) 6px;font:400 calc(var(--read-fs,17px) * .97)/1.5 var(--read-ff,var(--f-body));cursor:pointer}
+.g-text p{margin:0 0 9px}.g-text p:last-child{margin:0}
+.g-text .nar{color:#d6d1e6}.g-text .fala{color:#fff;font-weight:600}
+.g-text .wait{color:var(--muted)}
+.g-foot{display:flex;align-items:center;gap:4px;padding:0 max(6px,calc((100vw - 768px)/2)) 6px}
+.g-foot .pg{flex:1;text-align:center;font:600 12px/1 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
+.g-foot button{border:0;min-height:38px;padding:0 12px;background:transparent;color:#fff;font:600 13.5px/1 var(--f-body);border-radius:3px}
+.g-foot button:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.g-foot button:disabled{color:#8f8aa3}
+.g-foot .tl{display:inline-grid;place-items:center;min-width:42px;padding:0}.g-foot .tl svg{width:19px;height:19px}
+.g-foot .nx{background:#fff;color:var(--g-ink)}
+.g-foot .nx:hover:not(:disabled){background:var(--accent);color:var(--accent-ink)}
+.g-foot .nx:disabled{background:transparent}
+.g-box.end .g-text{height:auto;min-height:74px;max-height:176px}
+.g-box .err{margin:20px max(12px,calc((100vw - 760px)/2)) 10px}
+#app.game .composer{position:relative;z-index:4;background:rgba(11,10,16,.93)}
+#app.game .composer .col{background:transparent;border:0;border-radius:0;padding:2px 0 0;margin-block:0 max(8px,env(safe-area-inset-bottom,0px))}
+#app.game .tray:not(.open){display:none}
+#app.game #in{background:var(--surface-2);border-radius:4px;padding-inline:12px}
+#app.game #b-send,#app.game #b-stop{border-radius:4px}
+/* histórico: a conversa normal por cima do cenário */
+#app.game #log{display:none}
+#app.game.ghist #log{display:block;position:relative;z-index:2;background:rgba(8,7,13,.86)}
+#app.game.ghist #gplay{flex:none}
+#app.game.ghist #gplay .g-side,#app.game.ghist #gplay .g-mid,#app.game.ghist #gplay .g-opts,#app.game.ghist #gplay .g-box,#app.game.ghist #gplay .g-goal,#app.game.ghist #gplay .g-chips,#app.game.ghist #gport{display:none}
+#app.game.ghist .g-hud{padding-bottom:8px;background:rgba(8,7,13,.86)}
+/* avisos grandes */
+#gshow{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+#g-low{position:absolute;left:max(16px,env(safe-area-inset-left,0px));right:16px;bottom:44%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.g-place{font:400 clamp(30px,10.5vw,54px)/1.02 var(--f-game);color:#fff;letter-spacing:.01em;text-wrap:balance;text-shadow:3px 3px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,0 0 18px rgba(0,0,0,.6);animation:gplc 3.6s ease-out forwards}
+.g-place small{display:block;margin-top:8px;font:600 15px/1.2 var(--f-body);letter-spacing:0;color:var(--g-gold);text-shadow:0 1px 3px #000,0 0 8px #000}
+@keyframes gplc{0%{opacity:0;transform:translateX(-26px)}9%{opacity:1;transform:none}84%{opacity:1}100%{opacity:0}}
+.g-band{position:absolute;left:0;right:0;top:24%;padding:20px 18px 18px;text-align:center;background:linear-gradient(90deg,rgba(5,4,9,.55),rgba(5,4,9,.94) 18%,rgba(5,4,9,.94) 82%,rgba(5,4,9,.55));animation:gband 4s ease-out forwards}
+.g-band b{display:block;font:400 clamp(34px,11.5vw,60px)/1.02 var(--f-game);color:var(--g-gold);letter-spacing:.015em;text-wrap:balance}
+.g-band.bad b{color:var(--g-bad)}
+.g-band span{display:block;margin-top:8px;font:600 15.5px/1.4 var(--f-body);color:#fff;text-wrap:balance}
+@keyframes gband{0%{opacity:0;transform:scaleY(.2)}7%{opacity:1;transform:none}86%{opacity:1}100%{opacity:0}}
+.g-card{position:absolute;inset:0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;background:rgba(5,4,9,.95);animation:gcard 4.4s ease-out forwards;pointer-events:auto;border:0;color:#fff;width:100%}
+.g-card small{font:600 15px/1.2 var(--f-body);color:var(--g-gold)}
+.g-card b{font:400 clamp(34px,11vw,64px)/1.05 var(--f-game);text-wrap:balance}
+@keyframes gcard{0%{opacity:0}8%{opacity:1}86%{opacity:1}100%{opacity:0;visibility:hidden}}
+.g-ach{order:-1;max-width:min(100%,330px);display:flex;align-items:center;gap:11px;padding:8px 14px 8px 11px;background:#fff;color:var(--g-ink);animation:gach 3.8s ease-out forwards}
+.g-ach i{font-style:normal;font-size:26px;line-height:1}
+.g-ach b{display:block;font:400 17px/1.15 var(--f-game);letter-spacing:.02em}
+.g-ach span{font:500 13px/1.35 var(--f-body)}
+@keyframes gach{0%{opacity:0;translate:-20px 0}8%{opacity:1;translate:0 0}88%{opacity:1}100%{opacity:0}}
+/* pausa e conquistas */
+.gp-top{position:relative;height:132px;overflow:hidden;border-radius:6px;flex:none}
+.gp-top svg{position:absolute;left:0;top:0;width:100%;height:auto;margin-top:-88%;display:block}
+.gp-t{position:absolute;inset:auto 0 0 0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(5,4,9,.92))}
+.gp-t b{display:block;font:400 28px/1.08 var(--f-game);color:#fff;text-wrap:balance}
+.gp-t span{display:block;margin-top:5px;font:600 13px/1.35 var(--f-body);color:var(--g-gold)}
+.gmenu{display:flex;flex-direction:column;gap:18px}
+.gp-list{display:flex;flex-direction:column}
+.gp-list button{display:flex;align-items:baseline;justify-content:space-between;gap:14px;min-height:50px;padding:7px 14px 7px 12px;border:0;border-left:4px solid transparent;background:none;color:var(--fg);text-align:left;font:400 27px/1.2 var(--f-game);letter-spacing:.01em}
+.gp-list button:first-child{border-left-color:var(--accent);background:var(--surface)}
+.gp-list button:hover:not(:disabled),.gp-list button:focus-visible{background:#fff;color:var(--g-ink);border-left-color:var(--accent)}
+.gp-list button:disabled{color:#8f8aa3}
+.gp-list em{font:600 14px/1 var(--f-body);letter-spacing:0;color:var(--g-gold)}
+.gp-list button:hover:not(:disabled) em,.gp-list button:focus-visible em{color:var(--g-ink)}
+.gp-sub{display:flex;flex-wrap:wrap;gap:7px}
+.gp-sub button{min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg);font:600 13.5px/1 var(--f-body)}
+.gp-sub button:hover:not(:disabled){border-color:var(--accent)}
+.gp-sub button:disabled{opacity:.5}
+.achs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.achs li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.achs li>i{font-style:normal;font-size:23px;line-height:1;text-align:center}
+.achs li b{display:block;font:600 15px/1.3 var(--f-body)}
+.achs li small{display:block;font:400 13px/1.4 var(--f-body);color:var(--muted)}
+.achs li.off{background:transparent;border-style:dashed}
+.achs li.off>i{filter:grayscale(1);opacity:.55}
+.achs li.off b{color:var(--muted)}
+.gprog{height:9px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.gprog i{display:block;height:100%;background:var(--accent)}
+.g-try{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;align-self:stretch;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 16px;font-size:15px}
+.g-try span{flex:1 1 200px;min-width:0}
+.sronly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:420px){#app[data-view="chat"] #b-find{display:none}}
+@media (max-height:760px){.g-text{height:148px}#gport{height:44%}}
+@media (max-height:700px){.g-side{flex-direction:row;width:auto;align-items:center}.g-radar{width:58px;height:58px}.g-text{height:112px}#gport{height:52%;width:44%}.g-goal span{-webkit-line-clamp:1}}
+@media (max-height:540px){.g-goal{display:none}}
+@media (max-height:460px){.g-side,.g-chips{display:none}.g-text{height:84px}}
+@media (min-width:760px){#gport{right:8%;width:360px;height:min(56%,520px)}.g-text{height:168px}}
+@media (prefers-reduced-motion:reduce){.g-wx,.g-heat.hot svg.on,#gport.pop .im,.g-opt,.g-offer,#gstage .g-bg{animation:none!important}}
 </style>
 
 <div id="app" data-view="library">
@@ -595,6 +765,7 @@ details.grp>.grpb{display:flex;flex-direction:column;gap:22px;padding:4px 16px 1
       </button>
       <div class="tools">
         <button class="ib" id="b-stories" type="button" title="Histórias" aria-label="Histórias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5"/></svg><span class="lbl">Histórias</span></button>
+        <button class="ib" id="b-game" type="button" title="Modo jogo" aria-label="Jogar no Modo jogo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5.500c0 3.500-1.200 5.500-3 5.500-1.600 0-2.400-1.800-3.500-3h-7C7.400 16.200 6.600 18 5 18c-1.800 0-3-2-3-5.500A5 5 0 0 1 7 7z"/><path d="M8 10v3M6.500 11.500h3M15.500 10.500h.01M17.500 12.500h.01"/></svg><span class="lbl">Jogo</span></button>
         <button class="ib" id="b-sim" type="button" title="Ficha" aria-label="Ficha do personagem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span class="lbl">Ficha</span></button>
         <button class="ib" id="b-find" type="button" title="Buscar e marcados" aria-label="Buscar na história e momentos marcados" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
         <button class="ib" id="b-memory" type="button" title="Memória" aria-label="Memória" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="lbl">Memória</span></button>
@@ -677,6 +848,8 @@ details.grp>.grpb{display:flex;flex-direction:column;gap:22px;padding:4px 16px 1
   <div class="sheet" id="sheet" hidden>
     <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <header><h2 id="sheet-title"></h2><button class="btn ghost sm" type="button" id="b-close">Fechar</button></header>
+      <div class="content" id="sh-game" hidden><div id="game-box" style="display:flex;flex-direction:column;gap:22px"></div></div>
+      <div class="content" id="sh-ach" hidden><div id="ach-box" style="display:flex;flex-direction:column;gap:22px"></div></div>
       <div class="content" id="sh-stories" hidden>
         <div>
           <h4>Todas as histórias</h4>
@@ -851,7 +1024,7 @@ const PRO = {ele:"ele/dele", ela:"ela/dela", elu:"elu/delu (linguagem neutra)"};
 const GENERIC_PERSONA = {name:"Alex", pro:"ele", look:"", bio:"", extra:""};
 const KEEP = 12, COMPACT_CHARS = 60000, COMPACT_BYTES = 180000, LORE_CHARS = 4300, MAX_BYTES = 230000, DOC_LIMIT = 235000;
 
-const prefs = {theme:"auto", mode:"default", length:"media", lore:false, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, plan:false, quick:[], antirep:true, ban:[], bond:true, notes:true, tools:["b-ideas","b-dir","b-cont"], v:4};
+const prefs = {theme:"auto", mode:"default", length:"media", lore:false, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, plan:false, quick:[], antirep:true, ban:[], bond:true, notes:true, game:false, gsnd:false, gtype:true, tools:["b-ideas","b-dir","b-cont"], v:4};
 const S = {sample:null, downloads:null, store:null, index:{lastId:null, stories:[], chars:[]}, chars:new Map(),
   story:null, char:null, setupChar:null, view:"library", busy:false, ctl:null, live:null, error:null, editing:null,
   lastGen:"append", old:null, localNote:false, ai:{busy:false, ctl:null}, undo:null};
@@ -895,6 +1068,8 @@ function applyTheme(){
   const st = r.style, dark = prefs.theme === "dark" || (prefs.theme === "auto" && !(window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches));
   st.setProperty("--read-fs", (FS[prefs.fs] || 17) + "px"); st.setProperty("--read-lh", String(LHS[prefs.lh] || 1.6)); st.setProperty("--read-ff", RFS[prefs.rf] || RFS.serif);
   const a = ACC[prefs.ac];
+  /* o Modo jogo é sempre escuro: usa a versão escura da cor escolhida */
+  st.setProperty("--g-ac", a ? a[0] : "#b9a3ff"); st.setProperty("--g-aci", a ? a[1] : "#120c24");
   if (a) { st.setProperty("--accent", dark ? a[0] : a[2]); st.setProperty("--accent-ink", dark ? a[1] : a[3]); } else { st.removeProperty("--accent"); st.removeProperty("--accent-ink"); }
 }
 try { const mq = window.matchMedia && matchMedia("(prefers-color-scheme: light)"); if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (prefs.theme === "auto" && prefs.ac !== "teal") applyTheme(); }); } catch {}
@@ -917,6 +1092,7 @@ function mkLocalStore(){
     async getChar(id){ return g("rp.char." + id); },
     async getImg(id){ const v = g("rp.img." + id); return v ? v.data : null; },
     async setImg(id, data){ s("rp.img." + id, {data}); },
+    async delImg(id){ LS.del("rp.img." + id); },
     async setChar(c){ s("rp.char." + c.id, c); },
     async delChar(id){ LS.del("rp.char." + id); }
   };
@@ -941,6 +1117,7 @@ function mkDbStore(db, uid){
     async getChar(id){ const s = await chars.doc(id).get(); return s.exists ? clean(s.data()) : null; },
     async getImg(id){ const s = await base.collection("imgs").doc(id).get(); return s.exists ? s.data().data : null; },
     async setImg(id, data){ await base.collection("imgs").doc(id).set({data}); },
+    async delImg(id){ await base.collection("imgs").doc(id).delete(); },
     async setChar(c){ await chars.doc(c.id).set(clean(c)); },
     async delChar(id){ await chars.doc(id).delete(); }
   };
@@ -1222,7 +1399,8 @@ function tail(st, ch, loreTail, dir){
   const ar = antiRepTail(st); if (ar) parts.push(ar);
   if (storyLang(st)) parts.push("Língua das falas: " + storyLang(st) + " (escolha do jogador; " + ch.name + " e a gente dele falam " + storyLang(st) + ", mesmo que a ficha ou as mensagens antigas mostrem outra).");
   if (dir && dir.length) parts.push("Direção do jogador para ESTA resposta (siga com naturalidade, de dentro da história, sem citar nem comentar a instrução): " + dir.map(d => dirExpand(d, n)).join(" "));
-  if (prefs.plan) parts.push("Before writing, plan silently inside <plan>...</plan> (at most 80 words, in English): who is present, what each one knows and wants right now, what just changed, and the next beat. Then close </plan> and write only the scene. The plan is hidden from the player.");
+  if (gameOn(st) && S.char && ch.id === S.char.id && st.messages) parts.push(gameSpec(st));
+  if (prefs.plan) parts.push("Before writing, plan silently inside <plan>...</plan> (at most 80 words, in English): who is present, what each one knows and wants right now, what just changed, and the next beat. Then close </plan> and write only the scene" + (gameOn(st) && S.char && ch.id === S.char.id ? ", followed by the <jogo> block described above" : "") + ". The plan is hidden from the player.");
   return "\n\n---\n" + parts.join("\n");
 }
 function buildTurns(st, ch, upto, o = {}){
@@ -1291,7 +1469,7 @@ function showView(name){
   VIEWS.forEach(v => { $("#v-" + v).hidden = v !== name; });
   if (name !== "chat" && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch {} VOICE.on = null; }
   renderScene(); renderSimBar(); renderDirPill(); renderSecret();
-  updateHeader(); updateComposer();
+  updateHeader(); updateComposer(); gameSync();
 }
 function updateHeader(){
   const v = S.view; const av = $("#h-av"); av.textContent = "";
@@ -1301,7 +1479,7 @@ function updateHeader(){
   else if (v === "editor") { title = "Editor"; sub_ = D && D.name ? D.name : "Novo personagem"; }
   if (v === "library") av.append(markSvg()); else if (ch) av.append(v === "chat" && S.story ? moodAvatar(ch, lastTauMsg(), "big") : avatarEl(ch, "big"));
   $("#h-title").textContent = title; $("#h-sub").textContent = sub_;
-  $("#b-memory").hidden = v !== "chat"; $("#b-sim").hidden = v !== "chat" || !simOn(S.story); $("#b-find").hidden = v !== "chat";
+  $("#b-memory").hidden = v !== "chat"; $("#b-sim").hidden = v !== "chat" || !simOn(S.story); $("#b-find").hidden = v !== "chat"; $("#b-game").hidden = v !== "chat" || !S.char;
 }
 function markSvg(){
   const d = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1466,6 +1644,10 @@ function showSetup(ch){
     const o0 = el("option", "", "Como na ficha" + (ch.trLang ? " (" + ch.trLang + ")" : "")); o0.value = ""; ls.append(o0);
     LANG_OPTS.forEach(l => { const o = el("option", "", l.charAt(0).toUpperCase() + l.slice(1)); o.value = l; ls.append(o); });
     lw.append(ll, ls, el("p", "note", "Em que língua " + ch.name + " e a gente dele falam nesta história. Dá para trocar depois em 🗣️ Língua.")); f.append(lw); }
+  f.append(el("h3", "", "Como jogar"));
+  const gsg = el("div", "seg"); gsg.id = "s-game"; f.append(gsg);
+  seg(gsg, [["off", "Conversa"], ["on", "🎮 Modo jogo"]], prefs.game ? "on" : "off", id => { prefs.game = id === "on"; savePrefs(); });
+  f.append(el("p", "note", "O Modo jogo mostra o personagem num cenário, com hora, vínculo, missões, escolhas em botão, capítulos e conquistas. Você continua podendo escrever o que quiser e dá para trocar no meio da história."));
   S.setupSim = prefs.sim === true;
   f.append(el("h3", "", "Simulação"));
   const sg = el("div", "seg"); f.append(sg);
@@ -1488,7 +1670,8 @@ function newStory(ch, setup, o = {}){
     messages: [{id: rid(), role:"assistant", text, alts:[text], ai:0, lore:[]}], memory:"", notes:"", archived:0, archiveChunks:0, sim: (o.sim != null ? o.sim : prefs.sim === true) ? newSim() : undefined};
 }
 function openStory(st){
-  toolsOpen(false);
+  toolsOpen(false); gameClear();
+  if (st.game === undefined && prefs.game && st.messages.length <= 1) st.game = {on: true};
   const away = Date.now() - (st.updated || Date.now()); S.recap = null;
   S.story = st; S.char = S.chars.get(st.charId) || null; S.index.lastId = st.id; S.old = null; S.error = null; S.editing = null;
   ckLoad(st); VOC.rev = null; VOC.gs = null; VOC.gq = ""; VOC.scRes = null; VOC.sct = ""; VOC.scp = "";
@@ -1498,7 +1681,8 @@ function openStory(st){
   if (st.messages.length <= 1) $("#log").scrollTop = 0; else toBottom();
   if (!S.char) showBanner("O personagem desta história foi excluído ou não está neste aparelho. Se ele ainda existe, importe a ficha dele (Histórias → Escolher arquivo ou colar o .json) para continuar; até lá dá para ler e exportar."); else showBanner(hasAI() ? "" : noAIText());
   persist();
-  if (S.char && hasAI()) $("#in").focus({preventScroll:true});
+  if (gameOn(st)) gameOpen(st);
+  else if (S.char && hasAI()) $("#in").focus({preventScroll:true});
   if (prefs.recap !== false && !ecoOn() && away > RECAP_GAP && st.messages.length >= 4 && S.char && hasAI()) makeRecap(st, false);
   maybeNote(st, away);
 }
@@ -1800,10 +1984,10 @@ function makeLive(){
   const wait = el("p", "wait"); const dots = el("span", "dots"); const clock = el("span", "", "escrevendo…");
   wait.append(dots, clock); body.append(wait); node.append(who, body);
   const t0 = Date.now(); let got = false;
-  const timer = setInterval(() => { if (!got) clock.textContent = "escrevendo… " + Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
+  const timer = setInterval(() => { if (!got) { const s = Math.round((Date.now() - t0) / 1000); clock.textContent = "escrevendo… " + s + " s"; if (s > 3) gameLive(null, "escrevendo a cena… " + s + " s"); } }, 1000);
   return {
     node,
-    set(text){ const t = stripPlan(text, true); if (t == null || (!got && !t.trim())) { if (t == null) clock.textContent = "planejando a cena… " + Math.round((Date.now() - t0) / 1000) + " s"; return; } got = true; const stick = nearBottom(); body.innerHTML = fmt(t, true); if (stick) toBottom(); },
+    set(text){ const t = stripPlan(text, true); if (t == null || (!got && !t.trim())) { if (t == null) clock.textContent = "planejando a cena… " + Math.round((Date.now() - t0) / 1000) + " s"; return; } got = true; const stick = nearBottom(); body.innerHTML = fmt(t, true); if (stick) toBottom(); gameLive(t); },
     stop(){ clearInterval(timer); }
   };
 }
@@ -1836,7 +2020,8 @@ function renderLog(o = {}){
   if (o.liveAt == null && S.live) box.append(S.live.node);
   if (S.error) box.append(errNode());
   if (stick) toBottom();
-  if (S.view === "chat") updateHeader();
+  { const gi = gameInvite(st); if (gi && S.view === "chat" && !S.busy) { box.append(gi); if (stick) toBottom(); } }
+  if (S.view === "chat") { updateHeader(); gameRender(); }
 }
 function setBusy(b){
   S.busy = b; $("#b-send").hidden = b; $("#b-stop").hidden = !b; updateComposer();
@@ -1864,7 +2049,10 @@ const ERR_TEXT = {
 const NO_RETRY = new Set(["not_granted", "sampling_disabled", "session_expired", "capability_disabled", "not_declared", "api_auth", "api_notfound", "api_credit", "api_bad", "no_model"]);
 function lastIsUser(){ const ms = S.story.messages; return ms.length && ms[ms.length - 1].role === "user"; }
 function finishAssistant(text, lore, o){
-  const st = S.story; text = stripPlan(text).trim();
+  const st = S.story, gm = gameOn(st) ? gameParse(text) : null; if (gm && /<jogo>/i.test(text)) o = Object.assign({}, o, {cut: false});
+  if (gm && !/<jogo>/i.test(text)) text = text.replace(/\s*(?:```\w*\s*)?\{\s*"(?:lugar|escolhas)"\s*:[\s\S]*$/, "");
+  if (gameOn(st)) text = text.replace(/\s*<(?:j(?:o(?:go?)?)?)?$/i, "");
+  text = stripPlan(text).trim();
   if (o.regen) {
     const m = st.messages[lastAssistantIdx()];
     m.alts = m.alts || [m.text]; m.alts.push(text); m.ai = m.alts.length - 1; m.text = text;
@@ -1872,6 +2060,7 @@ function finishAssistant(text, lore, o){
   } else {
     st.messages.push({id: rid(), role:"assistant", text, alts:[text], ai:0, lore: lore.map(e => e.id), cut: !!o.cut});
   }
+  if (gm) { const k = lastAssistantIdx(), u = st.messages.slice(0, k).reverse().find(m => m.role === "user"); gameApply(st, st.messages[k], gm, {fin: !!(u && u.fin)}); }
 }
 async function generate(kind, o = {}){
   if (S.busy || !hasAI() || !S.story || !S.char) return;
@@ -1893,22 +2082,23 @@ async function generate(kind, o = {}){
   }
   const built = buildTurns(st, S.char, upto, {dir: o.dir});
   const ctl = new AbortController(); S.ctl = ctl;
-  const live = makeLive(); S.live = live;
+  const live = makeLive(); S.live = live; GM.liveText = ""; GM.live = false; GM.wait = ""; GM.pend = []; GM.hold = gameOn(st) && !!$("#g-hud");
   renderLog({liveAt}); toBottom();
   let partial = "", failed = false;
   try {
     const gopts = {main:true, cache:false, signal: ctl.signal, modelTier: prefs.mode, onText: ({text}) => { partial = text; live.set(text); }};
     if (built.imgId) { const blob = await imgBlob(built.imgId); if (blob) gopts.images = [blob]; }
     const res = await ask(built.turns, gopts);
+    if (!stripPlan(res.text).trim()) throw {code: "empty_completion"};
     finishAssistant(res.text, built.lore, {regen: kind === "regen", cut: res.truncated});
   } catch (e) {
     const code = e && e.code; const t = (e && e.text) || partial;
     if (code === "cancelled") {
-      if (t && t.trim()) finishAssistant(t, built.lore, {regen: kind === "regen", cut:true});
+      if (t && stripPlan(t).trim()) finishAssistant(t, built.lore, {regen: kind === "regen", cut:true});
     } else {
       failed = true;
       let regen = kind === "regen";
-      if (t && t.trim() && code !== "refused") { finishAssistant(t, built.lore, {regen, cut:true}); regen = true; }
+      if (t && stripPlan(t).trim() && code !== "refused") { finishAssistant(t, built.lore, {regen, cut:true}); regen = true; }
       S.lastGen = regen ? "regen" : "append";
       S.error = {text: errText(e), retry: !NO_RETRY.has(code), code};
       if (code === "rate_limited" && IN_CLAUDE && HOSTED_URL) { S.planB = null; allJSON().then(t => { S.planB = t; }).catch(() => {}); }
@@ -1935,18 +2125,18 @@ function draftLoad(st){
   const ta = $("#in"); if (ta.value) return;
   try { const d = JSON.parse(LS.get("rp.draft") || "null"); if (d && d.id === st.id && d.t) { ta.value = d.t; autosize(); } } catch {}
 }
-async function send(text, label){
+async function send(text, label, o = {}){
   if (S.busy || !hasAI() || !S.char) return;
   text = text.trim();
   const img = !label ? S.pendingImg : null;
   if (!text && img) text = "[imagem]";
   if (!text || !S.story) return;
-  clearTimeout(S.draftT); LS.del("rp.draft"); S.recap = null; S.rewind = null;
+  if (!o.keep) { clearTimeout(S.draftT); LS.del("rp.draft"); } S.recap = null; S.rewind = null;
   toolsOpen(false); if (!label) $("#ideas").hidden = true;
   const m = {id: rid(), role:"user", text};
-  if (label) { m.kind = "cmd"; m.label = label; }
+  if (label) { m.kind = "cmd"; m.label = label; if (o.fin) m.fin = true; } else achSend(S.story, text);
   const dt = dirText(); if (dt) { m.dir = dt; S.dir = null; renderDirPill(); }
-  if (secretOn() && !label) { m.secret = true; S.secret = null; renderSecret(); S.story.keepN = Math.max(S.story.keepN || 0, 2); }
+  if (secretOn() && !label) { m.secret = true; S.secret = null; renderSecret(); achWin("segredo"); S.story.keepN = Math.max(S.story.keepN || 0, 2); }
   if (img) {
     const id = "g" + rid();
     try { await enqueue(() => S.store.setImg(id, img)); IMGS.set(id, img); m.imgId = id; }
@@ -1954,11 +2144,11 @@ async function send(text, label){
     S.pendingImg = null; renderAttach();
   }
   S.story.messages.push(m);
-  if (!label) { $("#in").value = ""; autosize(); }
+  if (!label && !o.keep) { $("#in").value = ""; autosize(); }
   renderLog(); toBottom(); persist();
   generate("append");
 }
-function sendCmd(label, text){ send("((" + text + "))", label); }
+function sendCmd(label, text, o){ send("((" + text + "))", label, o); }
 
 /* ---------- memória ---------- */
 function chunkBySize(msgs, limit){
@@ -2514,7 +2704,7 @@ async function backupJSON(){
 
 /* ---------- painéis ---------- */
 let sheetName = null, lastFocus = null;
-const SHEET_TITLES = {stories:"Histórias", memory:"Memória", settings:"Ajustes", models:"Modelo", sim:"Ficha", vocab:"Palavras", look:"Rosto e voz", diary:"Diário", find:"Buscar e marcados"};
+const SHEET_TITLES = {stories:"Histórias", memory:"Memória", settings:"Ajustes", models:"Modelo", sim:"Ficha", vocab:"Palavras", look:"Rosto e voz", diary:"Diário", find:"Buscar e marcados", game:"Pausa", ach:"Conquistas"};
 async function openSheet(name, opt){
   if (name === "memory" && !S.story) { toast("Abra uma história para usar a memória."); return; }
   if (name === "memory" && opt && opt.tab) S.memTab = opt.tab;
@@ -2522,10 +2712,11 @@ async function openSheet(name, opt){
   if (name === "sim" && !S.story) { toast("Abra uma história para ver a ficha."); return; }
   if (name === "vocab" && !S.story) { toast("Abra uma história para ver as palavras."); return; }
   if (name === "diary" && !S.story) { toast("Abra uma história para ver o diário."); return; }
+  if (name === "game" && !S.story) return;
   if (name === "find" && !S.story) { toast("Abra uma história para buscar."); return; }
   if (name === "stories" && dirty) { clearTimeout(saveTimer); await enqueue(() => flush()); }
   lastFocus = document.activeElement; sheetName = name;
-  ["stories", "memory", "settings", "models", "sim", "vocab", "look", "diary", "find"].forEach(n => { $("#sh-" + n).hidden = n !== name; });
+  ["stories", "memory", "settings", "models", "sim", "vocab", "look", "diary", "find", "game", "ach"].forEach(n => { $("#sh-" + n).hidden = n !== name; });
   $("#sheet-title").textContent = SHEET_TITLES[name];
   $("#sheet").hidden = false; syncInert();
   if (name === "stories") renderStories();
@@ -2537,6 +2728,8 @@ async function openSheet(name, opt){
   if (name === "look") renderLook();
   if (name === "diary") renderDiary();
   if (name === "find") renderFind();
+  if (name === "game") renderPause();
+  if (name === "ach") renderAch();
   if (name === "settings") { renderSettings(); if (document.documentElement.classList.contains("t-all")) document.querySelectorAll("#sh-settings details.grp").forEach(d => d.open = true); }
   if (name === "memory") { $("#notes").value = S.story.notes || ""; }
   $("#b-close").focus();
@@ -2752,13 +2945,16 @@ async function allJSON(){
   const me = LS.get("rp.me"), saved = LS.get("rp.saved");
   const imgs = {};
   for (const it of stories) for (const m of it.story.messages.concat(it.archive)) if (m.imgId && !imgs[m.imgId]) { const d = await imgData(m.imgId); if (d) imgs[m.imgId] = d; }
+  for (const it of stories) for (const id of Object.values((it.story.game && it.story.game.bg) || {})) if (id && !imgs[id]) { const d = await imgData(id); if (d) imgs[id] = d; }
   for (const L of Object.values(S.index.looks || {})) for (const id of Object.values((L && L.expr) || {})) if (id && !imgs[id]) { const d = await imgData(id); if (d) imgs[id] = d; }
-  return JSON.stringify({format:"mesa-rp-all-v1", exported: Date.now(), chars, stories, me: me || "", saved: saved || "", personas, imgs, gone: S.index.gone || [], looks: S.index.looks || {}});
+  return JSON.stringify({format:"mesa-rp-all-v1", exported: Date.now(), chars, stories, me: me || "", saved: saved || "", personas, imgs, gone: S.index.gone || [], looks: S.index.looks || {}, ach: S.index.ach || {}, ends: S.index.ends || []});
 }
 async function importAllObj(j, o = {}){
   let nc = 0, ns = 0, skip = 0, fail = 0, repl = 0;
   if (Array.isArray(j.gone)) await applyGone(j.gone);
   if (j.looks && typeof j.looks === "object") { const cur = S.index.looks || {}; S.index.looks = Object.assign({}, cur); for (const [k, v] of Object.entries(j.looks)) if (v && typeof v === "object" && (!cur[k] || (v.upd || 0) > (cur[k].upd || 0))) S.index.looks[k] = v; }
+  if (j.ach && typeof j.ach === "object" && !Array.isArray(j.ach)) { const cur = Object.assign({}, S.index.ach); ACH.forEach(([k]) => { const v = j.ach[k]; if (v && typeof v === "object" && Number(v.at) && (!cur[k] || v.at < cur[k].at)) cur[k] = {at: Number(v.at), c: str(v.c, 60)}; }); S.index.ach = cur; }
+  if (Array.isArray(j.ends)) { const cur = (S.index.ends || []).slice(), ids = new Set(cur.map(x => x.id)); j.ends.forEach(x => { if (x && x.id && typeof x.t === "string" && !ids.has(x.id)) cur.push({id: String(x.id), mid: x.mid, t: x.t.slice(0, 80), ch: str(x.ch, 60), cid: x.cid, sid: x.sid, at: Number(x.at) || Date.now()}); }); S.index.ends = cur.sort((a, b) => a.at - b.at).slice(-200); }
   if (typeof j.me === "string" && j.me && !LS.get("rp.me")) LS.set("rp.me", j.me);
   if (typeof j.saved === "string" && j.saved) { try { const l = JSON.parse(j.saved); if (Array.isArray(l)) l.forEach(p => { if (p && p.name && !savedPersonas().some(x => vnorm(x.name) === vnorm(p.name))) savePersona(p); }); } catch {} }
   if (j.imgs && typeof j.imgs === "object") for (const [id, d] of Object.entries(j.imgs)) { if (typeof d === "string" && d.startsWith("data:image/")) { try { await enqueue(() => S.store.setImg(id, d)); IMGS.set(id, d); } catch {} } }
@@ -2884,7 +3080,7 @@ function fileFallback(input, kind){
 }
 
 /* ---------- diagnóstico: o que o app sabe do ambiente e os erros da sessão ---------- */
-const APP_V = "2026.12.22";
+const APP_V = "2026.12.28";
 const ERRLOG = [];
 function errNote(kind, msg){
   msg = String(msg || "").slice(0, 300); if (!msg || /ResizeObserver loop/.test(msg)) return;
@@ -3234,6 +3430,7 @@ Responda só com a resposta corrigida, completa, sem comentários.`;
     if (S.story !== st || lastAssistantIdx() !== i) return;
     if (!out || out === m.text) { toast("A correção não mudou nada."); return; }
     const oldKey = ckKey(m);
+    if (m.gv && m.gv[m.ai || 0]) m.gv = Object.assign({}, m.gv, {[(m.alts || [m.text]).length]: Object.assign({}, m.gv[m.ai || 0])});
     m.alts = m.alts || [m.text]; m.alts.push(out); m.ai = m.alts.length - 1; m.text = out; m.cut = !!r.truncated;
     if (CK.sid === st.id && CK.map[oldKey]) { CK.map[ckKey(m)] = Object.assign({}, CK.map[oldKey]); CK.dirty = true; }
     persist(); toast("Corrigido. A versão anterior continua em ‹.");
@@ -3302,7 +3499,8 @@ Responda SOMENTE com um array JSON de 1 a 3 itens {"nome": "...", "pensa": "1 a 
 /* plano escondido do narrador (Pensar antes de escrever): some da resposta */
 function stripPlan(t, live){
   let s = String(t == null ? "" : t);
-  s = s.replace(/<plan>[\s\S]*?<\/plan>\s*/gi, "");
+  s = s.replace(/<plan>[\s\S]*?<\/plan>\s*/gi, "").replace(/\s*(?:```\w*\s*)?<jogo>[\s\S]*?(?:<\/jogo>(?:\s*```)?|$)/gi, "");
+  if (live) s = s.replace(/\s*<(?:j(?:o(?:go?)?)?)?$/i, "");
   const open = s.search(/<plan>/i);
   if (open >= 0) { if (live) return s.slice(0, open).trim() ? s.slice(0, open) : null; s = s.slice(0, open) + s.slice(open + 6); }
   if (live && /^\s*<(p(l(an?)?)?)?$/i.test(s)) return null;
@@ -3347,7 +3545,7 @@ function applyGoals(st, list){
     if (!x || typeof x !== "object") continue;
     const s = String(x.status || "").toLowerCase(), v = s.startsWith("fei") || s === "done" ? "feito" : s.startsWith("fal") || s === "failed" ? "falhou" : "";
     const g = st.goals.find(y => y.id === String(x.id) && y.s === "ativo"); if (!g || !v) continue;
-    g.s = v; g.auto = true; got.push((v === "feito" ? "🎯 Objetivo cumprido: " : "🎯 Objetivo perdido: ") + g.t);
+    g.s = v; g.auto = true; if (gameOn(st)) gamePush({k: "mission", ok: v === "feito", t: g.t}); else got.push((v === "feito" ? "🎯 Objetivo cumprido: " : "🎯 Objetivo perdido: ") + g.t);
   }
   if (got.length) knote(got.join(" · "));
 }
@@ -3534,6 +3732,8 @@ function bondBlock(st){
 }
 function bondSpec(st){
   if (!bondOn(st)) return null;
+  /* no Modo jogo o vínculo já veio na própria resposta: o anotador não conta de novo */
+  if (gameOn(st) && st.bond && st === S.story) { const g = gameNow(st).g; if (g && g.vb) return null; }
   const c = S.char.name, n = st.setup.name, b = st.bond;
   return {json: `,"vinculo":{"confianca":0-100,"afeto":0-100,"tensao":0-100,"porque":"até 12 palavras sobre o que mudou"}`,
     rules: `Vínculo: o que ${c} sente por ${n} AGORA, de 0 a 100 (confiança, afeto, tensão entre os dois). ${b ? "Valores atuais: confiança " + b.c + ", afeto " + b.a + ", tensão " + b.t + ". Mude devagar (até 10 pontos por atualização; até 25 só se algo marcante aconteceu nas mensagens) e só pelo que aconteceu." : "Primeira leitura: estime pelo que a ficha e as mensagens mostram (estranhos começam perto de 30 de confiança e afeto)."}`};
@@ -3544,7 +3744,8 @@ function applyBond(st, v){
   const nv = {c: num(v.confianca), a: num(v.afeto), t: num(v.tensao)}; if (nv.c == null || nv.a == null || nv.t == null) return;
   const old = st.bond;
   st.bond = Object.assign(nv, {why: str(v.porque || v.motivo, 120), prev: old ? {c: old.c, a: old.a, t: old.t} : null});
-  if (old) {
+  if (old && gameOn(st)) gamePush({k: "bond", d: {c: nv.c - old.c, a: nv.a - old.a, t: nv.t - old.t}});
+  else if (old) {
     const big = BOND_F.map(([k, , l, ic]) => [l, ic, nv[k] - old[k]]).filter(x => Math.abs(x[2]) >= 10);
     if (big.length) knote(big.map(([l, ic, d]) => ic + " " + l + " de " + S.char.name + (d > 0 ? " subiu" : " caiu")).join(" · ") + (st.bond.why ? ": " + st.bond.why : ""));
   }
@@ -3574,15 +3775,16 @@ function customStart(ch, setup, premise, sim, lg){
   sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
 }
 /* ---------- novidades desta versão ---------- */
-const NEWS_V = "2026-12-22";
+const NEWS_V = "2026-12-28";
 const NEWS = [
-  ["Menos botões na conversa", "cada mensagem mostra só o essencial; o resto (Editar, Marcar, Traduzir, Voltar até aqui, Ramificar…) fica no ⋯ ao lado."],
-  ["＋ na barra", "a barra mostra só as ferramentas que você escolher (de início: Ideias, Direção e Continuar); as outras, inclusive *ação* e “fala”, aparecem no ＋. Escolha quais ficam à vista em Ajustes → Barra da conversa."],
-  ["Ajustes em seções", "agrupados em Conteúdo, Como o narrador escreve, Barra da conversa, Memória e mundo, Você, Aparência, Gasto e tradução, e Conta."],
-  ["Memória em abas", "Lembranças, Cena agora, Pessoas e lore, e Desta história (sua persona nela, língua, realismo, conteúdo, nota de cena e ficha)."],
-  ["Lore nova em lote", "Adicionar todas ou Ignorar todas de uma vez."],
-  ["Biblioteca mais limpa", "cada personagem com Jogar e ⋯; a última história mostra com quem ela é."],
-  ["Linha “Lore:” escondida", "a lista de lore usada embaixo das respostas agora vem escondida; mostre em Ajustes → Como o narrador escreve."]];
+  ["🎮 Modo jogo", "toque no controle no topo da conversa. O personagem aparece num cenário que muda com o lugar, a hora e o clima, com HUD, radar e a fala em caixa. Vale por história e dá para voltar à conversa normal quando quiser."],
+  ["Escolhas em botão", "três por cena, dentro da própria resposta (na abertura gasta uma consulta curta). Você pode editar uma antes de enviar ou escrever outra coisa."],
+  ["Missões na tela", "o objetivo atual fica à vista, o narrador pode oferecer missões novas, e o app avisa quando você cumpre ou perde uma."],
+  ["Calor", "de 0 a 5, o quanto alguém perigoso está atrás de você. Só sobe se alguém viu ou achou uma pista."],
+  ["Conquistas e finais", "23 conquistas e uma coleção de finais, na Pausa (⏸)."],
+  ["Som ambiente", "chuva, mar, rua, grilos, boate. Vem desligado; ligue no alto-falante."],
+  ["Foto fixa", "se você não quer que a foto troque com a expressão, escolha Sempre a mesma na Pausa ou em Rosto e voz. Vale por personagem."],
+  ["Conserto: expressões e lixeira", "as expressões do rosto e a lixeira se perdiam ao reabrir o app. Se as de algum personagem sumiram, importe um backup que tenha as imagens ou envie de novo em Rosto e voz."]];
 function newsEl(){
   if (LS.get("rp.news") === NEWS_V) return null;
   if (!S.index.stories.length && !allChars().mine.length) { LS.set("rp.news", NEWS_V); return null; }
@@ -4104,6 +4306,7 @@ function editSelection(){
     const nt = m.text.slice(0, hit.index) + ta.value + m.text.slice(hit.index + hit[0].length);
     if (nt !== m.text) {
       const oldKey = ckKey(m);
+      if (m.gv && m.gv[m.ai || 0]) m.gv = Object.assign({}, m.gv, {[(m.alts || [m.text]).length]: Object.assign({}, m.gv[m.ai || 0])});
       m.alts = m.alts || [m.text]; m.alts.push(nt); m.ai = m.alts.length - 1; m.text = nt;
       if (CK.sid === st.id && CK.map[oldKey]) { CK.map[ckKey(m)] = Object.assign({}, CK.map[oldKey]); CK.dirty = true; }
       persist(); renderLog(); toast("Trecho trocado. A versão anterior continua em ‹.");
@@ -4930,6 +5133,7 @@ function stateBlock(st){
 function renderScene(){
   const b = $("#scene"); const st = S.story;
   if (!b) return;
+  if (S.view === "chat" && gameOn(st) && $("#g-hud")) gameHud(st);
   if (!st || S.view !== "chat") { b.hidden = true; return; }
   const s = st.state || {}; const sug = (st.sloreSug || []).length;
   const parts = [["lugar", "📍"], ["hora", "🕐"], ["relacao", "🤝"]].filter(([k]) => filled(s[k])).map(([k, i]) => i + " " + s[k].trim());
@@ -5010,6 +5214,8 @@ function afterReply(){
 }
 function cleanExtras(st){
   if (st.clima && !(st.clima.tipo && WX[st.clima.tipo])) delete st.clima;
+  if (st.game !== undefined) { const g = st.game && typeof st.game === "object" && !Array.isArray(st.game) ? st.game : {}; st.game = {on: !!g.on, at: typeof g.at === "string" ? g.at.slice(0, 60) : "", ch: g.ch !== false, kd: g.kd && typeof g.kd === "object" && !Array.isArray(g.kd) ? Object.fromEntries(Object.entries(g.kd).filter(([, v]) => SCN[v])) : {}, hot: !!g.hot, bg: g.bg && typeof g.bg === "object" && !Array.isArray(g.bg) ? g.bg : {}, pl: (Array.isArray(g.pl) ? g.pl : []).filter(x => x && typeof x.n === "string" && x.n).map(x => ({n: x.n.slice(0, 60), k: SCN[x.k] ? x.k : ""})).slice(-40)}; }
+  if (st.heat != null) st.heat = clamp(Math.round(Number(st.heat)) || 0, 0, HEAT_MAX);
   if (st.real && !REAL_LV[st.real]) delete st.real;
   if (st.adult && !ADULT_LV[st.adult]) delete st.adult;
   ["places", "rep", "offscreen"].forEach(k => { if (st[k] != null && !Array.isArray(st[k])) delete st[k]; });
@@ -5087,11 +5293,13 @@ function renderMemExtra(){
   MEM_TABS.forEach(([id, l]) => { const b = el("button", "", l + (id === "gente" && sug ? " · " + sug : "")); b.type = "button"; b.setAttribute("role", "tab"); b.id = "mtab-" + id; b.setAttribute("aria-controls", "mpane-" + id); b.dataset.tab = id; b.onclick = () => memTab(id); tabs.append(b); });
   const P = {}; MEM_TABS.forEach(([id]) => { P[id] = el("div", "mpane"); P[id].dataset.pane = id; P[id].id = "mpane-" + id; P[id].setAttribute("role", "tabpanel"); P[id].setAttribute("aria-labelledby", "mtab-" + id); root.append(P[id]); });
   let box = P.lem;
-  const dr = el("div", "actions"); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); const isp = el("button", "btn ghost sm", "🔎 O que o narrador lê"); isp.type = "button"; isp.dataset.mx = "inspect"; isp.disabled = !S.char; isp.title = "Mostra as instruções e anotações que vão junto de cada resposta"; dr.append(isp); box.append(dr);
+  const dr = el("div", "actions"); const fdb = el("button", "btn ghost sm", "🔎 Buscar e marcados"); fdb.type = "button"; fdb.onclick = () => openSheet("find"); dr.append(fdb); const rcb = el("button", "btn ghost sm", "⏪ Relembrar onde parei"); rcb.type = "button"; rcb.dataset.mx = "recap"; rcb.disabled = !hasAI() || st.messages.length < 2; dr.append(rcb); const dbt = el("button", "btn ghost sm", "📜 Diário da história" + ((st.diary || []).length ? " · " + st.diary.length + (st.diary.length === 1 ? " capítulo" : " capítulos") : "")); dbt.type = "button"; dbt.dataset.px = "diary"; dr.append(dbt); const isp = el("button", "btn ghost sm", "🔎 O que o narrador lê"); isp.type = "button"; isp.dataset.mx = "inspect"; isp.disabled = !S.char; isp.title = "Mostra as instruções e anotações que vão junto de cada resposta"; dr.append(isp); box.append(dr);
   P.lem.append(...[goalsEl(st), timelineEl(st), pinsEl(st), secretsEl(st)].filter(Boolean));
   P.cena.append(...[bondEl(st), moodEl(st), agendaEl(st), climaEl(st)].filter(Boolean));
   const simB = el("div"); simB.append(el("h4", "", "Ficha: status e inventário")); const sb2 = el("button", "btn ghost sm", simOn(st) ? "Abrir a ficha" : "Ver ou ligar a ficha"); sb2.type = "button"; sb2.onclick = () => openSheet("sim"); simB.append(sb2, el("p", "hint", simOn(st) ? "Fome, sede, energia, relógio e inventário desta história." : "A simulação (fome, sede, energia, relógio e inventário) está desligada nesta história."));
-  P.hist.append(...[youEl(st), langOn(S.char) || storyLang(st) ? langEl(st) : null, realEl(st), adultEl(st), simB].filter(Boolean));
+  const gmB = el("div"); gmB.append(el("h4", "", "🎮 Modo jogo")); const gmS = el("div", "seg"); gmB.append(gmS, el("p", "hint", "Cenário, hora, vínculo, missões e escolhas na tela. As escolhas vêm dentro da própria resposta, que fica um pouco maior; quando faltam (na abertura da história, por exemplo), o app faz uma consulta curta."));
+  seg(gmS, [["off", "Conversa"], ["on", "Modo jogo"]], gameOn(st) ? "on" : "off", v => { closeSheet(); gameToggle(st, v === "on"); });
+  P.hist.append(...[gmB, youEl(st), langOn(S.char) || storyLang(st) ? langEl(st) : null, realEl(st), adultEl(st), simB].filter(Boolean));
   box = P.cena;
   const a = el("div"); a.append(el("h4", "", "Estado da cena"));
   const s = st.state || {};
@@ -5134,6 +5342,7 @@ function renderMemExtra(){
   memTab(S.memTab || "lem");
 }
 function bindFeatures(){
+  $("#b-game").addEventListener("click", () => { LS.set("rp.ginv", "1"); gameToggle(S.story, true); });
   $("#b-ideas").addEventListener("click", showIdeas);
   $("#b-polish").addEventListener("click", polishInput);
   $("#in").addEventListener("input", () => { if (AUX.undo != null && $("#in").value !== AUX.polished) { AUX.undo = AUX.polished = null; $("#b-polish").textContent = "✨ Melhorar"; } });
@@ -5176,7 +5385,7 @@ function bindFeatures(){
       if (sx && act === "sec-save") { const t = ($("#sc-t-" + sx.id).value || "").trim().slice(0, 300); if (!t) return; const sb = ($("#sc-s-" + sx.id).value || "").split(/[,;]/).map(x => x.trim().slice(0, 50)).filter(Boolean).slice(0, 16), pi = ($("#sc-p-" + sx.id).value || "").trim().slice(0, 200); secretEdit(st, l => l.map(x => x.id === sx.id ? Object.assign({}, x, {t, sabem: sb, pistas: pi, susp: (x.susp || []).filter(y => !sb.some(q => vnorm(q) === vnorm(y.q)))}) : x)); toast("Segredo salvo."); return; } }
     if (act === "goal-add") { const v = ($("#goal-new").value || "").trim().slice(0, 160); if (!v) { toast("Escreva o objetivo."); return; } if ((st.goals || []).length >= GOAL_MAX) return; const g = {id: "g" + rid(), t: v, s: "ativo", main: !(st.goals || []).some(x => x.s === "ativo"), auto: false}; goalEdit(st, l => l.some(x => x.id === g.id) ? l : l.concat([Object.assign({}, g)])); toast("🎯 Objetivo anotado. O narrador já sabe."); return; }
     { const g = (st.goals || [])[i]; if (g && act === "goal-del") { goalEdit(st, l => l.filter(x => x.id !== g.id)); return; }
-      if (g && act === "goal-st") { const v = b.dataset.v; goalEdit(st, l => l.map(x => x.id === g.id ? Object.assign({}, x, {s: v, auto: false}) : x)); if (v === "feito") toast("🎯 Cumprido!"); return; }
+      if (g && act === "goal-st") { const v = b.dataset.v; goalEdit(st, l => l.map(x => x.id === g.id ? Object.assign({}, x, {s: v, auto: false}) : x)); if (gameOn(st) && v !== "ativo") { gamePush({k: "mission", ok: v === "feito", t: g.t}); achCheck(st); } else if (v === "feito") toast("🎯 Cumprido!"); return; }
       if (g && act === "goal-main") { const on = !g.main; goalEdit(st, l => l.map(x => Object.assign({}, x, {main: x.id === g.id ? on : (on ? false : x.main)}))); return; } }
     if (act === "ag-add") { const t = ($("#ag-t").value || "").trim().slice(0, 140); if (!t) { toast("Diga o que acontece."); return; } const dv = parseInt($("#ag-d").value, 10); st.agenda = (st.agenda || []).concat([{id: rid(), t, day: dv > 0 ? dv : null, hm: $("#ag-h").value || "", done: false}]).slice(0, AG_MAX); persist(); renderMemExtra(); toast("Marcado na agenda."); return; }
     if (act === "ag-del") { (st.agenda || []).splice(i, 1); persist(); renderMemExtra(); return; }
@@ -5756,6 +5965,8 @@ const CK_PARTS = {
   secrets: st => st.secrets || [],
   tl: st => st.timeline || [],
   mood: st => st.mood || null,
+  heat: st => st.heat || 0,
+  gst: st => st.game ? {at: st.game.at || "", pl: st.game.pl || [], hot: !!st.game.hot} : null,
   simS: st => st.sim && st.sim.ready ? {clock: st.sim.clock, player: st.sim.player, npc: st.sim.npc, notes: st.sim.notes || []} : null,
   simI: st => st.sim && st.sim.ready ? st.sim.items || [] : null
 };
@@ -5779,6 +5990,8 @@ function ckApply(st, snap, pool){
   if (snap.secrets !== undefined) st.secrets = ckGet(pool, snap.secrets, []);
   if (snap.tl !== undefined) st.timeline = ckGet(pool, snap.tl, []);
   if (snap.mood !== undefined) { const md = ckGet(pool, snap.mood, null); st.mood = md && md.t ? md : undefined; }
+  if (snap.gst !== undefined && st.game) { const x = ckGet(pool, snap.gst, null); if (x) st.game = Object.assign({}, st.game, {at: x.at || "", pl: x.pl || [], hot: !!x.hot}); }
+  if (snap.heat !== undefined) st.heat = Number(ckGet(pool, snap.heat, 0)) || 0;
   if (snap.clock !== undefined) { const ck = ckGet(pool, snap.clock, null); st.clock = ck && ck.day > 0 ? ck : undefined; }
   if (snap.bond !== undefined) { const bd = ckGet(pool, snap.bond, null); st.bond = bd && typeof bd === "object" ? bd : undefined; }
   if (st.sim) {
@@ -5878,6 +6091,8 @@ async function afterSwipe(i){
 async function afterEdit(i){
   const st = S.story; if (!st || !hasAI() || !S.char || S.busy) return;
   await CK.ready; if (S.story !== st || CK.sid !== st.id || i !== lastAssistantIdx()) return;
+  /* no Modo jogo o vínculo, o calor e as missões vieram com a resposta: mexer no texto não os apaga */
+  { const m = st.messages[i]; if (gameOn(st) && m.gv && m.gv[m.ai || 0]) { ckMark(st); return; } }
   const pre = ckFind(st, i, false); if (!pre) return;
   delete CK.map[ckKey(st.messages[i])];
   ckApply(st, pre); persist(); refreshDerived(); reprocess("edit");
@@ -6859,7 +7074,7 @@ Responda SOMENTE com JSON: {"titulo":"...","texto":"..."}`;
     if (!text) throw 0;
     st.diary = (st.diary || []).concat([{id: "c" + rid(), n: num, title, text, from: last, to: total, at: Date.now()}]);
     persist(); ckMark(st, tok.key);
-    toast("📜 Novo capítulo no diário: " + title);
+    if (gameOn(st)) { gamePush({k: "chapter", s: "Capítulo " + num, t: title}); achCheck(st); } else toast("📜 Novo capítulo no diário: " + title);
     return true;
   } catch { if (force) toast("Não consegui escrever o capítulo agora."); return false; }
   finally { DIA.busy = false; if (sheetName === "diary") renderDiary(); }
@@ -6972,9 +7187,12 @@ function moodOf(text){
   }
   return best;
 }
+/* imagem da expressão deste texto; nula quando não há imagem ou a pessoa pediu a foto sempre igual */
+function exprOf(ch, text){ const L = lookOf(ch.id), k = L.fix ? null : moodOf(text); return {k, id: (k && (L.expr || {})[k]) || null}; }
+function fixFace(ch, on){ setLook(ch.id, {fix: !!on}); GM.imgSig = ""; softRenderLog(); if (S.view === "chat") updateHeader(); }
 function moodAvatar(ch, m, extra){
   const s = avatarEl(ch, extra); if (!ch || !ch.id || !m || m.role !== "assistant") return s;
-  const mood = moodOf(m.text), id = mood && (lookOf(ch.id).expr || {})[mood]; if (!id) return s;
+  const {k: mood, id} = exprOf(ch, m.text); if (!id) return s;
   const set = d => { if (!d) return; s.style.backgroundImage = 'url("' + d + '")'; s.classList.remove("ini", "zoom"); s.textContent = ""; };
   if (IMGS.has(id)) set(IMGS.get(id)); else imgData(id).then(set);
   s.title = MOODS.find(x => x.k === mood).l; return s;
@@ -7063,6 +7281,8 @@ function renderLook(){
     mk(ex[m.k] ? "Trocar" : "Enviar", "up", ex[m.k] ? "btn ghost sm" : "btn sm"); if (ex[m.k]) mk("Tirar", "rm"); mk("Prompt", "pr");
     c.append(ac); grid.append(c);
   });
+  const fx = el("div", "seg"); fx.id = "seg-face"; fx.setAttribute("aria-label", "Foto de " + ch.name); fx.style.margin = "10px 0 12px";
+  seg(fx, [["muda", "Muda com a expressão"], ["fixa", "Sempre a mesma foto"]], L.fix ? "fixa" : "muda", v => fixFace(ch, v === "fixa")); a.append(fx);
   a.append(grid);
   const aa = el("div", "actions"); aa.style.marginTop = "10px"; const all = el("button", "btn ghost sm", "Copiar todos os prompts"); all.type = "button"; all.dataset.lx = "all"; aa.append(all); a.append(aa);
   box.append(a);
@@ -7221,7 +7441,7 @@ function ask(input, opts){
 function modelLabel(){ if (S.sample) return "Claude"; const m = !IN_CLAUDE && activeModel(); return m ? (m.name || m.model) : "nenhum"; }
 const kfmt = n => n >= 1000 ? (Math.round(n / 100) / 10) + "K" : String(n);
 const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
-function respTokens(m){ return (Number(m.maxTokens) > 0 ? Number(m.maxTokens) : ({curta:500, media:900, longa:1500})[prefs.length] || 900) + (prefs.plan ? 220 : 0); }
+function respTokens(m){ return (Number(m.maxTokens) > 0 ? Number(m.maxTokens) : ({curta:500, media:900, longa:1500})[prefs.length] || 900) + (prefs.plan ? 220 : 0) + (gameOn(S.story) ? 380 : 0); }
 function maxBytes(){
   const m = !S.sample && activeModel(); if (!m) return MAX_BYTES;
   const ctx = Number(m.ctx) || 16000;
@@ -7529,6 +7749,583 @@ function bindModels(){
   });
 }
 
+/* ---------- modo jogo: cenários desenhados pelo app (sem imagem, sem consulta) ---------- */
+/* tipo do lugar → palavras que o denunciam quando o narrador não disse o tipo */
+const SCN = {
+  prisao:["Prisão", /pris[ãa]o|pres[ií]dio|cadeia|penitenci|\bcela\b|delegacia|cativeiro|prison|\bjail/i],
+  hospital:["Hospital", /hospital|enfermaria|cl[ií]nica|\buti\b|pronto.socorro|ambul[âa]nc/i],
+  palco:["Palco ou estúdio", /palco|arena|est[úu]dio|passagem de som|camarim|teatro|stage|concert/i],
+  boate:["Boate ou bar", /boate|balada|\bbar\b|clube|\bpub\b|cassino|\bfesta\b|camarote|night ?club/i],
+  estrada:["Estrada", /estrada|rodovia|\bcarro\b|\bposto\b|\bBR-?\d|highway|acostamento|caminh[ãa]o|[ôo]nibus/i],
+  agua:["Mar ou rio", /alto.mar|\bbarco\b|navio|canoa|conv[ée]s|\brio\b|\blago\b|balsa/i],
+  praia:["Praia", /praia|areia|litoral|\bilha\b|beira.mar|coqueir|\bbeach/i],
+  aldeia:["Aldeia", /aldeia|tribo|cabana|palho[çc]a|\bvila\b|povoado|fogueira/i],
+  mata:["Mata", /\bmata\b|floresta|selva|bosque|trilha|clareira|garimpo|forest|jungle/i],
+  montanha:["Montanha", /montanha|serra|\bpico\b|penhasco|caverna|\bneve\b|geleira/i],
+  campo:["Campo", /s[íi]tio|fazenda|ch[áa]cara|campo|pasto|ro[çc]a|curral|quintal|jardim/i],
+  castelo:["Castelo", /castelo|taverna|\btorre\b|muralha|masmorra|reino|pal[áa]cio|trono/i],
+  escritorio:["Escritório", /escrit[óo]rio|\bsala de reuni|gabinete|ag[êe]ncia|f[óo]rum|\boffice/i],
+  bairro:["Bairro", /bairro|favela|quebrada|\blaje\b|viela|itaquera|periferia|port[ãa]o|padaria|sobrado|cal[çc]ada/i],
+  casa:["Casa", /\bcasa\b|quarto|cozinha|\bsala\b|apartamento|banheiro|mans[ãa]o|corredor|varanda|cama\b|sof[áa]/i],
+  cidade:["Cidade", /cidade|centro|avenida|\brua\b|pra[çc]a|metr[ôo]|telhado|manhattan|city|street/i]
+};
+const WXK = ["limpo", "nublado", "chuva", "tempestade", "neblina", "neve", "vento"];
+function sceneKind(txt){ for (const k of Object.keys(SCN)) if (SCN[k][1].test(txt || "")) return k; return ""; }
+/* céu e camadas por hora do dia: topo, base, longe, meio, perto, luz */
+const TODP = {
+  noite: ["#080c22", "#27306a", "#1c234e", "#121737", "#080a1c", "#ffd36b"],
+  manha: ["#5b7fc4", "#ffd9b0", "#8a9cc4", "#5a6d9a", "#25304f", "#fff2c9"],
+  dia:   ["#3f93d6", "#cfe9f5", "#8fb6cc", "#567f96", "#203a4a", "#ffffff"],
+  tarde: ["#3a1f63", "#ff8d52", "#8d3f70", "#54275c", "#1d0f2c", "#ffd98a"]
+};
+function todOf(min){ return min == null ? "dia" : min < 300 || min >= 1140 ? "noite" : min < 540 ? "manha" : min < 990 ? "dia" : "tarde"; }
+function sceneSvg(kind, tod, seed, wx){
+  const [top, bot, far, mid, near, lum] = TODP[tod] || TODP.dia, night = tod === "noite", glow = night || tod === "tarde";
+  let h = hash32(String(seed || kind)); const R = (a, b) => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return a + (h % 10007) / 10007 * (b - a); };
+  const o = [], W = 400, H = 800, G = 520;
+  const r = (x, y, w, hh, f, e = "") => o.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" fill="${f}" ${e}/>`);
+  const p = (d, f, e = "") => o.push(`<path d="${d}" fill="${f}" ${e}/>`);
+  const c = (x, y, rr, f, e = "") => o.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="${f}" ${e}/>`);
+  const line = (d, s, w, e = "") => o.push(`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" ${e}/>`);
+  const sky = () => {
+    r(0, 0, W, H, "url(#gsk)");
+    const covered = ["chuva", "tempestade", "nublado", "neblina"].includes(wx);
+    if (night && !covered) for (let i = 0; i < 46; i++) c(R(0, W), R(0, 340), R(.5, 1.5), "#fff", `opacity="${R(.3, .95).toFixed(2)}"`);
+    const sx = R(60, 170);
+    if (night) { if (!covered) { c(sx, 150, 26, "#f4f0da"); c(sx + 11, 143, 24, top); } }
+    else c(sx, tod === "dia" ? 130 : 350, tod === "dia" ? 30 : 58, lum, `opacity="${covered ? .25 : .95}"`);
+    if (covered) for (let i = 0; i < 7; i++) { const x = R(-60, 380), y = R(40, 260), w = R(120, 220); p(`M${x} ${y}q${w * .18} -46 ${w * .45} -26q${w * .25} -32 ${w * .55} 26z`, night ? "#2a3052" : "#8b93a8", 'opacity=".55"'); }
+  };
+  const hills = (y, amp, f) => { let d = `M0 ${H}V${y}`; for (let x = 0; x <= W; x += 80) d += ` Q${x + 40} ${(y - R(amp * .3, amp)).toFixed(0)} ${x + 80} ${(y + R(-8, 8)).toFixed(0)}`; p(d + ` V${H}z`, f); };
+  const towers = (base, hmin, hmax, f, lit) => { let x = -10; while (x < W) { const w = R(26, 58), hh = R(hmin, hmax), y = base - hh; r(x, y, w, hh + 300, f); if (R(0, 1) > .7) r(x + w / 2 - 1, y - R(14, 34), 2, 36, f); if (lit) for (let wy = y + 9; wy < base - 8; wy += 13) for (let wx2 = x + 5; wx2 < x + w - 6; wx2 += 9) if (R(0, 1) < (glow ? .42 : .12)) r(wx2, wy, 4, 6, lum, `opacity="${R(.45, .95).toFixed(2)}"`); x += w + R(-2, 7); } };
+  const palm = (x, y, s, f) => { line(`M${x} ${y}q${10 * s} ${-60 * s} ${26 * s} ${-120 * s}`, f, 7 * s); const tx = x + 26 * s, ty = y - 120 * s; [[-64, -4], [-46, -34], [-8, -48], [40, -36], [62, -2], [30, 24], [-34, 24]].forEach(([a, b]) => p(`M${tx} ${ty}Q${tx + a * .5 * s} ${ty + (b - 22) * s} ${tx + a * s} ${ty + b * s}Q${tx + a * .5 * s} ${ty + (b - 4) * s} ${tx} ${ty}z`, f)); };
+  const tree = (x, y, s, f) => { p(`M${x - 7 * s} ${y}L${x - 3 * s} ${y - 150 * s}h${6 * s}L${x + 7 * s} ${y}z`, f); for (let i = 0; i < 6; i++) c(x + R(-46, 46) * s, y - R(128, 215) * s, R(26, 44) * s, f); };
+  const room = (wall, floor) => { r(0, 0, W, H, wall); p(`M0 ${G + 20}H${W}V${H}H0z`, floor); r(0, G + 14, W, 7, near, 'opacity=".6"'); };
+  const inWall = {noite: "#1d2140", manha: "#6c6f92", dia: "#7f97a5", tarde: "#5b3359"}[tod], inFloor = {noite: "#0f1226", manha: "#3c3f60", dia: "#40535f", tarde: "#2d1734"}[tod];
+  const windowV = (x, y, w, hh) => { r(x - 6, y - 6, w + 12, hh + 12, near); r(x, y, w, hh, "url(#gsk)"); let bx = x; while (bx < x + w - 4) { const bw = Math.min(R(16, 34), x + w - bx), bh = R(hh * .2, hh * .55); r(bx, y + hh - bh, bw, bh, mid); if (glow) for (let k = 0; k < 4; k++) r(bx + R(2, bw - 5), y + hh - R(5, bh - 4), 3, 4, lum, 'opacity=".8"'); bx += bw; } r(x + w / 2 - 2, y, 4, hh, near); };
+  const lamp = (x, y) => { line(`M${x} 0V${y}`, near, 3); p(`M${x - 26} ${y + 22}L${x - 12} ${y}h24L${x + 26} ${y + 22}z`, near); if (night || tod === "tarde") p(`M${x - 24} ${y + 22}L${x - 130} ${H}H${x + 130}L${x + 24} ${y + 22}z`, lum, 'opacity=".13"'); };
+  switch (kind) {
+    case "prisao": room({noite: "#23262f", manha: "#5d6470", dia: "#747c86", tarde: "#4d4350"}[tod], "#1a1c23");
+      for (let y = 40; y < G; y += 46) line(`M0 ${y}H${W}`, "#000", 1.4, 'opacity=".22"');
+      windowV(40, 130, 84, 74); for (let x = 48; x < 124; x += 15) r(x, 126, 5, 84, "#0c0d12");
+      for (let g = 0; g < 3; g++) { const x0 = 40 + g * 44, y0 = 292; for (let k = 0; k < 4; k++) line(`M${x0 + k * 7} ${y0}v26`, "#0c0d12", 2.4, 'opacity=".7"'); line(`M${x0 - 5} ${y0 + 22}L${x0 + 27} ${y0 + 4}`, "#0c0d12", 2.4, 'opacity=".7"'); }
+      r(-10, 420, 190, 12, "#0c0d12"); r(-10, 432, 12, 120, "#0c0d12"); r(164, 432, 9, 120, "#0c0d12"); r(-10, 402, 178, 20, "#3b4050");
+      for (let x = 214; x < W + 20; x += 30) r(x, 0, 9, H, "#090a0f"); r(200, 250, 220, 11, "#090a0f"); r(200, 470, 220, 11, "#090a0f"); break;
+    case "hospital": room({noite: "#28404e", manha: "#a9c3c9", dia: "#c4dade", tarde: "#8d6f86"}[tod], {noite: "#13222b", manha: "#64808a", dia: "#7d9aa2", tarde: "#4a3450"}[tod]);
+      r(0, 330, W, 26, near, 'opacity=".28"'); for (let i = 0; i < 3; i++) { r(30 + i * 130, 60, 92, 12, "#f3fbff", `opacity="${night ? .9 : .6}"`); p(`M${30 + i * 130} 72h92l34 460H${-4 + i * 130}z`, "#f3fbff", 'opacity=".07"'); }
+      r(40, 200, 88, 330, near, 'opacity=".75"'); r(58, 226, 50, 58, lum, 'opacity=".55"'); r(196, 440, 190, 16, near); r(204, 456, 6, 86, near); r(372, 456, 6, 86, near); r(196, 412, 54, 30, "#e8f1f3", 'opacity=".85"'); line("M176 540V300h18", near, 4); r(184, 300, 22, 40, "#d8eef2", 'opacity=".8"'); break;
+    case "palco": r(0, 0, W, H, "#0b0815"); r(0, 40, W, 12, "#1e1930"); r(0, 70, W, 5, "#1e1930"); for (let x = 0; x < W; x += 24) line(`M${x} 52l12 18l12 -18`, "#1e1930", 3);
+      [["#8f6bff", 60, -70], ["#ff5fa8", 160, 40], ["#4fd1ff", 262, -30], ["#ffb347", 350, 80]].forEach(([f, x, dx]) => { p(`M${x - 8} 74h16L${x + dx + 88} ${G + 30}H${x + dx - 88}z`, f, 'opacity=".2"'); r(x - 10, 70, 20, 15, "#322a4c"); });
+      [10, 334].forEach(x => { r(x, 330, 56, 200, "#120e20"); c(x + 28, 380, 19, "#251e3b"); c(x + 28, 380, 8, "#0a0714"); c(x + 28, 450, 24, "#251e3b"); c(x + 28, 450, 10, "#0a0714"); });
+      p(`M0 ${G}H${W}V${H}H0z`, "#1a1430"); line("M205 520V398", "#0a0714", 5); c(205, 390, 9, "#0a0714"); break;
+    case "boate": r(0, 0, W, H, "#10071d"); for (let i = 0; i < 7; i++) { const x = R(0, W); p(`M${x} -10L${x + R(-160, 40)} ${G}H${x + R(50, 190)}z`, ["#ff3d8b", "#7b4dff", "#23c9ff", "#ff9a3d"][i % 4], 'opacity=".17"'); }
+      c(120, 120, 34, "#cfc6ea"); line("M120 0V88", "#4a3f66", 2); for (let i = 0; i < 26; i++) r(R(92, 142), R(94, 144), 6, 4, ["#ff8fc0", "#9d86ff", "#fff", "#8ee4ff"][i % 4]);
+      r(0, 330, 170, 9, "#2c1746"); for (let i = 0; i < 9; i++) r(8 + i * 18, 330 - R(22, 42), 9, 42, ["#5b2f7e", "#8d3b74", "#3c5e8f"][i % 3]); r(0, 374, 170, 9, "#2c1746");
+      for (let i = 0; i < 19; i++) { const x = i * 23 + R(-6, 6), y = G + R(-18, 22); c(x, y, 13, "#07030d"); p(`M${x - 20} ${H}V${y + 34}q20 -26 40 0V${H}z`, "#07030d"); if (R(0, 1) > .62) line(`M${x + 12} ${y + 26}L${x + 22} ${y - 34}`, "#07030d", 9); } break;
+    case "estrada": sky(); hills(430, 70, far); hills(468, 34, mid); r(0, 480, W, H, near); p(`M182 480h36L${W + 90} ${H}H-90z`, night ? "#171a2a" : "#3c4048"); for (let i = 0; i < 6; i++) { const y = 492 + i * i * 9, w = 2 + i * 2.2; r(200 - w / 2, y, w, 8 + i * 6, "#ffd75e"); }
+      for (let i = 0; i < 4; i++) { const s = .5 + i * .42, x = 172 - i * 52, y = 486 + i * 26; line(`M${x} ${y}V${y - 118 * s}`, near, 3 * s + 1); line(`M${x - 18 * s} ${y - 104 * s}h${36 * s}`, near, 2.4 * s); } line("M154 436Q120 420 96 402T16 316", near, 1.4); break;
+    case "agua": sky(); r(0, 450, W, H, mid); r(0, 450, W, 4, lum, 'opacity=".35"'); for (let i = 0; i < 26; i++) { const y = R(462, 780); line(`M${R(-20, 380)} ${y}q14 -7 28 0t28 0`, i % 3 ? far : lum, 2, 'opacity=".5"'); } p("M20 470q70 34 160 0l-20 44H46z", near); line("M96 474V330", near, 5); p("M102 340q66 48 8 116z", far); p("M90 352q-40 50 -4 100z", far); break;
+    case "praia": sky(); hills(436, 26, far); r(0, 440, W, 90, mid); r(0, 440, W, 3, lum, 'opacity=".4"'); for (let i = 0; i < 9; i++) line(`M${R(-20, 360)} ${R(452, 512)}q16 -6 32 0t32 0`, lum, 2, 'opacity=".32"'); p(`M0 522Q120 500 230 526T400 516V${H}H0z`, {noite: "#3a3a55", manha: "#d9b48a", dia: "#ecd2a0", tarde: "#a55f57"}[tod]); palm(34, 590, 1.5, near); palm(116, 560, .95, near); break;
+    case "aldeia": sky(); hills(440, 60, far); for (let i = 0; i < 6; i++) tree(R(0, W), 480, R(.7, 1), mid); r(0, 478, W, H, near); [[70, 1.15], [190, .8], [330, 1]].forEach(([x, s]) => { p(`M${x - 74 * s} ${500}L${x} ${500 - 108 * s}L${x + 74 * s} 500z`, near); r(x - 50 * s, 496, 100 * s, 44 * s, mid); r(x - 12 * s, 504, 24 * s, 44 * s - 8, glow ? lum : near, 'opacity=".9"'); });
+      if (glow) { c(196, 588, 80, "#ff9a3d", 'opacity=".22"'); } p("M180 604q-14 -30 14 -56q4 20 16 24q10 16 -2 32z", "#ff9a3d"); p("M188 604q-6 -16 6 -30q12 14 8 30z", "#ffe08a"); line("M168 606l56 0", "#2a1408", 7); break;
+    case "mata": sky(); for (let i = 0; i < 9; i++) tree(R(-10, 410), 500, R(1.1, 1.6), far); for (let i = 0; i < 7; i++) tree(R(-10, 410), 540, R(1.4, 2), mid); r(0, 530, W, H, near); [-6, 60, 372].forEach((x, i) => { r(x, 0, 30 + i * 6, H, near); p(`M${x - 24} ${H}Q${x} 540 ${x + 6} 420V${H}z`, near); }); for (let i = 0; i < 22; i++) { const x = R(0, W); p(`M${x} 560Q${x + R(-26, 26)} 520 ${x + R(-40, 40)} 496Q${x + 8} 528 ${x + 7} 560z`, near); } if (night) for (let i = 0; i < 14; i++) c(R(20, 380), R(360, 520), 2, "#d8ff7a", 'opacity=".9"'); break;
+    case "montanha": sky(); { let x = -60; while (x < 420) { const w = R(150, 230), hh = R(180, 300); p(`M${x} 520L${x + w / 2} ${520 - hh}L${x + w} 520z`, far); p(`M${x + w / 2} ${520 - hh}l${-w * .11} ${hh * .23}l${w * .06} ${-hh * .04}l${w * .05} ${hh * .07}l${w * .05} ${-hh * .06}l${w * .07} ${hh * .05}z`, "#f3f6fb", `opacity="${night ? .55 : .92}"`); x += w * .6; } } hills(490, 60, mid); r(0, 520, W, H, near); for (let i = 0; i < 9; i++) { const x = R(0, W), s = R(.7, 1.3); p(`M${x} ${540 - 96 * s}l${26 * s} ${96 * s}h${-52 * s}z`, near); } break;
+    case "campo": sky(); hills(440, 44, far); hills(480, 30, mid); r(0, 506, W, H, near); r(36, 412, 120, 96, near); p("M22 416L96 356L170 416z", near); r(82, 452, 26, 56, glow ? lum : mid, 'opacity=".9"'); r(120, 436, 20, 20, glow ? lum : mid, 'opacity=".9"'); for (let x = -8; x < W; x += 38) { r(x, 536, 7, 54, "#000", 'opacity=".45"'); } r(0, 548, W, 5, "#000", 'opacity=".45"'); r(0, 568, W, 5, "#000", 'opacity=".45"'); tree(340, 512, 1.25, near); break;
+    case "castelo": sky(); hills(460, 80, far); [[20, 250, 62], [92, 330, 100], [190, 200, 74], [264, 320, 110]].forEach(([x, y, w]) => { r(x, y, w, 340, mid); for (let k = 0; k < w; k += 17) r(x + k, y - 12, 10, 13, mid); for (let k = 0; k < 3; k++) r(x + w / 2 - 4, y + 34 + k * 56, 8, 20, glow ? lum : near, 'opacity=".85"'); }); p("M190 188L227 116L264 188z", mid); line("M227 116V80", mid, 3); p("M227 80l32 10l-32 11z", "#c33d4b"); r(0, 500, W, H, near); p("M112 500v-64q28 -36 56 0v64z", near); break;
+    case "escritorio": room(inWall, inFloor); windowV(20, 96, 226, 300); r(-10, 452, 250, 16, near); r(8, 468, 12, 90, near); r(206, 468, 12, 90, near); r(60, 398, 80, 50, near); r(66, 403, 68, 38, glow ? "#9fc7ff" : mid, 'opacity=".75"'); r(96, 446, 8, 8, near); p("M164 452l9 -34h26l9 34z", near); r(286, 120, 96, 410, near, 'opacity=".72"'); for (let y = 140; y < 500; y += 58) { r(286, y + 44, 96, 5, inWall); for (let x = 292; x < 374; x += 10) r(x, y + R(6, 16), 7, 30, [mid, far, "#7a3e4a"][Math.floor(R(0, 3))]); } break;
+    case "casa": room(inWall, inFloor); windowV(28, 128, 130, 168); p("M14 116h28q8 100 -8 206H14z", near, 'opacity=".55"'); p("M172 116h-28q-8 100 8 206h20z", near, 'opacity=".55"'); lamp(280, 118); r(236, 214, 62, 78, near); r(242, 220, 50, 66, mid); c(262, 246, 9, far); p("M250 286q14 -34 30 0z", far); p("M-6 548V442q0 -26 26 -26h170q26 0 26 26v106z", near); r(14, 452, 86, 40, mid, 'opacity=".5" rx="10"'); r(108, 452, 86, 40, mid, 'opacity=".5" rx="10"'); p("M330 540l8 -60h26l8 60z", near); for (let i = 0; i < 6; i++) p(`M351 484Q${351 + R(-52, 52)} ${R(404, 440)} ${351 + R(-44, 44)} ${R(372, 402)}Q${351 + R(-10, 10)} 430 351 484z`, near); break;
+    case "bairro": sky(); towers(430, 40, 130, far, true); { const hs = []; let x = -16; while (x < W) { const w = R(74, 112), fl = R(0, 1) > .45 ? 2 : 1, y = 500 - fl * R(62, 74); hs.push([x, y, w, fl]); x += w + R(0, 3); }
+      const cols = {noite: ["#343a66", "#453356", "#2b4a5c", "#4c3a4a"], manha: ["#d99a78", "#8fa6bd", "#c7b388", "#b37f86"], dia: ["#e0a071", "#7fb3c4", "#dcc78c", "#c98488"], tarde: ["#a2536a", "#6a4a80", "#b8694f", "#7f3f63"]}[tod];
+      hs.forEach(([x0, y, w], i) => { r(x0, y, w, 190, cols[i % 4]); r(x0 - 2, y - 6, w + 4, 8, near); if (i % 2 === 0) { r(x0 + 14, y - 38, 30, 30, "#3f73a8"); r(x0 + 12, y - 42, 34, 6, "#2d567f"); } else { line(`M${x0 + 10} ${y - 8}v-34M${x0 + w - 12} ${y - 8}v-34M${x0 + 10} ${y - 38}H${x0 + w - 12}`, near, 2); for (let k = 0; k < 4; k++) r(x0 + 16 + k * 15, y - 37, 10, R(13, 21), ["#e9e4f0", "#d95f5f", "#5fa7d9", "#e8c15a"][k]); } for (let wy = y + 16; wy < 470; wy += 62) for (let k = 0; k < 2; k++) { const lit = glow && R(0, 1) > .35; r(x0 + 12 + k * (w / 2), wy, 25, 27, lit ? lum : near, `opacity="${lit ? .95 : .6}"`); r(x0 + 24 + k * (w / 2), wy, 2, 27, near); } }); }
+      r(0, 548, W, H, night ? "#14172a" : "#4a4c56"); r(0, 540, W, 9, "#8d8f9b", `opacity="${night ? .35 : .8}"`); line("M56 560V286", near, 7); line("M24 306h66M30 326h54", near, 4); [300, 316, 334].forEach((y, i) => line(`M-10 ${y - 20}Q60 ${y + 22} 200 ${y + 14}T420 ${y - 26 + i * 6}`, near, 1.6)); if (glow) { line("M56 372h34", near, 4); c(92, 376, 7, lum); p("M84 380L20 560H176L100 380z", lum, 'opacity=".16"'); } break;
+    default: sky(); towers(470, 150, 300, far, false); towers(500, 90, 240, mid, true); towers(540, 30, 120, near, true); r(0, 540, W, H, near); r(0, 556, W, 260, night ? "#10132a" : "#33384a"); for (let x = -10; x < W; x += 62) r(x, 640, 34, 5, "#ffd75e", 'opacity=".7"'); if (glow) [74, 214, 348].forEach(x => { line(`M${x} 560V430q0 -14 16 -14`, "#05060f", 4); c(x + 18, 418, 6, lum); p(`M${x + 14} 420L${x - 34} 600h106L${x + 22} 420z`, lum, 'opacity=".12"'); });
+  }
+  if (wx === "tempestade") line("M96 0L70 90L104 100L62 232", "#eef3ff", 3.4, 'opacity=".85"');
+  if (wx === "neve") p(`M0 ${G + 22}Q100 ${G + 4} 200 ${G + 24}T400 ${G + 14}V${H}H0z`, "#eef2fa", `opacity="${night ? .35 : .8}"`);
+  GM.sky = (GM.sky || 0) + 1; const sid = "gsk" + GM.sky;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${sid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${G}"><stop offset="0" stop-color="${wx === "chuva" || wx === "tempestade" ? (night ? "#0a0d1c" : "#4b556b") : top}"/><stop offset="1" stop-color="${wx === "chuva" || wx === "tempestade" ? (night ? "#242a48" : "#98a2b4") : bot}"/></linearGradient></defs>${o.join("").replaceAll("url(#gsk)", "url(#" + sid + ")")}</svg>`;
+}
+/* ---------- modo jogo ----------
+   Cada resposta do narrador traz no fim um bloco <jogo>{…}</jogo> (lugar, hora, clima, vínculo, calor, missões, escolhas).
+   O app tira o bloco do texto, guarda em m.gv[versão] e desenha tudo a partir dele: nenhuma consulta extra por resposta. */
+const GM = {key: null, page: 0, pages: [], live: false, liveText: "", wait: "", hist: false, q: [], show: null, timer: 0, tw: 0, busy: false, bgSig: "", imgSig: "", pend: []};
+const HEAT_MAX = 5;
+const gameOn = st => !!(st && st.game && st.game.on);
+const reduceMotion = () => { try { return matchMedia("(prefers-reduced-motion:reduce)").matches; } catch { return false; } };
+const GICO = {
+  back: '<path d="M15 5l-7 7 7 7"/>', pause: '<path d="M8 5v14M16 5v14"/>', log: '<path d="M5 6h14M5 12h14M5 18h9"/>',
+  snd: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', plus: '<path d="M12 5v14M5 12h14"/>'
+};
+function gIcon(k){ const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2.1"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.innerHTML = GICO[k]; return s; }
+function gBtn(cls, icon, label, fn){ const b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", label); b.title = label; if (icon) b.append(gIcon(icon)); b.addEventListener("click", fn); return b; }
+
+/* o que o narrador precisa devolver */
+function gameSpec(st, only){
+  const n = st.setup.name, c = S.char.name, bond = bondOn(st), b = st.bond, act = (st.goals || []).filter(g => g.s === "ativo"), ck = agClock(st), known = ((st.game || {}).pl || []).map(x => x.n).slice(-10);
+  const last = [...st.messages].reverse().find(m => m.role === "user"), fin = !!(last && last.fin);
+  const o = `{"lugar":"nome curto do lugar da cena, até 5 palavras","tipo":"${Object.keys(SCN).join("|")}","dia":${ck ? ck.day : 1},"hora":"HH:MM","clima":"${WXK.join("|")}"${bond ? `,"vinculo":{"confianca":0-100,"afeto":0-100,"tensao":0-100,"porque":"até 8 palavras"}` : ""},"calor":0-${HEAT_MAX}${act.length ? `,"missoes":[{"id":"...","status":"feito|falhou"}]` : ""},"nova_missao":""${fin ? `,"final":"título deste final, até 6 palavras"` : ""},"escolhas":["...","...","..."]}`;
+  return `${only ? "Devolva um único bloco <jogo>{...}</jogo> em uma linha, com JSON válido, sobre o ponto em que a história está agora." : "MODO JOGO. Escreva a cena normalmente e, DEPOIS dela, feche a resposta com um único bloco <jogo>{...}</jogo> em uma linha, com JSON válido. O jogador não vê o bloco; nunca cite nada dele na cena."} Formato:
+<jogo>${o}</jogo>
+- lugar: onde a cena TERMINA.${known.length ? " Se for um destes, use o mesmo nome: " + known.join("; ") + "." : ""} tipo e clima: uma opção de cada lista, a mais próxima.${ck ? " Agora são " + clockText(ck) + "; o tempo só anda para a frente." : ""}
+${bond ? `- vinculo: o que ${c} sente por ${n} agora. ${b ? `Estava em confiança ${b.c}, afeto ${b.a}, tensão ${b.t}; mude de 0 a 6 pontos por resposta (até 15 só se algo marcante aconteceu) e só pelo que aconteceu nesta cena.` : "Primeira leitura: estime pela ficha e pelas mensagens."}\n` : ""}- calor: o quanto alguém perigoso ou a polícia está atrás de ${n} (0 = ninguém, ${HEAT_MAX} = caçada aberta). Estava em ${st.heat || 0}. Só sobe se alguém VIU, reconheceu ou achou uma pista concreta; coisa feita sem testemunha não sobe. Desce quando o perigo passa.
+${act.length ? `- missoes: só as que esta cena mostrou claramente cumpridas ou perdidas; senão []. Em aberto: ${act.map(g => g.id + " = " + g.t).join("; ")}.\n` : ""}- nova_missao: só quando a cena abriu um objetivo novo e concreto que ${n} pode aceitar ou recusar, em até 10 palavras, começando com verbo; quase sempre "".
+- escolhas: 3 coisas bem diferentes que ${n} pode fazer AGORA (uma cautelosa, uma ousada, uma inesperada), até 18 palavras cada, escritas como o jogador escreveria: em primeira pessoa, ações entre *asteriscos* e falas entre aspas curvas “assim”. Só o que ${n} faz ou diz, nunca o resultado nem a reação dos outros.${fin ? "\n- final: esta é a cena final; dê um título a ela." : ""}`;
+}
+function gameParse(raw){
+  let s = String(raw || ""), m = /<jogo>\s*([\s\S]*?)(?:<\/jogo>|$)/i.exec(s), body = m ? m[1] : "";
+  if (!m) { const k = s.search(/\{\s*"(?:lugar|escolhas)"\s*:/); if (k < 0) return null; body = s.slice(k); }
+  let j = null; try { j = parseJSON(body); } catch {}
+  if (!j || typeof j !== "object" || Array.isArray(j)) {
+    /* bloco cortado no meio: aproveita as escolhas que chegaram inteiras */
+    const e = /"escolhas"\s*:\s*\[([\s\S]*)/.exec(body), got = e ? (e[1].match(/"(?:[^"\\]|\\.)*"/g) || []).map(x => { try { return JSON.parse(x); } catch { return ""; } }) : [];
+    const v = k => { const r = new RegExp('"' + k + '"\\s*:\\s*"([^"]*)"').exec(body); return r ? r[1] : ""; };
+    j = {lugar: v("lugar"), tipo: v("tipo"), hora: v("hora"), clima: v("clima"), escolhas: got}; if (!j.lugar && !got.length) return null;
+  }
+  const txt = (v, n) => typeof v === "string" ? v.replace(/[<>]/g, "").trim().slice(0, n) : "";
+  const g = {lugar: txt(j.lugar, 60).replace(/^(—|-)$/, ""), tipo: SCN[txt(j.tipo, 20)] ? txt(j.tipo, 20) : "", clima: WXK.includes(txt(j.clima, 14)) ? txt(j.clima, 14) : "", hora: /^\d{1,2}:\d{2}$/.test(txt(j.hora, 5)) ? txt(j.hora, 5) : "", dia: Math.floor(Number(j.dia)) > 0 ? Math.floor(Number(j.dia)) : 0};
+  g.ch = (Array.isArray(j.escolhas) ? j.escolhas : []).map(x => txt(typeof x === "string" ? x : x && (x.texto || x.acao), 260).replace(/[“”]/g, '"')).filter(Boolean).slice(0, 3);
+  if (j.vinculo && typeof j.vinculo === "object") g.v = j.vinculo;
+  const h = Math.round(Number(j.calor)); if (j.calor != null && Number.isFinite(h)) g.heat = clamp(h, 0, HEAT_MAX);
+  if (Array.isArray(j.missoes)) g.mis = j.missoes;
+  g.nova = txt(j.nova_missao, 120); if (/^(—|-|nenhuma?|n\/a|null)$/i.test(g.nova)) g.nova = "";
+  g.fim = txt(j.final, 80);
+  return g;
+}
+/* aplica na história o que a resposta disse; roda uma vez por versão, antes do ponto de volta */
+function gameApply(st, m, g, o = {}){
+  const prev = st.game.at || "", ev = [];
+  m.gv = Object.assign({}, m.gv); m.gv[m.ai || 0] = {lugar: g.lugar, tipo: g.tipo, clima: g.clima, hora: g.hora, ch: g.ch, nova: g.nova, vb: !!(g.v && bondOn(st))};
+  if (g.lugar) {
+    if (st.state) st.state = Object.assign({}, st.state, {lugar: g.lugar});
+    const pl = (st.game.pl || []).slice(), k = pl.findIndex(x => vnorm(x.n) === vnorm(g.lugar));
+    if (k < 0) pl.push({n: g.lugar, k: g.tipo}); else if (g.tipo) pl[k] = {n: pl[k].n, k: g.tipo};
+    st.game.pl = pl.slice(-40);
+    if (vnorm(prev) !== vnorm(g.lugar)) { st.game.at = g.lugar; if (!o.quiet) gamePush({k: "place", t: g.lugar, s: gameClockLine(st, g)}); }
+  }
+  if (g.hora) applyClock(st, {dia: g.dia || (st.clock ? st.clock.day : 1), hora: g.hora});
+  if (g.v && bondOn(st)) {
+    const old = st.bond, v = Object.assign({}, g.v);
+    if (old) [["confianca", "c"], ["afeto", "a"], ["tensao", "t"]].forEach(([k, s]) => { const x = Number(v[k]); if (Number.isFinite(x)) v[k] = clamp(x, old[s] - 15, old[s] + 15); });
+    applyBond(st, v);
+  }
+  if (g.heat != null && g.heat !== (st.heat || 0)) { const d = g.heat - (st.heat || 0); st.heat = g.heat; if (g.heat >= 3) st.game.hot = true; ev.push({k: "heat", d}); }
+  if (g.mis) applyGoals(st, g.mis);
+  ev.forEach(gamePush);
+  if (g.fim && o.fin) gameEnd(st, m, g.fim);
+}
+function gameNow(st){ const i = lastAssistantIdx(), m = i >= 0 ? st.messages[i] : null; return {i, m, g: m && m.gv ? m.gv[m.ai || 0] || null : null}; }
+function gamePlace(st){
+  const g = gameNow(st).g, s = (st.state && filled(st.state.lugar)) ? st.state.lugar : "", n = (g && g.lugar) || st.game.at || s || "";
+  const rec = (st.game.pl || []).find(x => vnorm(x.n) === vnorm(n)), txt = n + " " + s;
+  const near = [...st.messages].slice(-3).map(m => m.text).join(" ");
+  return {n, k: (st.game.kd || {})[vnorm(n)] || (g && g.tipo) || (rec && rec.k) || sceneKind(txt) || sceneKind(near) || sceneKind((S.char && S.char.scenario) || "") || "cidade"};
+}
+function gameMin(st){
+  const c = agClock(st); if (c) return c.min;
+  const g = gameNow(st).g; if (g && g.hora) { const [h, m] = g.hora.split(":").map(Number); return h * 60 + m; }
+  const t = ((st.state && st.state.hora) || "") + " " + [...st.messages].slice(-2).map(m => m.text).join(" ").slice(0, 1500), m = /\b([01]?\d|2[0-3])\s*(?::|h)\s*([0-5]\d)?\b/.exec(t);
+  if (m) return Number(m[1]) * 60 + Number(m[2] || 0);
+  return /madrugada|noite|night|\blua\b|estrelas/i.test(t) ? 1290 : /amanhec|manh[ãa]|morning/i.test(t) ? 450 : /entardec|p[ôo]r do sol|fim de tarde/i.test(t) ? 1080 : null;
+}
+function gameWx(st){
+  const c = agClock(st), w = st.clima && c ? weatherFor(st, c.day) : null, s = w ? w.w : "", g = gameNow(st).g;
+  if (s) return /tempest|temporal|raio/i.test(s) ? "tempestade" : /chuva|garoa/i.test(s) ? "chuva" : /neve|nevasca/i.test(s) ? "neve" : /neblina/i.test(s) ? "neblina" : /nublado/i.test(s) ? "nublado" : "limpo";
+  return (g && g.clima) || "limpo";
+}
+function gameClockLine(st, g){ const c = agClock(st); if (c && !g) return clockText(c); if (g && g.hora) return (g.dia ? "Dia " + g.dia + " · " : "") + g.hora; return c ? clockText(c) : ""; }
+
+/* texto em páginas curtas, sem quebrar itálico nem fala no meio */
+function gamePages(text){
+  const vh = window.innerHeight, GPAGE = Math.round((vh <= 600 ? 130 : vh <= 760 ? 190 : 235) * Math.min(1, Math.max(.8, window.innerWidth / 412)));
+  let stars = 0; text = String(text || "").replace(/\*|\n+/g, x => x === "*" ? (stars++, x) : stars % 2 ? " " : "\n\n");
+  const out = []; let cur = "", len = 0;
+  const flushP = () => { if (cur.trim()) out.push(cur.trim()); cur = ""; len = 0; };
+  String(text || "").replace(/\r/g, "").trim().split(/\n{2,}/).forEach(par => {
+    /* texto ainda chegando: fecha o itálico ou a fala que está no meio */
+    if ((par.match(/\*/g) || []).length % 2) par += "*"; else if ((par.replace(/\*[^*]*\*/g, "").match(/"/g) || []).length % 2) par += '"';
+    const bits = []; const re = /\*{1,2}([^*]+)\*{1,2}|["“]([^"”]+)["”]|([^*"“”]+)/g; let m;
+    while ((m = re.exec(par))) { const w = m[1] != null ? ["*", "*"] : m[2] != null ? ['"', '"'] : ["", ""], body = (m[1] != null ? m[1] : m[2] != null ? m[2] : m[3]).replace(/\s+/g, " "); if (body.trim()) bits.push([w, body.trim()]); }
+    const plen = bits.reduce((a, b) => a + b[1].length + 1, 0);
+    if (len && len + plen > GPAGE * .72) flushP(); else if (len) { cur += "\n\n"; }
+    bits.forEach(([w, body]) => {
+      const add = t => { cur += (cur && !cur.endsWith("\n") ? " " : "") + w[0] + t + w[1]; len += t.length + 1; };
+      if (len + body.length <= GPAGE) { add(body); return; }
+      let chunk = "";
+      (body.match(/[^.!?…]+[.!?…]*["”']?\s*|[.!?…]+\s*/g) || [body]).forEach(s => {
+        const parts = s.length > GPAGE ? s.match(new RegExp("[\\s\\S]{1," + (GPAGE - 20) + "}(?:\\s|$)", "g")) || [s] : [s];
+        parts.forEach(x => { if (len + chunk.length + x.length > GPAGE && (len || chunk)) { if (chunk.trim()) add(chunk.trim()); chunk = ""; flushP(); } chunk += x; });
+      });
+      if (chunk.trim()) add(chunk.trim());
+    });
+  });
+  flushP(); return out.length ? out : [""];
+}
+
+/* desenho */
+function gameBuild(){
+  if ($("#gstage")) return;
+  const v = $("#v-chat"), stg = el("div"); stg.id = "gstage"; stg.setAttribute("aria-hidden", "true");
+  const port = el("div"); port.id = "gport"; port.append(el("div", "fr"), el("div", "im")); const shade = el("div", "g-shade"), bg = el("div"); bg.id = "g-bgs"; stg.append(bg, port, shade);
+  const play = el("div"); play.id = "gplay"; const gut = el("div", "gut"), col = el("div", "col"); gut.append(col); gut.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column"; col.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column"; col.id = "g-col"; play.append(gut);
+  const box = el("div", "g-box"); box.id = "g-box"; play.append(box);
+  const show = el("div"); show.id = "gshow"; show.setAttribute("aria-live", "polite"); const low = el("div"); low.id = "g-low"; show.append(low);
+  const sr = el("div", "sronly"); sr.id = "g-sr"; sr.setAttribute("aria-live", "polite"); play.append(sr);
+  /* Tentar de novo e Copiar tudo são tratados na conversa: aqui só repassa o toque */
+  box.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; const real = document.querySelector('#msgs [data-act="' + b.dataset.act + '"]'); if (real) real.click(); });
+  v.prepend(stg); v.insertBefore(play, $("#log")); v.append(show);
+}
+function gameClear(){ clearInterval(GM.tw); clearTimeout(GM.timer); GM.q = []; GM.pend = []; GM.show = null; GM.key = null; GM.live = false; GM.hist = false; GM.bgSig = GM.imgSig = ""; GM.hold = false; GM.heat = 0; const s = $("#gshow"); if (s) { [...s.children].forEach(x => { if (x.id !== "g-low") x.remove(); }); $("#g-low").textContent = ""; } const h = $("#g-hud"); if (h) h.remove(); }
+function gameSync(){
+  const on = S.view === "chat" && gameOn(S.story), app = $("#app"), was = app.classList.contains("game");
+  if (on) gameBuild();
+  app.classList.toggle("game", on); app.classList.toggle("ghist", on && GM.hist);
+  ["gstage", "gplay", "gshow"].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = !on; });
+  $("#in").placeholder = on ? "Ou escreva aqui…" : "O que você faz ou diz?";
+  if (was && !on) { clearInterval(GM.tw); ambStop(); }
+  if (on !== was) { const mt = document.querySelector('meta[name="theme-color"]'); if (mt) { if (on) { mt.dataset.was = mt.content; mt.content = "#0a0a0f"; } else if (mt.dataset.was) mt.content = mt.dataset.was; } }
+  return on;
+}
+function gameRadar(st, min){
+  const ns = "http://www.w3.org/2000/svg", sv = document.createElementNS(ns, "svg"); sv.setAttribute("viewBox", "0 0 100 100"); sv.setAttribute("aria-hidden", "true");
+  const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); sv.append(e); return e; };
+  mk("circle", {cx: 50, cy: 50, r: 46, fill: "rgba(10,9,15,.8)", stroke: "#fff", "stroke-width": 2.5}); mk("circle", {cx: 50, cy: 50, r: 30, fill: "none", stroke: "rgba(255,255,255,.17)"}); mk("circle", {cx: 50, cy: 50, r: 15, fill: "none", stroke: "rgba(255,255,255,.17)"});
+  const map = st.map, here = vnorm(gamePlace(st).n);
+  if (map && map.nodes && map.nodes.length) {
+    const me = here && map.nodes.find(x => here.includes(vnorm(x.n)) || vnorm(x.n).includes(here)), ox = me ? me.x : 50, oy = me ? me.y : 50, pos = new Map();
+    const far = Math.max(12, ...map.nodes.map(x => Math.hypot(x.x - ox, x.y - oy))), k = 36 / Math.min(far, 60);
+    map.nodes.forEach(x => { let dx = (x.x - ox) * k, dy = (x.y - oy) * k; const d = Math.hypot(dx, dy); if (d > 38) { dx *= 38 / d; dy *= 38 / d; } pos.set(x.n, [50 + dx, 50 + dy]); });
+    map.edges.forEach(e => { const a = pos.get(e.a), b = pos.get(e.b); if (a && b) mk("line", {x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "rgba(255,255,255,.45)", "stroke-width": 2}); });
+    map.nodes.forEach(x => { if (x === me) return; const [a, b] = pos.get(x.n); mk("rect", {x: a - 3, y: b - 3, width: 6, height: 6, fill: "#ffcb45"}); });
+  }
+  mk("path", {d: "M50 41l7.5 17-7.5-4.5-7.5 4.5z", fill: "#fff", stroke: "#0a0a0f", "stroke-width": 1.2});
+  if (min != null && (agClock(st) || (gameNow(st).g || {}).hora)) { const a = (min / 1440) * Math.PI * 2 + Math.PI / 2, x = 50 + 46 * Math.cos(a), y = 50 + 46 * Math.sin(a), day = min >= 360 && min < 1110; mk("circle", {cx: x, cy: y, r: 6, fill: day ? "#ffcb45" : "#cfd8ff", stroke: "#0a0a0f", "stroke-width": 2}); }
+  return sv;
+}
+function gameHeat(n){
+  const w = el("div", "g-heat" + (n >= 4 ? " hot" : "")); w.setAttribute("role", "img"); w.setAttribute("aria-label", "Calor: " + n + " de " + HEAT_MAX); w.title = "Calor: o quanto alguém perigoso está atrás de você";
+  w.innerHTML = Array.from({length: HEAT_MAX}, (_, i) => `<svg viewBox="0 0 20 24" class="${i < n ? "on" : ""}" aria-hidden="true"><path d="M10 0c1 5 8 7 8 14.500A8 8 0 0 1 10 24 8 8 0 0 1 2 15C2 11 5 10 5 6c2 1 3 3 3 4.500C10 8 11 4 10 0z"/></svg>`).join(""); return w;
+}
+function gameHud(st){
+  const col = $("#g-col"); let hud = $("#g-hud"); if (!hud) { hud = el("div", "g-hud"); hud.id = "g-hud"; col.prepend(hud); }
+  const foc = hud.contains(document.activeElement) ? document.activeElement.className : "", hold = GM.hold && hud.children.length > 1, keep = hold ? [...hud.children].slice(1) : []; hud.textContent = "";
+  /* enquanto você lê, lugar, hora, calor e vínculo ficam como estavam: a novidade aparece no fim da fala */
+  if (!hold) GM.heat = st.heat || 0;
+  const row = el("div", "g-row");
+  row.append(gBtn("g-ib", "back", "Voltar para a biblioteca", () => $("#b-home").click()), el("span", "sp"));
+  if (GM.heat) row.append(gameHeat(GM.heat));
+  const sb = gBtn("g-ib", prefs.gsnd ? "snd" : "mute", prefs.gsnd ? "Desligar o som" : "Ligar o som", () => { prefs.gsnd = !prefs.gsnd; savePrefs(); if (prefs.gsnd) { ambUnlock(); sfx("tap"); } else ambStop(); gameRender(); }); sb.setAttribute("aria-pressed", String(!!prefs.gsnd)); row.append(sb);
+  const lb = gBtn("g-ib", "log", GM.hist ? "Voltar para a cena" : "Ver a conversa inteira", () => gameHist(!GM.hist)); lb.id = "g-log"; lb.setAttribute("aria-pressed", String(GM.hist)); row.append(lb);
+  const pb = gBtn("g-ib", "pause", "Pausa: mapa, missões, conquistas e ajustes", () => openSheet("game")); pb.id = "g-pause"; row.append(pb); hud.append(row);
+  const refoc = () => { if (foc) { const f = [...hud.querySelectorAll("button")].find(x => x.className === foc); if (f) f.focus({preventScroll: true}); } };
+  if (hold) { hud.append(...keep); refoc(); return; }
+  const goal = (st.goals || []).filter(g => g.s === "ativo").sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0))[0];
+  if (goal) { const b = el("button", "g-goal"); b.type = "button"; b.append(el("span", "", "🎯 " + goal.t)); b.title = "Missão atual: toque para ver todas"; b.addEventListener("click", () => openSheet("memory", {tab: "lem"})); hud.append(b); }
+  const side = el("div", "g-side"), min = gameMin(st), ck = agClock(st);
+  const rd = el("button", "g-radar"); rd.type = "button"; const pn = gamePlace(st).n; rd.setAttribute("aria-label", "Mapa" + (pn ? ". Você está em: " + pn : "")); rd.title = "Abrir o mapa"; rd.append(gameRadar(st, min)); rd.addEventListener("click", () => openSheet("memory", {tab: "gente"})); side.append(rd);
+  /* só mostra a hora quando a história diz qual é; o palpite (noite, manhã) serve só para o céu */
+  const g0 = gameNow(st).g; if (ck || (g0 && g0.hora)) { const t = el("div", "g-time", String(Math.floor((min || 0) / 60)).padStart(2, "0") + ":" + String(Math.floor((min || 0) % 60)).padStart(2, "0")); if (ck) t.append(el("small", "", "Dia " + ck.day)); side.append(t); }
+  if (bondOn(st) && st.bond) {
+    const bb = el("button", "g-bars"); bb.type = "button"; bb.id = "g-bars"; bb.setAttribute("aria-label", "Vínculo com " + S.char.name + ": " + BOND_F.map(([k, , l]) => l + " " + st.bond[k]).join(", ")); bb.title = "Vínculo de " + S.char.name + " com você"; bb.addEventListener("click", () => openSheet("memory", {tab: "cena"}));
+    BOND_F.forEach(([k, , , ic]) => { const r = el("span", "g-bar"); r.dataset.k = k; const i = el("i"), f = el("b"); f.style.width = st.bond[k] + "%"; f.style.setProperty("--gc", {c: "#7fd6ff", a: "#ff8fb8", t: "#ffb347"}[k]); i.append(f); r.append(el("span", "", ic), i, el("em", "", String(st.bond[k]))); bb.append(r); }); side.append(bb);
+  }
+  hud.append(side); refoc();
+}
+function gameStage(st){
+  const pl = gamePlace(st), min = gameMin(st), tod = todOf(min), wx = gameWx(st), key = vnorm(pl.n || pl.k), own = (st.game.bg || {})[key];
+  const inside = ["prisao", "hospital", "palco", "boate", "escritorio", "casa"].includes(pl.k), sig = [key, pl.k, tod, wx, own || ""].join("|");
+  if (sig !== GM.bgSig) {
+    GM.bgSig = sig; const w = $("#g-bgs"), n = el("div", "g-bg");
+    if (own) { imgData(own).then(d => { if (d && GM.bgSig === sig) { const im = el("img"); im.alt = ""; im.src = d; n.append(im); } else if (!d) n.innerHTML = sceneSvg(pl.k, tod, key, wx); }); }
+    else n.innerHTML = sceneSvg(pl.k, tod, key, wx);
+    if (!inside && wx !== "limpo" && wx !== "vento") n.append(el("div", "g-wx " + wx));
+    w.append(n); while (w.children.length > 2) w.firstChild.remove(); setTimeout(() => { while (w.children.length > 1) w.firstChild.remove(); }, 760);
+    ambStart(st);
+  }
+}
+function gamePortrait(st, page){
+  const P = $("#gport"), im = P.querySelector(".im"), ch = S.char; if (!ch) { P.hidden = true; return; }
+  const {m} = gameNow(st), cast = castChars(st).find(c => c.portrait && page && new RegExp("(^|[^\\p{L}])" + c.name.split(" ")[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu").test(page) && !vnorm(page).includes(vnorm(ch.name.split(" ")[0]))), who = cast || ch;
+  if (!who.portrait && who.role === "narrator") { P.hidden = true; return; }
+  P.hidden = false;
+  const id = exprOf(who, moodOf(page) || !m ? page : m.text).id, sig = who.id + "|" + (id || "");
+  if (sig === GM.imgSig) return; GM.imgSig = sig;
+  const put = d => { if (GM.imgSig !== sig) return; if (d) { im.style.backgroundImage = 'url("' + d + '")'; im.textContent = ""; } else { im.style.backgroundImage = ""; im.textContent = who.name.trim().charAt(0).toUpperCase(); } P.classList.remove("pop"); void P.offsetWidth; P.classList.add("pop"); };
+  if (id) { if (IMGS.has(id)) put(IMGS.get(id)); else imgData(id).then(d => put(d || who.portrait)); } else put(who.portrait);
+}
+function gameType(node, done){
+  clearInterval(GM.tw); GM.typing = false;
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), list = []; while (w.nextNode()) list.push([w.currentNode, w.currentNode.data]);
+  if (prefs.gtype === false || reduceMotion() || !list.length) { done(); return; }
+  list.forEach(x => { x[0].data = ""; }); let i = 0, k = 0; GM.typing = true;
+  const fin = () => { clearInterval(GM.tw); GM.typing = false; GM.typeEnd = null; list.forEach(x => { x[0].data = x[1]; }); done(); };
+  GM.typeEnd = fin;
+  GM.tw = setInterval(() => { let n = 4; while (n > 0 && i < list.length) { const [nd, t] = list[i], take = Math.min(n, t.length - k); k += take; n -= take; nd.data = t.slice(0, k); if (k >= t.length) { i++; k = 0; } } if (i >= list.length) fin(); }, 20);
+}
+function gameRender(o = {}){
+  if (!gameSync()) return;
+  const st = S.story, {m, i} = gameNow(st);
+  if (S.error) GM.hold = false;
+  if (!GM.hold) gameStage(st); gameHud(st); gameLowPos(); if (GM.hist) return;
+  const col = $("#g-col"), box = $("#g-box"); [...col.children].forEach(x => { if (x.id !== "g-hud") x.remove(); });
+  col.append(el("div", "g-mid"));
+  const busy = S.busy && !o.settled, lu = st.messages[st.messages.length - 1], err = S.error;
+  box.textContent = ""; clearInterval(GM.tw); GM.typing = false; GM.typeEnd = null;
+  if (busy) {
+    /* narrador escrevendo: mostra o que você fez até o texto chegar */
+    if (GM.liveText) { GM.pages = gamePages(GM.liveText); GM.page = Math.min(GM.page, GM.pages.length - 1); GM.live = true; gameBox(st, box, false); }
+    else { GM.page = 0; const u = lu && lu.role === "user" ? lu : null; box.classList.toggle("me", !!u); box.classList.remove("end"); box.append(el("div", "g-name", u ? st.setup.name : S.char.name)); const t = el("div", "g-text"); if (u) t.innerHTML = u.kind === "cmd" ? "<p>" + esc(u.label || "") + "</p>" : fmt(u.text.slice(0, 700)); const w = el("p", "wait"); w.append(el("span", "dots"), document.createTextNode(" " + (GM.wait || S.char.name + " está reagindo…"))); t.append(w); box.append(t); }
+    gamePortrait(st, GM.liveText ? GM.pages[GM.page] : ""); return;
+  }
+  if (err) { box.classList.remove("me"); box.append(errNode()); gamePortrait(st, ""); return; }
+  if (lu && lu.role === "user") {
+    /* você parou antes de o narrador escrever: a sua ação continua na tela, esperando resposta */
+    GM.hold = false; GM.key = null; box.classList.add("me"); box.classList.remove("end"); box.append(el("div", "g-name", st.setup.name)); const t = el("div", "g-text"); t.innerHTML = lu.kind === "cmd" ? "<p>" + esc(lu.label || "") + "</p>" : fmt(lu.text); box.append(t);
+    const f = el("div", "g-foot"), b = el("button", "nx", "Gerar a resposta ›"); b.type = "button"; b.disabled = !hasAI() || !S.char; b.addEventListener("click", () => generate("append")); f.append(el("span", "pg", "Sem resposta ainda"), b); box.append(f); gamePortrait(st, ""); return;
+  }
+  if (!m) return;
+  const key = (m.id || i) + "|" + (m.ai || 0) + "|" + ckHash(m.text);
+  if (key !== GM.key || GM.live) { GM.pages = gamePages(m.text); GM.page = GM.live ? Math.min(GM.page, GM.pages.length - 1) : 0; const wasLive = GM.live; GM.live = false; GM.liveText = ""; GM.key = key; gameBox(st, box, !wasLive); }
+  else gameBox(st, box, false);
+}
+function gameBox(st, box, type){
+  const p = GM.pages[GM.page] || "", last = GM.page >= GM.pages.length - 1, live = GM.live; box.classList.remove("me"); box.classList.toggle("end", last && !live);
+  box.append(el("div", "g-name", S.char ? S.char.name : st.charName || "Narrador"));
+  const t = el("div", "g-text"); t.innerHTML = fmt(p, live); markVocab(t, st); GM.shown = p; t.tabIndex = -1;
+  if (!live) { const sr = $("#g-sr"), x = t.textContent; if (sr && sr.textContent !== x) sr.textContent = x; }
+  t.addEventListener("click", e => { const vw = e.target.closest(".vw"); if (vw) { vocabTap(vw.textContent); return; } if (String(getSelection ? getSelection() : "").trim()) return; gameNext(); }); box.append(t);
+  const f = el("div", "g-foot");
+  const pv = el("button", "pv", "‹ Anterior"); pv.type = "button"; pv.disabled = GM.page <= 0; pv.setAttribute("aria-label", "Página anterior"); pv.addEventListener("click", () => { GM.page--; sfx("tap"); gameRender(); });
+  const nx = el("button", "nx", live && last ? "…" : last ? "" : "Próximo ›"); nx.type = "button"; nx.id = "g-next"; nx.disabled = last; nx.hidden = last && !live; nx.addEventListener("click", gameNext);
+  const tl = gBtn("tl", "plus", "Ferramentas: direção, dados, avançar tempo…", () => toolsOpen(!$(".tray").classList.contains("open"))); tl.id = "g-tools";
+  f.append(pv, el("span", "pg", (GM.page + 1) + " de " + (live ? "…" : GM.pages.length)), tl, nx); box.append(f);
+  gamePortrait(st, p);
+  if (live) return;
+  const end = () => { if (last) { const f = document.activeElement; gameArrive(st); if (!f || f === document.body || !f.isConnected) t.focus({preventScroll: true}); } };
+  if (type) gameType(t, end); else end();
+}
+function gameNext(){
+  if (GM.typing && GM.typeEnd) { GM.typeEnd(); return; }
+  if (GM.page >= GM.pages.length - 1) return;
+  GM.page++; sfx("tap");
+  if (GM.live) { gameRender(); return; }
+  const box = $("#g-box"); box.textContent = ""; gameBox(S.story, box, true); const n = $("#g-next"); if (n && !n.disabled) n.focus({preventScroll: true});
+}
+/* chegou ao fim da fala: libera avisos, missão nova e escolhas */
+function gameArrive(st){
+  const {m, g} = gameNow(st), col = $("#g-col"); if (!m || !col) return;
+  if (GM.hold) { GM.hold = false; gameStage(st); gameHud(st); }
+  achCheck(st); gameFlush(); const old = col.querySelector(".g-opts"); if (old) old.remove(); const oc = col.querySelector(".g-chips"); if (oc) oc.remove();
+  const w = el("div", "g-opts"), ok = !!(hasAI() && S.char);
+  if (S.recap && S.recap.id === st.id || st.note) { const cs = el("div", "g-chips"); if (S.recap && S.recap.id === st.id) { const b = el("button", "", "⏪ Anteriormente…"); b.type = "button"; b.addEventListener("click", () => gameHist(true)); cs.append(b); } if (st.note) { const b = el("button", "", "📨 " + (S.char ? S.char.name : st.charName || "Alguém") + " deixou algo pra você"); b.type = "button"; b.addEventListener("click", () => gameHist(true)); cs.append(b); } col.append(cs); }
+  if (g && g.nova && !g.nx && (st.goals || []).filter(x => x.s === "ativo").length < 6 && !(st.goals || []).some(x => vnorm(x.t) === vnorm(g.nova))) {
+    const of = el("div", "g-offer"), sp = el("span"); sp.append(el("b", "", "Nova missão"), document.createTextNode(g.nova)); const y = el("button", "", "Aceitar"); y.type = "button"; const no = el("button", "no", "Agora não"); no.type = "button";
+    const close = () => { g.nx = true; persist(); gameArrive(st); };
+    y.addEventListener("click", () => { const has = (st.goals || []).some(x => x.s === "ativo"); const ng = {id: "g" + rid(), t: g.nova, s: "ativo", main: !has, auto: false}; goalEdit(st, l => l.concat(Object.assign({}, ng)).slice(-GOAL_MAX)); achWin("missao1"); sfx("ach"); gameHud(st); close(); });
+    no.addEventListener("click", close); of.append(sp, y, no); w.append(of);
+  }
+  if (st.game.ch !== false && ok) {
+    const list = g && g.ch || [];
+    list.forEach(t => { const r = el("div", "g-opt"), b = el("button", "go"); b.type = "button"; b.innerHTML = fmt(t); b.addEventListener("click", () => { if (S.busy) return; sfx("tap"); send(t, null, {keep: true}); }); r.append(b, gBtn("ed", "edit", "Editar esta escolha antes de enviar", () => { const ta = $("#in"), v = ta.value.trim(); ta.value = v && v !== t ? v + "\n" + t : t; autosize(); draftSave(); ta.focus(); })); w.append(r); });
+    if (!list.length) {
+      if (GM.busy === st.id) w.append(el("p", "g-opt go", "Pensando nas escolhas…"));
+      else if (!m.gt && !m.cut && !ecoOn()) { m.gt = 1; gameAsk(st, m); return; }
+      else { const r = el("div", "g-opt"), b = el("button", "go", "💡 Me dê escolhas"); b.type = "button"; b.title = "Uma consulta curta"; b.addEventListener("click", () => gameAsk(st, m)); r.append(b); w.append(r); }
+    }
+  }
+  if (w.children.length) { col.append(w); const cue = () => w.classList.toggle("more", w.scrollHeight - w.scrollTop - w.clientHeight > 34); w.addEventListener("scroll", cue, {passive: true}); cue(); }
+  gameLowPos();
+}
+/* só quando a resposta veio sem o bloco (abertura da história, modelo que esqueceu): uma consulta curta */
+async function gameAsk(st, m){
+  if (GM.busy === st.id || !hasAI() || !S.char) return; GM.busy = st.id; gameArrive(st);
+  const tok = ckTok(st), ai = m.ai || 0;
+  try {
+    const r = await ask(`Você é o motor de um jogo narrativo. O jogador é ${st.setup.name}; o personagem é ${S.char.name}. Leia o fim da história e devolva só o bloco pedido abaixo, sem escrever cena nenhuma.
+${st.memory ? "MEMÓRIA: " + trunc(st.memory, 1500) + "\n" : ""}ÚLTIMAS MENSAGENS:
+${recentLog(st, 5, 6000)}
+
+${gameSpec(st, true)}
+
+Responda SOMENTE com o bloco <jogo>{...}</jogo>.`, {cache: false, modelTier: "quick", maxTokens: 700});
+    const g = gameParse(r.text); if (g && ckValid(tok, st) && (m.ai || 0) === ai) { const had = m.gv && m.gv[ai]; if (had) had.ch = g.ch; else gameApply(st, m, g); achCheck(st); persist(); ckMark(st, tok.key); }
+  } catch {}
+  finally { if (GM.busy === st.id) GM.busy = null; if (S.story === st && gameOn(st) && !S.busy) gameRender(); }
+}
+function gameLive(text, wait){
+  if (!gameOn(S.story)) return; GM.wait = wait || "";
+  if (text == null) { if (wait && !GM.liveText) { const w = document.querySelector("#g-box .wait"); if (w && w.lastChild) w.lastChild.data = " " + wait; } return; }
+  GM.liveText = text; if (GM.hist) return; if (!GM.live) { gameRender(); return; }
+  GM.pages = gamePages(text); GM.page = Math.min(GM.page, GM.pages.length - 1);
+  const t = document.querySelector("#g-box .g-text"), p = GM.pages[GM.page], nx = $("#g-next"), last = GM.page >= GM.pages.length - 1; if (!t || !nx) { gameRender(); return; }
+  if (p !== GM.shown) { const y = t.scrollTop; t.innerHTML = fmt(p, true); t.scrollTop = y; GM.shown = p; }
+  if (nx.disabled !== last) { nx.disabled = last; nx.textContent = last ? "…" : "Próximo ›"; }
+}
+function gameHist(on){ GM.hist = !!on; gameSync(); if (on) { renderLog(); toBottom(); } else gameRender(); const b = $("#g-log"); if (b) b.focus({preventScroll: true}); }
+function gameToggle(st, on){
+  if (!st) return; st.game = Object.assign({}, st.game, {on: !!on}); prefs.game = !!on; savePrefs(); gameClear(); persist(true); renderLog(); updateHeader(); renderScene();
+  if (on) { gameOpen(st); } else { gameSync(); toBottom(); toast("Conversa normal. O 🎮 no topo volta para o Modo jogo."); }
+}
+
+function gameOpen(st){ gamePush({k: "place", t: gamePlace(st).n || String(st.title || "").split(" · ").pop() || st.charName, s: gameClockLine(st)}); achWin("start"); achCheck(st); if (prefs.gsnd && AMB.cx) ambStart(st); }
+/* avisos: um por vez; os que contam o que aconteceu esperam você terminar de ler */
+function gamePush(e){ if (!gameOn(S.story) || S.view !== "chat") return; if (e.k === "place" && !GM.hold) { gamePlaceFx(e); return; } GM.pend.push(e); if (!S.busy && !GM.live && GM.page >= GM.pages.length - 1 && !GM.typing) gameFlush(); }
+/* o título do lugar tem faixa própria: aparece na hora, sem esperar os outros avisos */
+function gamePlaceFx(e){
+  const box = $("#g-low"); if (!box || GM.hist) return; const old = box.querySelector(".g-place"); if (old) old.remove();
+  const n = el("div", "g-place", e.t); if (e.s) n.append(el("small", "", e.s)); box.append(n); gameLowPos(); setTimeout(() => n.remove(), 3600);
+}
+/* título do lugar e conquistas ficam empilhados logo acima das escolhas ou da fala, sem cobrir botão */
+function gameLowPos(){
+  const low = $("#g-low"), sh = $("#gshow"); if (!low || !sh || !sh.clientHeight) return;
+  const at = GM.hist ? document.querySelector(".composer") : document.querySelector("#g-col .g-chips") || document.querySelector("#g-col .g-opts") || $("#g-box");
+  low.style.bottom = Math.max(8, sh.getBoundingClientRect().bottom - at.getBoundingClientRect().top + (at.id === "g-box" ? 26 : 10)) + "px";
+}
+function gameFlush(){ const l = GM.pend; GM.pend = []; if (!l.length) return; l.filter(e => e.k === "place").slice(-1).forEach(gamePlaceFx); l.filter(e => e.k === "bond").forEach(gameBondFx); l.filter(e => e.k === "heat").forEach(e => { gameHud(S.story); if (e.d > 0) sfx("bad"); }); const big = l.filter(e => !["bond", "heat", "ach", "place"].includes(e.k)), k = GM.q.findIndex(e => e.k === "ach"); GM.q.splice(k < 0 ? GM.q.length : k, 0, ...big); GM.q.push(...l.filter(e => e.k === "ach")); gamePump(); }
+function gameBondFx(e){
+  const sh = $("#gshow"), w = $("#g-bars"); if (!w || !sh || GM.hist) return; const o = sh.getBoundingClientRect();
+  BOND_F.forEach(([k], n) => { const d = e.d[k], r = d && w.querySelector('[data-k="' + k + '"]'); if (!r) return; const q = r.getBoundingClientRect(), x = el("span", "g-dl" + ((k === "t" ? d > 0 : d < 0) ? " neg" : ""), (d > 0 ? "+" : "−") + Math.abs(d)); x.style.cssText = "left:" + Math.min(q.right - o.left + 12, o.width - 52) + "px;top:" + (q.top - o.top - 6) + "px;animation-delay:" + n * .16 + "s"; sh.append(x); setTimeout(() => x.remove(), 3300); });
+}
+function gamePump(){
+  if (GM.show || !GM.q.length) return; const box = $("#gshow"); if (!box || S.view !== "chat") { GM.q = []; return; }
+  if (!$("#sheet").hidden || !$("#io").hidden) { clearTimeout(GM.timer); GM.timer = setTimeout(gamePump, 900); return; }
+  const e = GM.q.shift(); let n, ms = 3600;
+  if (e.k === "mission") { n = el("div", "g-band" + (e.ok ? "" : " bad")); n.append(el("b", "", e.ok ? "Missão cumprida" : "Missão perdida"), el("span", "", e.t)); ms = 4000; sfx(e.ok ? "mission" : "bad"); try { navigator.vibrate && navigator.vibrate(e.ok ? [40, 60, 90] : 160); } catch {} }
+  else if (e.k === "ach") { n = el("div", "g-ach"); const d = el("div"); d.append(el("b", "", e.t), el("span", "", e.s)); n.append(el("i", "", e.ic), d); ms = 3800; sfx("ach"); }
+  else { n = el("button", "g-card"); n.type = "button"; n.append(el("small", "", e.s), el("b", "", e.t)); ms = 4400; sfx("mission"); }
+  const done = () => { clearTimeout(GM.timer); n.remove(); GM.show = null; gamePump(); }; if (n.tagName === "BUTTON") n.addEventListener("click", done);
+  GM.show = e; (e.k === "ach" ? $("#g-low") : box).append(n); if (e.k === "ach") gameLowPos(); GM.timer = setTimeout(done, ms);
+}
+
+/* finais */
+function gameFinalDialog(){
+  const st = S.story; if (!st) return; const o = ioOpen("final", "🎬 Dar um final", "O narrador escreve a cena final desta história, com o que vocês viveram até aqui, e o final entra na sua coleção. Você pode continuar jogando depois, ou usar Voltar até aqui e buscar outro final.");
+  const ta = el("textarea"); ta.id = "fin-in"; ta.rows = 3; ta.maxLength = 500; ta.placeholder = "Opcional: como você quer que acabe? Ex.: os dois fogem juntos, mas ele deixa o dinheiro para trás."; ta.setAttribute("aria-label", "Como você quer que acabe (opcional)"); o.body.append(ta);
+  o.btn("Agora não", ioClose);
+  o.btn("Escrever o final", () => { const w = ta.value.trim(); ioClose(); closeSheet(); if (S.busy || !hasAI()) return; const n = st.setup.name; sendCmd("🎬 Final" + (w ? ": " + trunc(w, 60) : ""), "Instrução de direção (escreva dentro da história, não fora do personagem): escreva a cena final desta história. " + (w ? "O jogador quer que acabe assim: «" + w + "». " : "Escolha o desfecho mais honesto com o que aconteceu, feliz ou não. ") + "Feche o que ficou aberto de mais importante, com um último momento concreto e uma imagem final forte. Respeite as decisões que " + n + " já tomou e não invente falas nem decisões novas por " + n + (w ? " além do que o jogador pediu" : "") + ".", {fin: true}); }, "btn sm");
+}
+function gameEnd(st, m, t){ const l = (S.index.ends || []).filter(x => x.mid !== m.id); l.push({id: "e" + rid(), mid: m.id, t, ch: S.char ? S.char.name : st.charName, cid: st.charId, sid: st.id, at: Date.now()}); S.index.ends = l.slice(-200); enqueue(() => S.store.setIndex(S.index)).catch(() => {}); gamePush({k: "end", t, s: "Final alcançado"}); }
+
+/* conquistas: contadas pelo app, sem consulta; ficam no índice (valem em todas as histórias) */
+const ACH = [
+  ["start", "🎮", "Aperte o play", "Jogue uma história no Modo jogo."],
+  ["livre", "✍️", "Do meu jeito", "Ignore as escolhas e escreva a sua própria ação."],
+  ["missao1", "🎯", "Tô dentro", "Aceite uma missão."],
+  ["feito1", "🏁", "Serviço feito", "Cumpra uma missão."],
+  ["feito5", "🥇", "Profissional", "Cumpra 5 missões na mesma história."],
+  ["falhou", "💥", "Deu ruim", "Perca uma missão."],
+  ["conf80", "🤝", "Braço direito", "Chegue a 80 de confiança com alguém."],
+  ["afeto80", "💗", "Coração mole", "Chegue a 80 de afeto com alguém."],
+  ["tensao80", "⚡", "Fio desencapado", "Chegue a 80 de tensão com alguém."],
+  ["conf10", "🧊", "Persona non grata", "Caia para 10 ou menos de confiança."],
+  ["calor5", "🔥", "Cidade inteira atrás", "Chegue ao calor máximo."],
+  ["frio", "😮‍💨", "Poeira baixou", "Volte ao calor zero depois de chegar a 3."],
+  ["lugar5", "🧭", "Conhece a área", "Passe por 5 lugares na mesma história."],
+  ["mapa", "🗺️", "Cartógrafo", "Desenhe o mapa de uma história."],
+  ["cap1", "📖", "Virou livro", "Chegue ao primeiro capítulo do diário."],
+  ["cap5", "📚", "Temporada completa", "Chegue ao capítulo 5."],
+  ["msg100", "💯", "Cem falas", "Passe de 100 mensagens numa história."],
+  ["msg500", "🏛️", "Saga", "Passe de 500 mensagens numa história."],
+  ["dado20", "🎲", "Sorte de cinema", "Tire 20 num d20."],
+  ["dado1", "🙈", "Azar de cinema", "Tire 1 num d20."],
+  ["segredo", "🤫", "Ninguém viu nada", "Faça algo em segredo."],
+  ["final1", "🎬", "Sobem os créditos", "Chegue a um final."],
+  ["final3", "🎞️", "E se…", "Colecione 3 finais."]
+];
+function achWin(id){
+  const a = ACH.find(x => x[0] === id), st = S.story; if (!a || !gameOn(st)) return; const cur = S.index.ach || {}; if (cur[id]) return;
+  S.index.ach = Object.assign({}, cur, {[id]: {at: Date.now(), c: S.char ? S.char.name : st.charName || ""}}); enqueue(() => S.store.setIndex(S.index)).catch(() => {});
+  gamePush({k: "ach", ic: a[1], t: a[2], s: a[3]}); if (sheetName === "ach") renderAch();
+}
+function achCheck(st){
+  if (!gameOn(st)) return; const b = st.bond, g = st.goals || [], done = g.filter(x => x.s === "feito").length, n = (st.archived || 0) + st.messages.length, d = (st.diary || []).length;
+  if (done) achWin("feito1"); if (done >= 5) achWin("feito5"); if (g.some(x => x.s === "falhou")) achWin("falhou");
+  if (b && bondOn(st)) { if (b.c >= 80) achWin("conf80"); if (b.a >= 80) achWin("afeto80"); if (b.t >= 80) achWin("tensao80"); if (b.c <= 10) achWin("conf10"); }
+  if ((st.heat || 0) >= HEAT_MAX) achWin("calor5"); if (st.game.hot && !st.heat) achWin("frio");
+  if ((st.game.pl || []).length >= 5) achWin("lugar5"); if (st.map && st.map.nodes) achWin("mapa"); if (d >= 1) achWin("cap1"); if (d >= 5) achWin("cap5"); if (n > 100) achWin("msg100"); if (n > 500) achWin("msg500");
+  const e = (S.index.ends || []).length; if (e >= 1) achWin("final1"); if (e >= 3) achWin("final3");
+}
+function achSend(st, text){
+  if (!gameOn(st)) return; const {g} = gameNow(st); if (g && g.ch && g.ch.length && !g.ch.includes(text)) achWin("livre");
+  const r = /\[🎲 d20: (\d+)\]/.exec(text); if (r && r[1] === "20") achWin("dado20"); if (r && r[1] === "1") achWin("dado1");
+}
+function renderAch(){
+  const box = $("#ach-box"); box.textContent = ""; const got = S.index.ach || {}, n = ACH.filter(a => got[a[0]]).length;
+  const h = el("div"); h.append(el("h4", "", n + " de " + ACH.length + " conquistas")); const p = el("div", "gprog"), f = el("i"); f.style.width = n / ACH.length * 100 + "%"; p.append(f); h.append(p, el("p", "hint", "Valem para todas as histórias jogadas no Modo jogo. O app conta sozinho, sem consulta extra.")); box.append(h);
+  const ul = el("ul", "achs"); ACH.slice().sort((a, b) => (got[b[0]] ? 1 : 0) - (got[a[0]] ? 1 : 0)).forEach(([id, ic, t, d]) => { const g = got[id], li = el("li", g ? "" : "off"), x = el("div"); x.append(el("b", "", t), el("small", "", d + (g ? " · " + (g.c ? g.c + ", " : "") + fmtDate(g.at) : ""))); li.append(el("i", "", ic), x); ul.append(li); }); box.append(ul);
+  const w = el("div"), en = (S.index.ends || []).slice().reverse(); w.append(el("h4", "", "🎬 Finais" + (en.length ? " (" + en.length + ")" : "")));
+  if (!en.length) w.append(el("p", "hint", "Nenhum ainda. Durante o jogo, abra a Pausa e toque em Dar um final.")); else { const l = el("ul", "achs"); en.forEach(e => { const li = el("li"), x = el("div"); x.append(el("b", "", e.t), el("small", "", e.ch + " · " + fmtDate(e.at))); li.append(el("i", "", "🎬"), x); l.append(li); }); w.append(l); } box.append(w);
+}
+/* pausa */
+function renderPause(){
+  const box = $("#game-box"), st = S.story; box.textContent = ""; if (!st) return;
+  const act = (st.goals || []).filter(g => g.s === "ativo").length, n = ACH.filter(a => (S.index.ach || {})[a[0]]).length, pl = gamePlace(st);
+  const top = el("div", "gp-top"); top.innerHTML = sceneSvg(pl.k, todOf(gameMin(st)), vnorm(pl.n || pl.k), gameWx(st)); const tt = el("div", "gp-t"), ck = agClock(st); tt.append(el("b", "", String(st.title || "").split(" · ").pop() || st.charName), el("span", "", [S.char ? S.char.name : st.charName, pl.n, ck ? clockText(ck) : ""].filter(Boolean).join(" · "))); top.append(tt); box.append(top);
+  const g = el("div", "gmenu"), li = el("div", "gp-list"), su = el("div", "gp-sub"), {m, i} = gameNow(st), wait = (st.messages[st.messages.length - 1] || {}).role === "user"; g.append(li, su); box.append(g);
+  const big = (t, n2, fn, dis) => { const b = el("button", ""); b.type = "button"; b.append(el("span", "", t)); if (n2) b.append(el("em", "", n2)); b.disabled = !!dis; b.addEventListener("click", fn); li.append(b); }, mk = (t, fn, dis) => { const b = el("button", "", t); b.type = "button"; b.disabled = !!dis; b.addEventListener("click", fn); su.append(b); };
+  big("Continuar", "", closeSheet); big("Missões", act ? act + " em aberto" : "", () => openSheet("memory", {tab: "lem"})); big("Mapa e pessoas", "", () => openSheet("memory", {tab: "gente"}));
+  big("Conquistas", n + "/" + ACH.length, () => openSheet("ach")); big("Capítulos", (st.diary || []).length ? String(st.diary.length) : "", () => openSheet("diary")); big("Dar um final", "", gameFinalDialog, S.busy || !hasAI() || st.messages.length < 4);
+  if (wait) mk("▶ Gerar a resposta", () => { closeSheet(); generate("append"); }, S.busy || !hasAI()); else mk("🔁 Refazer a última cena", () => { closeSheet(); generate("regen"); }, S.busy || !hasAI() || i < 1);
+  if (!wait && m && m.alts && m.alts.length > 1) mk("⇆ Outra versão (" + ((m.ai || 0) + 1) + " de " + m.alts.length + ")", () => { if (S.busy) return; closeSheet(); m.ai = ((m.ai || 0) + 1) % m.alts.length; m.text = m.alts[m.ai]; persist(); renderLog(); afterSwipe(i); }, S.busy);
+  { const sp = i >= 0 && document.querySelector('#msgs [data-act=speak][data-i="' + i + '"]'); if (sp && !wait) mk(VOICE.on === i ? "⏹ Parar a voz" : "🗣️ Ouvir a cena", () => { closeSheet(); sp.click(); }); }
+  mk("🖼️ Trocar o cenário", gameBgDialog, !pl.n); mk("🧠 Memória", () => openSheet("memory", {tab: "cena"})); mk("🔎 Buscar", () => openSheet("find")); mk("📚 Histórias", () => openSheet("stories")); mk("⚙️ Ajustes do app", () => openSheet("settings")); mk("💬 Sair do Modo jogo", () => { closeSheet(); gameToggle(st, false); });
+  const opt = (t, items, cur, fn, hint) => { const w = el("div"), sg = el("div", "seg"); w.append(el("h4", "", t), sg); seg(sg, items, cur, fn); if (hint) w.append(el("p", "hint", hint)); box.append(w); };
+  opt("Escolhas em botão", [["on", "Mostrar"], ["off", "Só escrever"]], st.game.ch === false ? "off" : "on", v => { st.game.ch = v === "on"; persist(); gameRender(); }, "Vêm dentro da própria resposta. Só quando faltam (na abertura da história, por exemplo) o app faz uma consulta curta. Você sempre pode escrever o que quiser.");
+  if (S.char && Object.keys(lookOf(S.char.id).expr || {}).length) opt("Foto de " + S.char.name, [["muda", "Muda com a expressão"], ["fixa", "Sempre a mesma"]], lookOf(S.char.id).fix ? "fixa" : "muda", v => fixFace(S.char, v === "fixa"), "As imagens de expressão continuam guardadas; é só voltar quando quiser.");
+  opt("Texto", [["on", "Aparece aos poucos"], ["off", "De uma vez"]], prefs.gtype === false ? "off" : "on", v => { prefs.gtype = v === "on"; savePrefs(); });
+  opt("Som", [["on", "Ligado"], ["off", "Desligado"]], prefs.gsnd ? "on" : "off", v => { prefs.gsnd = v === "on"; savePrefs(); if (prefs.gsnd) ambUnlock(); else ambStop(); gameHud(st); }, "Som ambiente do lugar (chuva, mar, rua, grilos) e efeitos, criados pelo próprio app.");
+}
+function gameBgDialog(){
+  const st = S.story, pl = gamePlace(st), key = vnorm(pl.n || pl.k), own = (st.game.bg || {})[key];
+  /* tira a imagem deste lugar; apaga o arquivo só se nenhuma outra história (ramo) pode estar usando */
+  const dropBg = () => { const bg = Object.assign({}, st.game.bg), id = bg[key]; delete bg[key]; st.game.bg = bg; if (id && !st.parent && !S.index.stories.some(x => x.parent === st.id) && S.store.delImg) { IMGS.delete(id); enqueue(() => S.store.delImg(id)).catch(() => {}); } };
+  const o = ioOpen("bg", "🖼️ Cenário: " + trunc(pl.n || SCN[pl.k][0], 40), "Este lugar usa o desenho “" + SCN[pl.k][0] + "”" + (own ? ", trocado por uma imagem sua" : "") + ". Você pode pôr uma imagem sua, de preferência em pé (vertical) e sem o personagem. Ela vale para este lugar, nesta história.");
+  const w = el("div", "field"), l = el("label", "", "Ou escolha outro desenho"), s = el("select"); l.htmlFor = "bg-k"; s.id = "bg-k"; Object.entries(SCN).forEach(([k, v]) => { const x = el("option", "", v[0]); x.value = k; s.append(x); }); s.value = pl.k; w.append(l, s); o.body.append(w);
+  s.addEventListener("change", () => { st.game.kd = Object.assign({}, st.game.kd, {[vnorm(pl.n)]: s.value}); dropBg(); persist(); gameRender(); });
+  const f = el("input"); f.type = "file"; f.accept = "image/*"; f.hidden = true; f.id = "bg-file"; o.body.append(f);
+  f.addEventListener("change", async () => { if (!f.files[0]) return; try { const d = await fileToJpeg(f.files[0], 960, .7), id = "g" + rid(); await enqueue(() => S.store.setImg(id, d)); IMGS.set(id, d); dropBg(); st.game.bg = Object.assign({}, st.game.bg, {[key]: id}); persist(); ioClose(); closeSheet(); gameRender(); toast("Cenário trocado para “" + trunc(pl.n, 40) + "”."); } catch { toast("Não consegui usar essa imagem."); } });
+  o.btn("Fechar", ioClose);
+  if (own) o.btn("Voltar ao desenho", () => { dropBg(); persist(); ioClose(); gameRender(); });
+  o.btn("Copiar prompt da imagem", () => copyText("Vertical background illustration for a visual novel game, empty scene with no people: " + (pl.n || SCN[pl.k][0]) + (st.state && filled(st.state.lugar) && st.state.lugar !== pl.n ? " (" + st.state.lugar + ")" : "") + ". World (Portuguese notes): " + trunc(String((S.char && S.char.scenario) || "").replace(/\{\{\w+\}\}/g, "").replace(/\s+/g, " "), 500) + " Time of day: " + {noite: "night", manha: "early morning", dia: "daytime", tarde: "sunset"}[todOf(gameMin(st))] + ". Cinematic, realistic, moody lighting, space at the bottom for a text box, 9:16, no text, no logo, no characters."));
+  o.btn("Usar imagem minha", () => f.click(), "btn sm");
+}
+
+/* som: tudo gerado na hora, nenhum arquivo */
+const AMB = {cx: null, out: null, nodes: [], tick: 0, kind: ""};
+function ambCtx(){ if (AMB.cx) return AMB.cx; try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AMB.cx = new C(); AMB.out = AMB.cx.createGain(); AMB.out.gain.value = .55; AMB.out.connect(AMB.cx.destination); const len = AMB.cx.sampleRate * 3, b = AMB.cx.createBuffer(1, len, AMB.cx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; AMB.noise = b; } catch { return null; } return AMB.cx; }
+function ambUnlock(){ const c = ambCtx(); if (!c) return; if (c.state === "suspended") c.resume().catch(() => {}); AMB.kind = ""; if (S.story) ambStart(S.story); }
+function ambStop(){ clearInterval(AMB.tick); AMB.tick = 0; AMB.kind = ""; AMB.nodes.forEach(n => { try { n.stop && n.stop(); n.disconnect(); } catch {} }); AMB.nodes = []; }
+function ambNoise(type, f, g, q){ const c = AMB.cx, s = c.createBufferSource(), fl = c.createBiquadFilter(), v = c.createGain(); s.buffer = AMB.noise; s.loop = true; fl.type = type; fl.frequency.value = f; if (q) fl.Q.value = q; v.gain.value = 0; v.gain.linearRampToValueAtTime(g, c.currentTime + 1.4); s.connect(fl); fl.connect(v); v.connect(AMB.out); s.start(0, Math.random() * 2); AMB.nodes.push(s, fl, v); return {v, fl}; }
+function ambLfo(param, hz, amt){ const c = AMB.cx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.value = amt; o.connect(g); g.connect(param); o.start(); AMB.nodes.push(o, g); }
+function ambNote(f, t0, dur, g, type, to){ const c = AMB.cx, o = c.createOscillator(), v = c.createGain(), t = c.currentTime + t0; o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(v); v.connect(AMB.out); o.start(t); o.stop(t + dur + .05); }
+function ambStart(st){
+  if (!prefs.gsnd || !AMB.cx || !gameOn(st) || S.view !== "chat") return;
+  const k = gamePlace(st).k, wx = gameWx(st), night = todOf(gameMin(st)) === "noite", id = [k, wx, night].join("|"); if (id === AMB.kind) return; ambStop(); AMB.kind = id;
+  const inside = ["prisao", "hospital", "palco", "boate", "escritorio", "casa"].includes(k), every = (ms, fn) => { clearInterval(AMB.tick); AMB.tick = setInterval(() => { if (!document.hidden) fn(); }, ms); };
+  if (wx === "chuva" || wx === "tempestade") ambNoise(inside ? "lowpass" : "highpass", inside ? 700 : 1400, inside ? .05 : .07);
+  if (wx === "vento" || k === "montanha") ambLfo(ambNoise("bandpass", 420, .1, .9).fl.frequency, .13, 210);
+  if (k === "praia" || k === "agua") { const n = ambNoise("lowpass", 620, .1); ambLfo(n.v.gain, .11, .06); }
+  else if (["cidade", "bairro", "estrada"].includes(k)) { ambNoise("lowpass", 170, .22); every(9000, () => { if (Math.random() < .5) { const n = AMB.cx, s = n.createBufferSource(), f = n.createBiquadFilter(), v = n.createGain(), t = n.currentTime; s.buffer = AMB.noise; f.type = "bandpass"; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(620, t + 1.6); f.frequency.linearRampToValueAtTime(240, t + 3.2); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + 1.6); v.gain.linearRampToValueAtTime(0, t + 3.2); s.connect(f); f.connect(v); v.connect(AMB.out); s.start(t); s.stop(t + 2.95); } }); }
+  else if (["mata", "aldeia", "campo"].includes(k)) { ambNoise("lowpass", 420, .05); every(night ? 1100 : 3800, () => { if (night) { for (let i = 0; i < 4; i++) ambNote(4300, i * .055, .045, .018, "triangle"); } else if (Math.random() < .7) { const b = 1900 + Math.random() * 1300; ambNote(b, 0, .1, .03, "sine", b * 1.35); ambNote(b * 1.1, .15, .12, .025, "sine", b * .85); } }); }
+  else if (k === "boate" || k === "palco") { ambNoise("lowpass", 260, .05); if (k === "boate") every(508, () => ambNote(118, 0, .2, .3, "sine", 44)); }
+  else if (k === "prisao") { ambNoise("lowpass", 120, .2); every(11000, () => { if (Math.random() < .6) { ambNote(310, 0, .5, .05, "square", 190); ambNote(720, .02, .32, .025, "triangle", 510); } }); }
+  else if (inside || k === "castelo") ambNoise("lowpass", 110, .13);
+}
+function sfx(k){
+  if (!prefs.gsnd || !ambCtx() || AMB.cx.state !== "running") return;
+  if (k === "tap") ambNote(620, 0, .05, .06, "triangle");
+  else if (k === "ach") [660, 880].forEach((f, i) => ambNote(f, i * .09, .26, .1, "triangle"));
+  else if (k === "mission") [[392, 0], [523, .13], [659, .26], [784, .42]].forEach(([f, t]) => { ambNote(f, t, .7, .1, "triangle"); ambNote(f / 2, t, .7, .07, "sine"); });
+  else if (k === "bad") [[220, 0], [174, .18]].forEach(([f, t]) => ambNote(f, t, .5, .1, "sawtooth"));
+}
+document.addEventListener("pointerdown", () => { if (prefs.gsnd && S.view === "chat" && gameOn(S.story) && (!AMB.cx || AMB.cx.state !== "running")) ambUnlock(); }, {passive: true});
+document.addEventListener("visibilitychange", () => { if (!AMB.cx) return; if (document.hidden) AMB.cx.suspend().catch(() => {}); else if (prefs.gsnd) AMB.cx.resume().catch(() => {}); });
+window.addEventListener("resize", () => { if (S.view === "chat" && gameOn(S.story)) gameLowPos(); });
+/* convite, uma vez, na conversa normal */
+function gameInvite(st){
+  if (gameOn(st) || LS.get("rp.ginv") || !S.char || !hasAI()) return null; const d = el("div", "g-try"); d.append(el("span", "", "🎮 Novo: jogue esta história no Modo jogo, com cenário, missões e escolhas. A conversa continua igual e dá para voltar quando quiser."));
+  const y = el("button", "btn sm", "Experimentar"); y.type = "button"; y.addEventListener("click", () => { LS.set("rp.ginv", "1"); gameToggle(st, true); }); const n = el("button", "btn ghost sm", "Agora não"); n.type = "button"; n.addEventListener("click", () => { LS.set("rp.ginv", "1"); d.remove(); }); d.append(y, n); return d;
+}
 /* ---------- início ---------- */
 async function cap(name){ try { const c = window.claude; if (!c || typeof c.use !== "function") return null; return await c.use(name); } catch { return null; } }
 async function boot(){
@@ -7538,7 +8335,7 @@ async function boot(){
   S.sample = sample; S.downloads = downloads;
   let uid = null; try { uid = user ? await user.id() : null; } catch {}
   S.store = db && uid ? mkDbStore(db, uid) : mkLocalStore();
-  const loadIx = async () => { const ix = (await S.store.getIndex()) || {}; return {lastId: ix.lastId || null, stories: ix.stories || [], chars: ix.chars || []}; };
+  const loadIx = async () => { const ix = (await S.store.getIndex()) || {}; /* guarda tudo o que o índice traz (expressões, lixeira, conquistas); antes só estes três campos sobreviviam ao reabrir */ return Object.assign({}, ix, {lastId: ix.lastId || null, stories: ix.stories || [], chars: ix.chars || []}); };
   try { S.index = await loadIx(); }
   catch { S.store = mkLocalStore(); S.localNote = true; try { S.index = await loadIx(); } catch { S.index = {lastId:null, stories:[], chars:[]}; } }
   await loadChars();
@@ -7553,6 +8350,6 @@ async function boot(){
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
 if (window.__MESA_TEST && !window.__MESA_REAL_UI) document.documentElement.classList.add("t-all");
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }, buildPdf, applyExtra, charFromBase, renderSelBar, compareVersions, drawMap, openSheet};
+if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get GM(){ return GM; }, fixReply, afterEdit, goalEdit, gameToggle, gameParse, gamePages, gameSpec, gameApply, gamePlace, gameMin, gameWx, sceneSvg, SCN, ACH, achWin, achCheck, todOf, gamePush, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }, buildPdf, applyExtra, charFromBase, renderSelBar, compareVersions, drawMap, openSheet};
 })();
 </script>
