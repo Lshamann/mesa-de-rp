@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(300)
     pg.click('[data-act=quick][data-id=tau]'); settle(pg)
     s0 = story(pg); ok('sim ready after open', s0['sim']['ready'])
-    ok('chip Palavras visível, sem número', pg.is_visible('#b-vocab') and pg.inner_text('#b-vocab').strip() == '📖 Palavras', pg.inner_text('#b-vocab'))
+    ok('chip Palavras visível, sem número', pg.is_visible('#b-vocab') and pg.inner_text('#b-vocab').strip() == 'Palavras', pg.inner_text('#b-vocab'))
 
     send(pg, '*Olho em volta.*')
     s1 = story(pg); ok('R1: estado criado (sem dedo)', corpo(s1) == 'Todos inteiros', corpo(s1))
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     send(pg, '*Aponto o rio.* "Como se diz isso?" *Peço que me ensina.*')
     s4 = story(pg); v4 = s4.get('vocab', [])
     ok('Palavra aprendida (Mabi, Kelvin)', len(v4) == 1 and v4[0]['w'] == 'Mabi' and v4[0]['who'] == 'Kelvin', v4)
-    ok('chip mostra 1', pg.inner_text('#b-vocab').strip() == '📖 Palavras 1', pg.inner_text('#b-vocab'))
+    ok('chip mostra 1', pg.inner_text('#b-vocab').strip() == 'Palavras 1', pg.inner_text('#b-vocab'))
     ok('palavra sublinhada na conversa', pg.locator('#msgs .msg.tau').last.locator('.vw').count() >= 1)
     pg.locator('#msgs .msg.tau').last.locator('.vw').first.click(); pg.wait_for_timeout(150)
     ok('toque mostra o significado', 'água' in pg.inner_text('#toast'), pg.inner_text('#toast'))
@@ -131,7 +131,7 @@ with sync_playwright() as p:
       localStorage.setItem('rp.story.legacy1',JSON.stringify(st)); ix.stories.push({id:'legacy1',title:'Antiga',updated:Date.now()+5000,count:3,chunks:0,charId:st.charId,charName:st.charName}); ix.lastId='legacy1';
       localStorage.setItem('rp.index',JSON.stringify(ix)); localStorage.removeItem('rp.ck.legacy1');})()""")
     pg.reload(); pg.wait_for_timeout(400)
-    pg.click('#b-stories'); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#b-stories').click()"); pg.wait_for_timeout(200)
     pg.locator('#stlist li', has_text='Antiga').locator('button', has_text='Abrir').click(); settle(pg)
     sl = story(pg); ok('antiga aberta (ainda contaminada)', sl['id'] == 'legacy1' and corpo(sl) == 'Diego com o dedo quebrado', corpo(sl))
     pg.click('#b-memory'); pg.wait_for_timeout(200)
@@ -148,7 +148,7 @@ with sync_playwright() as p:
 
     # ---- backup de uma história leva os pontos de volta
     bj = pg.evaluate("""(async()=>{const r = await new Promise(res=>{const o=navigator.clipboard; res(null)}); return null})()""")
-    pg.click('#b-stories'); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#b-stories').click()"); pg.wait_for_timeout(200)
     pg.evaluate("window.__clip=null; navigator.clipboard.writeText = async t => { window.__clip = t; };")
     pg.click('#b-copy-json'); pg.wait_for_timeout(500)
     clip = pg.evaluate("window.__clip")

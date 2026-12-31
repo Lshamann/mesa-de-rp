@@ -15,18 +15,17 @@ with sync_playwright() as p:
     ok(not pg.evaluate("document.documentElement.classList.contains('t-all')"), 'interface de verdade (sem t-all)')
     # novidades não aparecem para quem nunca usou o app
     ok(not pg.query_selector('#lib .newsnote'), 'sem cartão de novidades na primeira vez')
-    ok(pg.query_selector('#lib .hero p') is not None, 'primeira vez: texto de boas-vindas')
+    ok(pg.query_selector('#lib .capa .cq') is not None, 'primeira vez: texto de boas-vindas')
     # cartão: só Jogar e ⋯ à vista
     cid = pg.evaluate("document.querySelector('#lib .pc [data-act=quick]').dataset.id")
     card = '#lib .pc[data-id="%s"]' % cid
-    ok(pg.query_selector(card + ' [data-act=dup]') is not None, 'cartão de teste tem Duplicar (existe, mesmo escondido)')
-    ok(vis(pg, card + ' [data-act=quick]') and vis(pg, card + ' [data-act=card-more]'), 'cartão mostra Jogar e ⋯ Mais')
-    ok(not vis(pg, card + ' [data-act=dup]'), 'Duplicar escondido até abrir o ⋯')
+    ok(vis(pg, card + ' [data-act=quick]') and vis(pg, card + ' [data-act=card-more]'), 'cartão mostra Jogar e ⋯')
+    ok(not vis(pg, '#cmenu'), 'Duplicar escondido até abrir o ⋯')
     pg.click(card + ' [data-act=card-more]'); pg.wait_for_timeout(150)
-    ok(vis(pg, card + ' [data-act=dup]') and vis(pg, card + ' [data-act=play]'), '⋯ Mais mostra as outras opções')
-    h = pg.evaluate("s => document.querySelector(s).getBoundingClientRect().height", card + ' [data-act=dup]')
+    ok(vis(pg, '#cmenu [data-act=dup]') and vis(pg, '#cmenu [data-act=play]'), '⋯ mostra as outras opções')
+    h = pg.evaluate("s => document.querySelector(s).getBoundingClientRect().height", '#cmenu [data-act=dup]')
     ok(h >= 36, f'botões do cartão com altura de dedo ({round(h)} px)')
-    ok(not pg.evaluate("s => [...document.querySelectorAll(s + ' .badge')].some(x => x.textContent === 'Personagem')", card), 'sem o selo repetido "Personagem"')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(100); ok(not vis(pg, '#cmenu') and pg.evaluate("document.activeElement.className") == 'cmore', 'Esc fecha a folha e devolve o foco ao ⋯')
     # história
     pg.click(card + ' [data-act=quick]'); pg.wait_for_timeout(1500)
     for t in ['Oi.', 'Tudo bem?']:
@@ -105,8 +104,8 @@ with sync_playwright() as p:
     pg.evaluate(M + ".S.story.sim = Object.assign(" + M + ".S.story.sim || {}, {on: true}); " + M + ".openStory && 0")
     # biblioteca de quem já usa
     pg.click('#b-home'); pg.wait_for_timeout(600)
-    ok(pg.query_selector('#lib .hero p') is None, 'quem já joga não vê o texto de boas-vindas')
-    sub = pg.inner_text('#lib .cont small')
-    ok(sub.startswith('Tau'), f'"Continuar" mostra com quem é a história ({sub[:30]})')
+    ok('Sua primeira mesa' not in pg.inner_text('#lib'), 'quem já joga não vê o texto de boas-vindas')
+    sub = pg.inner_text('#lib .capa p')
+    ok('Tau' in sub, f'"Continuar" mostra com quem é a história ({sub[:30]})')
     print('errors', errs)
     ok(not errs, 'sem erros de página')

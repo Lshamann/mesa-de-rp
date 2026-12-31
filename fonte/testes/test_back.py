@@ -78,7 +78,7 @@ def t_tempo(b):
     print('== Avançar tempo e mundo que anda')
     MUNDO = lambda t: 'Você mantém vivo o mundo' in t; FATO = lambda t: json.dumps({'fatos': ['Neema consertou a rede.']}) if MUNDO(t) else '- Resumo. ' * 30 if RESUMO(t) else None
     pr = Prov(); pr.hang = MUNDO; pg = page(b, pr); imp(pg, story('sa', 5), story('sb', 5)); opn(pg, 'sa')
-    salto = lambda q=None: ((q or pg).evaluate("document.querySelector('#timemenu button').click()"), (q or pg).wait_for_timeout(500))
+    salto = lambda q=None: ((q or pg).evaluate("document.querySelector('#timemenu button:not(.sq)').click()"), (q or pg).wait_for_timeout(500))
     n = lambda i: ev(pg, "return (await S.store.getStory(A)).messages.length", i)
     salto(); ok(len(pr.held) == 1 and pg.is_visible('#b-stop'), 'o mundo está pensando e Parar aparece'); pg.evaluate("window.__mesa.loadStory('sb')"); pg.wait_for_timeout(300); pr.held.pop().fulfill(status=200, headers=dict(H, **{'Content-Type': 'application/json'}), body=json.dumps({'choices': [{'message': {'content': '{"fatos":["Choveu."]}'}, 'finish_reason': 'stop'}]})); pr.hang = lambda t: False
     pg.wait_for_timeout(1500); r = [n('sa'), n('sb')]; ok(r[1] == 5, f'abrir outra história no meio: o salto não cai nela {r}'); ok(r[0] == 7, 'e acontece na história certa')
@@ -262,6 +262,78 @@ def t_espaco(b):
         if len(visto) > 2: break
     ok([len(x) for x in visto] == [4, 3, 2] and visto[1] == ['b1', 'b2', 'b3'] and visto[2] == ['b2', 'b3'], f'sem espaço: sai um conjunto por vez, o da história mais parada primeiro {visto}')
     ok(len(avisos) == 2 and 'Campanha 0' in avisos[0] and 'Campanha 1' in avisos[1], f'e diz qual {avisos[:1]}'); ok(ev(pg, "const s = await S.store.getStory('b3'); return s.messages.length === S.story.messages.length"), 'e o que está sendo jogado foi salvo'); pg.context.close()
+
+# imagem inventada: manchas e ruído, para pesar como foto de verdade
+IMAGEM = """const img = async (w, h, seed, tipo) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h); let n = seed; for (let i = 0; i < d.data.length; i += 4) { n = (n * 1103515245 + 12345) & 0x7fffffff; const g = (i / 4 / w | 0) / h * 160 + (n % 90); d.data[i] = g; d.data[i + 1] = (g + seed * 40) % 255; d.data[i + 2] = 200 - g / 2; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return await new Promise(r => c.toBlob(r, tipo || 'image/jpeg', .95)); };
+  const ficha = (id, name) => ({id, name, role: 'char', description: 'Pessoa inventada, 40 anos.', openings: [{id: 'o', label: 'A', text: '*Chega.*'}], updated: 5}); const dim = async d => { const b = await createImageBitmap(await (await fetch(d)).blob()); return [b.width, b.height]; };"""
+def t_foto(b):
+    print('== foto de cena')
+    pg = page(b, Prov(), ctx=32000); n0 = len(errs)
+    foto = lambda q, id: ev(q, "const c = S.chars.get(A), f = c && M.fotoOf(c); return f ? {x: f.x, y: f.y, d: await S.store.getImg(f.id), id: f.id} : null", id)
+    ev(pg, IMAGEM + "await M.importAllObj({format: 'mesa-rp-all-v1', chars: [Object.assign(ficha('p1', 'Nara Teste'), {portrait: 'data:image/jpeg;base64,/9j/4AAQ'}), ficha('p2', 'Ivo Teste')], stories: []}); S.view = 'library'; M.renderLibrary()")
+    ok(foto(pg, 'p1') is None and foto(pg, 'p2') is None, 'personagem antigo, com ou sem retrato: sem foto de cena e sem erro')
+    import base64
+    arq = lambda w, h, s, t='image/jpeg': base64.b64decode(ev(pg, IMAGEM + "const f = await img(...A); return await new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result.split(',')[1]); q.readAsDataURL(f); })", [w, h, s, t]))
+    envia = lambda dados: (pg.set_input_files('#f-img', {'name': 'a.jpg', 'mimeType': 'image/jpeg', 'buffer': dados}), pg.wait_for_timeout(900))
+    salva = lambda: (pg.click('#e-save'), pg.wait_for_timeout(700))
+    ev(pg, "M.openEditor(S.chars.get('p1'))"); envia(arq(1600, 2400, 3)); salva(); f = foto(pg, 'p1'); teto = 220000 if CLAUDE else 130000
+    ok(f and (f['x'], f['y']) == (50, 20) and len(f['d']) <= teto, f'enviar o retrato guarda a foto grande, enquadrada no alto e no meio ({len(f["d"]) if f else 0} caracteres)')
+    if not f: return
+    w = ev(pg, IMAGEM + "return await dim(A)", f['d']); ficha = ev(pg, "return JSON.stringify(await S.store.getChar('p1'))"); ok(w[0] <= 640 and w[1] <= 960 and w[0] >= 480 and abs(w[1] / w[0] - 1.5) < .01, f'medida {w}'); ok(f['d'][3000:3200] not in ficha and len(ficha) < 80000, f'fora da ficha ({len(ficha)} caracteres)')
+    ok(ev(pg, "return await M.fotoCenaSet(S.chars.get('p1'), {x: 30, y: 140})") and [foto(pg, 'p1')[k] for k in 'xy'] == [30, 100], 'muda só o enquadramento, dentro de 0 a 100')
+    r = ev(pg, IMAGEM + "const c = S.chars.get('p1'), a = c.portrait; const ok = await M.fotoCenaSet(c, {file: await img(900, 1400, 5)}); return [ok, c.portrait === a]"); g = foto(pg, 'p1'); ok(r == [True, True] and g['d'] != f['d'] and ev(pg, "return await S.store.getImg(A)", f['id']) is None, 'trocar só a foto: retrato igual, foto velha apagada')
+    # outra foto, pequena demais; depois sem retrato
+    ev(pg, "M.openEditor(S.chars.get('p1'))"); envia(arq(200, 300, 7)); salva(); ok(foto(pg, 'p1') is None and ev(pg, "return await S.store.getImg(A)", g['id']) is None and ev(pg, "return S.chars.get('p1').portrait.length > 500"), 'retrato novo e pequeno: a foto do antigo não fica valendo')
+    ev(pg, "M.openEditor(S.chars.get('p1'))"); envia(arq(1200, 1800, 9)); pg.click('#e-cancel'); pg.wait_for_timeout(300); pg.click('#io button:has-text("Descartar")'); pg.wait_for_timeout(300); ok(foto(pg, 'p1') is None, 'sair sem salvar não troca a foto')
+    ev(pg, "M.openEditor(S.chars.get('p1'))"); envia(arq(1200, 1800, 9)); salva(); f = foto(pg, 'p1'); ok(bool(f), 'troca de novo')
+    ev(pg, "M.setLook('p1', {voice: {rate: 1.2}})"); ok(foto(pg, 'p1')['id'] == f['id'], 'mudar a voz não perde a foto')
+    # arquivo da ficha, cópia e backup
+    j = ev(pg, "return await M.cardJSON(S.chars.get('p1'))"); c2 = page(b, Prov()); ev(c2, "await M.importText(A)", j); c2.click('#e-save'); c2.wait_for_timeout(700); id2 = ev(c2, "return [...S.chars.values()].find(c => c.name === 'Nara Teste').id"); h = foto(c2, id2); ok(h and h['d'] == f['d'], 'a ficha em arquivo leva retrato e foto, e outro aparelho recebe'); c2.context.close()
+    ev(pg, "S.view = 'library'; M.renderLibrary(); (document.querySelector('#lib .pc[data-id=p1] .cmore').click(), document.querySelector('#cmenu [data-act=dup]').click())"); pg.wait_for_timeout(400); salva(); r = ev(pg, "const c = [...S.chars.values()].find(c => /cópia/.test(c.name)); return c && c.id"); h = foto(pg, r); ok(h and h['d'] == f['d'] and h['id'] != f['id'], 'duplicar leva a foto, em cópia própria')
+    imp(pg, story('sf', 5, charId='p1', charName='Nara Teste')); opn(pg, 'sf'); tudo = ev(pg, "return await M.allJSON()")
+    c2 = page(b, Prov()); ev(c2, "await M.importAllObj(JSON.parse(A))", tudo); h = foto(c2, 'p1'); ok(h and h['d'] == f['d'] and h['x'] == f['x'], 'backup completo restaura a foto'); c2.context.close()
+    um = ev(pg, "return await M.backupJSON()"); c2 = page(b, Prov()); ev(c2, "await M.importBackupObj(JSON.parse(A))", um); h = foto(c2, 'p1'); ok(h and h['d'] == f['d'], 'backup de uma história também'); c2.context.close()
+    # Lixeira
+    apaga = "S.view = 'library'; M.renderLibrary(); document.querySelector('#lib .pc[data-id=p1] .cmore').click(); const b = () => document.querySelector('#cmenu [data-act=del]'); b().click(); b().click();"
+    ev(pg, apaga); pg.wait_for_timeout(400); ok(ev(pg, "return !S.chars.has('p1') && !!(await S.store.getImg(A))", f['id']), 'na Lixeira a foto fica guardada'); ev(pg, "await M.trashRestore('p1')"); h = foto(pg, 'p1'); ok(h and h['id'] == f['id'], 'restaurar traz a foto')
+    ev(pg, apaga); pg.wait_for_timeout(400); ev(pg, "await M.trashPurge(true)"); r = ev(pg, "const ix = await S.store.getIndex(); return [await S.store.getImg(A), !!(ix.looks || {}).p1]", f['id']); ok(r == [None, False], f'apagar de vez leva a foto e o registro {r}')
+    # dois aparelhos
+    r = ev(pg, "const a = {q: {upd: 5, voice: 1, foto: {id: 'n', upd: 9}}, z: {upd: 1}}, b = {q: {upd: 7, voice: 2, foto: {id: 'v', upd: 3}}, w: {upd: 1, foto: {id: 'k', upd: 1}}}; return [M.mergeLooks(a, b), M.mergeLooks(b, a)].map(o => [o.q.voice, o.q.foto.id, !!o.z, o.w.foto.id])"); ok(r == [[2, 'n', True, 'k']] * 2, f'juntar dois aparelhos: voz mais nova e foto mais nova, cada uma pela sua data {r}')
+    if CLAUDE:
+        r = ev(pg, "const v = JSON.stringify([...window.__db.values()].map(x => JSON.stringify(x).length).sort((a, b) => b - a)[0]); return Number(v)"); ok(r < 235000, f'nenhum documento da nuvem passa do limite (maior: {r})')
+    else:
+        ev(pg, IMAGEM + "await M.importAllObj({format: 'mesa-rp-all-v1', chars: [ficha('p9', 'Rita Teste')], stories: []}); const t = () => Object.keys(localStorage).reduce((a, k) => a + k.length + localStorage[k].length, 0); while (t() < .76 * 5242880) localStorage.setItem('zz' + Math.random(), 'x'.repeat(50000)); M.openEditor(S.chars.get('p9'))"); envia(arq(1600, 2400, 11)); salva()
+        ok(foto(pg, 'p9') is None and ev(pg, "return S.chars.get('p9').portrait.length > 500") and 'ficou só o retrato' in pg.inner_text('#toast'), 'navegador quase cheio: avisa, salva a ficha e fica o retrato'); ok(ev(pg, "return Object.keys(localStorage).reduce((a, k) => a + k.length + localStorage[k].length, 0) / 5242880") < .8, 'e não passa dos 80%')
+        ev(pg, "await M.importAllObj(JSON.parse(A))", tudo); ok('foto grande não coube' in pg.inner_text('#toast') or 'fotos grandes não couberam' in pg.inner_text('#toast'), 'importar sem espaço para a foto também avisa'); ok(ev(pg, "return S.index.stories.length") >= 1, 'e as histórias entram')
+    pg.context.close()
+
+def t_onde(b):
+    print('== lugar e hora no índice')
+    pg = page(b, Prov(), ctx=32000); meta = lambda i: ev(pg, "return ((await S.store.getIndex()).stories.find(x => x.id === A) || {})", i)
+    J = lambda **k: {'lugar': 'Praia do Norte', 'tipo': 'praia', 'clima': 'limpo', 'hora': '07:20', 'ch': [], **k}
+    a = story('ga', 5, 200, game={'on': True, 'at': 'Praia do Norte', 'pl': [], 'kd': {}}, clock={'day': 3, 'min': 440}); a['messages'][4]['gv'] = {'0': J()}
+    c = story('tx', 5, 200, state={'lugar': 'Oficina da vila', 'hora': 'fim de tarde'}); v = story('vz', 5, 200)
+    imp(pg, a, c, v); o = {i: meta(i).get('onde') for i in ('ga', 'tx', 'vz')}
+    ok(o['ga'] and {k: o['ga'][k] for k in ('lugar', 'tipo', 'dia', 'hora', 'periodo')} == {'lugar': 'Praia do Norte', 'tipo': 'praia', 'dia': 3, 'hora': '07:20', 'periodo': 'manha'}, f"Modo jogo: {o['ga']}")
+    ok(o['tx'] and o['tx']['lugar'] == 'Oficina da vila' and o['tx']['hora'] == '' and o['tx']['quando'] == 'fim de tarde' and o['tx']['periodo'] == 'tarde', f"modo de texto, sem relógio: {o['tx']}"); ok(o['vz'] and o['vz']['lugar'] == '' and o['vz']['dia'] == 0, 'história sem lugar anotado: vazio, sem erro')
+    ok(len(json.dumps(o['ga'])) < 200, 'resumo pequeno')
+    # história antiga: sem o campo, ganha ao abrir, sem virar mudança
+    ev(pg, "S.index.stories.forEach(m => { delete m.onde; }); await S.store.setIndex(S.index); " + ("[...window.__db.entries()].forEach(([k, v]) => { if (v.stories) v.stories.forEach(m => { delete m.onde; }); }); S.index.stories.forEach(m => { delete m.onde; });" if CLAUDE else '')); ok('onde' not in meta('ga'), 'índice antigo, sem o campo')
+    opn(pg, 'ga'); pg.wait_for_timeout(900); m = meta('ga'); ok((m.get('onde') or {}).get('lugar') == 'Praia do Norte' and m['updated'] == 1000 and 'onde' not in ev(pg, "return await S.store.getStory('ga')"), 'ganha ao abrir, e a data da história não muda'); ok('onde' not in meta('vz'), 'as outras esperam ser abertas')
+    ev(pg, "S.story.messages[4].gv[0] = Object.assign({}, S.story.messages[4].gv[0], {lugar: 'Mercado', tipo: 'bairro'}); S.story.clock = {day: 4, min: 1290}; M.persist(true)"); pg.wait_for_timeout(500); w = meta('ga')['onde']; ok((w['lugar'], w['dia'], w['hora'], w['periodo']) == ('Mercado', 4, '21:30', 'noite'), f'atualiza ao salvar {w}')
+    r = ev(pg, "const v = {stories: [{id: 'a', updated: 5}, {id: 'b', updated: 5, onde: {lugar: 'aqui'}}], chars: []}; M.mergeIndex(v, {stories: [{id: 'a', updated: 5, onde: {lugar: 'lá'}}, {id: 'b', updated: 5}], chars: []}, 0); return v.stories.map(x => x.onde.lugar)"); ok(r == ['lá', 'aqui'], 'aparelho com índice antigo não apaga o campo do outro')
+    ev(pg, "delete S.index.stories.find(x => x.id === 'ga').onde; for (const v of ['texto', 5, [1], {lugar: {a: 1}}]) { S.index.stories.find(x => x.id === 'vz').onde = v; M.renderLibrary(); }"); pg.context.close()
+
+def t_telas(b):
+    print('== o que as telas pegam')
+    pg = page(b, Prov(), ctx=32000)
+    r = ev(pg, IMAGEM + """await M.importAllObj({format: 'mesa-rp-all-v1', stories: [], chars: [ficha('p1', 'Nara Teste'), Object.assign(ficha('p2', 'Ivo Teste'), {portrait: 'data:image/jpeg;base64,/9j/4AAQ'}), Object.assign(ficha('p3', 'Rita Teste'), {portrait: await M.fileToPortrait(await img(900, 1400, 3))})]});
+      const c = i => S.chars.get(i), o = []; o.push(await M.fotoCena(c('p1')), await M.fotoCena(null), await M.fotoCena(c('p2'))); await M.fotoCenaSet(c('p3'), {file: await img(900, 1400, 5), x: 35}); const f = await M.fotoCena(c('p3')); o.push([f.own, f.pos, f.src !== c('p3').portrait, f.src.length > c('p3').portrait.length]);
+      const id = M.fotoOf(c('p3')).id; await S.store.delImg(id); S.index.looks.p3.foto.id = 'sumiu'; const g = await M.fotoCena(c('p3')); o.push([g.own, g.src === c('p3').portrait, g.pos]); return o;""")
+    ok(r[0] is None and r[1] is None, 'sem imagem: null'); ok(r[2] == {'src': 'data:image/jpeg;base64,/9j/4AAQ', 'x': 50, 'y': 20, 'pos': '50% 20%', 'own': False}, 'personagem antigo: o retrato, no enquadramento padrão'); ok(r[3] == [True, '35% 20%', True, True], f'com foto de cena: ela, com o enquadramento {r[3]}'); ok(r[4] == [False, True, '50% 20%'], 'imagem que sumiu do aparelho: volta ao retrato')
+    imp(pg, story('ga', 5, 200, state={'lugar': 'Praia do Norte'}, clock={'day': 3, 'min': 440}), story('tx', 5, 200, state={'lugar': 'Oficina', 'hora': 'fim de tarde'}), story('vz', 5, 200))
+    r = ev(pg, "S.index.stories.find(x => x.id === 'vz').onde = [1]; return ['ga', 'tx', 'vz', 'nada'].map(M.storyWhere)"); ok(r[0]['texto'] == 'Praia do Norte · Dia 3, 07:20' and r[0]['tipo'] == 'praia' and r[0]['periodo'] == 'manha', f'lugar e hora sem abrir {r[0]}'); ok(r[1]['texto'] == 'Oficina · fim de tarde', 'hora só em palavras também serve'); ok(r[2] is None and r[3] is None, 'sem saber: null')
+    opn(pg, 'ga'); ok(ev(pg, "S.story.clock = {day: 5, min: 60}; return M.storyWhere('ga').texto") == 'Praia do Norte · Dia 5, 01:00', 'história aberta: vale o que está na tela, antes de salvar'); pg.context.close()
 
 SO_API = {'chave', 'espaco'}
 BLOCOS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('t_')}

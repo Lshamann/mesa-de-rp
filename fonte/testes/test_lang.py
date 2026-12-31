@@ -22,7 +22,7 @@ with sync_playwright() as p:
     h = head()
     ok('LÍNGUA DAS FALAS' in h and 'têm inglês como língua nativa' in h and 'troque por inglês' in h, 'prompt troca a língua nativa')
     ok('Língua das falas: inglês' in tail(), 'lembrete no fim do prompt')
-    ok('🗣️ inglês' in pg.inner_text('#h-sub'), 'cabeçalho mostra a língua')
+    ok('inglês' in pg.inner_text('#h-sub'), 'cabeçalho mostra a língua')
     ok(ev("return M.trLang();") == 'inglês', 'Traduzir passa a usar a língua escolhida')
     pg.click('#b-lang'); pg.wait_for_timeout(150); pg.click('#langmenu [data-lg="português"]'); pg.wait_for_timeout(200)
     h = head()
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     # tela de início: começa já em inglês e a abertura é passada para a língua
     pg.click('#b-back') if pg.query_selector('#b-back') and pg.is_visible('#b-back') else None
     pg.wait_for_timeout(300)
-    pg.evaluate("document.querySelector('[data-act=play][data-id=tau]').click()"); pg.wait_for_timeout(500)
+    pg.evaluate("(document.querySelector('#lib .pc[data-id=tau] .cmore').click(), document.querySelector('#cmenu [data-act=play]').click())"); pg.wait_for_timeout(500)
     ok(pg.is_visible('#s-lang'), 'tela de início tem a língua das falas')
     pg.select_option('#s-lang', 'inglês'); pg.fill('#s-name', 'Kelvin')
     pg.click('#setup-form button[type=submit]'); pg.wait_for_timeout(1500)

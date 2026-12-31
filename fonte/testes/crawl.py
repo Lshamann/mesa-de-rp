@@ -25,14 +25,15 @@ URL = 'https://artifact.test/'
 LIST = """() => [...document.querySelectorAll('button, a[href], [data-act], summary, .chip')].filter(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); if (!(r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.disabled && !e.closest('[hidden]') && !e.closest('[inert]') && !(() => { let n = e.parentElement, first = true; while (n) { if (n.tagName === 'DETAILS' && !n.open && !(first && e.tagName === 'SUMMARY')) return true; first = false; n = n.parentElement; } return false; })())) return false; e.scrollIntoView({block:'center'}); const q = e.getBoundingClientRect(); const t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && (e === t || e.contains(t) || t.contains(e)); })
   .map((e, i) => { e.setAttribute('data-ci', i); return {i, id: e.id || '', tag: e.tagName, act: e.dataset.act || e.dataset.mx || e.dataset.vx || e.dataset.px || e.dataset.lx || e.dataset.dx || e.dataset.sy || e.dataset.ty || e.dataset.sx || '', txt: (e.textContent || e.title || e.getAttribute('aria-label') || '').trim().slice(0, 40)}; })"""
 def open_story(pg):
-    pg.click('#b-stories'); pg.wait_for_timeout(250); pg.locator('#stlist li').first.locator('button', has_text='Abrir').click(); pg.wait_for_timeout(700)
+    pg.evaluate("document.querySelector('#b-stories').click()"); pg.wait_for_timeout(250); pg.locator('#stlist li').first.locator('button', has_text='Abrir').click(); pg.wait_for_timeout(700)
 def sheet(btn, pre=None):
     def f(pg):
         open_story(pg)
         if pre: pg.click(pre); pg.wait_for_timeout(150)
-        pg.click(btn); pg.wait_for_timeout(350)
+        # Histórias não fica no topo do Roteiro no celular: chega pelo menu
+        pg.evaluate("document.querySelector('#b-stories').click()") if btn == '#b-stories' else pg.click(btn); pg.wait_for_timeout(350)
     return f
-def card_more(pg): pg.locator('#lib .pc:has([data-act=edit]) [data-act=card-more]').first.click(); pg.wait_for_timeout(150)
+def card_more(pg): pg.locator('#lib .pc [data-act=card-more]').first.click(); pg.wait_for_timeout(350)
 def guia(pg): sheet('#b-vocab', '#b-tools')(pg); pg.locator('#guide > summary').click(); pg.wait_for_timeout(250)
 def look(pg): card_more(pg); pg.locator('#lib [data-act=look]').first.click(); pg.wait_for_timeout(350)
 def editor(pg): card_more(pg); pg.locator('#lib [data-act=edit]').first.click(); pg.wait_for_timeout(500)
@@ -43,7 +44,7 @@ def settings_all(pg): sheet('#b-settings')(pg); pg.evaluate("document.querySelec
 def mem_tab(t):
     def f(pg): sheet('#b-memory')(pg); pg.click('#mtabs [data-tab=%s]' % t); pg.wait_for_timeout(200)
     return f
-def ficha(pg): mem_tab('hist')(pg); pg.locator('#sh-memory button', has_text='ficha').first.click(); pg.wait_for_timeout(350)
+def ficha(pg): mem_tab('hist')(pg); pg.locator('#sh-memory button', has_text='Ver ou ligar').or_(pg.locator('#sh-memory button', has_text='Abrir')).first.click(); pg.wait_for_timeout(350)
 def jogo(pg):
     open_story(pg); pg.evaluate("window.__game = {lugar:'Cais', tipo:'agua', dia:2, hora:'18:00', clima:'limpo', vinculo:{confianca:40, afeto:40, tensao:40, porque:'x'}, calor:2, nova_missao:'Achar o barco', escolhas:['*Entro.*', '*Saio.*', '*Espero.*']}")
     if pg.is_visible('#b-game'): pg.click('#b-game')
@@ -57,9 +58,9 @@ def conquistas(pg): pausa(pg); pg.click('.gmenu button:has-text("Conquistas")');
 # CRAWL_PARTE=0/2 roda só metade dos estados (para rodar em paralelo)
 PARTE = tuple(int(x) for x in os.environ['CRAWL_PARTE'].split('/')) if os.environ.get('CRAWL_PARTE') else None
 STATES = [('Modo jogo', jogo), ('Modo jogo: Pausa', pausa), ('Modo jogo: Conquistas', conquistas), ('biblioteca', lambda pg: None), ('biblioteca ⋯', card_more), ('início', setup), ('conversa', open_story), ('conversa ⋯', msg_more), ('conversa ＋', tray_open), ('painel Histórias', sheet('#b-stories')),
-          ('painel Memória', sheet('#b-memory')), ('Memória: Cena agora', mem_tab('cena')), ('Memória: Pessoas e lore', mem_tab('gente')), ('Memória: Desta história', mem_tab('hist')),
+          ('painel Memória', sheet('#b-memory')), ('Memória: Cena agora', mem_tab('cena')), ('Memória: Pessoas e lugares', mem_tab('gente')), ('Memória: Desta história', mem_tab('hist')),
           ('painel Ajustes', sheet('#b-settings')), ('Ajustes abertos', settings_all),
-          ('painel Ficha', ficha), ('painel Palavras', sheet('#b-vocab', '#b-tools')), ('guia aberto', guia), ('painel Rosto e voz', look), ('editor', editor)]
+          ('painel Status', ficha), ('painel Palavras', sheet('#b-vocab', '#b-tools')), ('guia aberto', guia), ('painel Rosto e voz', look), ('editor', editor)]
 only = sys.argv[2] if len(sys.argv) > 2 else None
 report = []
 with sync_playwright() as p:
@@ -73,7 +74,7 @@ with sync_playwright() as p:
     load(); pg.evaluate("sessionStorage.clear()"); load()
     pg.locator('#lib .pc[data-id=tau] [data-act=card-more]').click(); pg.locator('#lib [data-act=dup][data-id=tau]').click(); pg.wait_for_timeout(400); pg.click('#e-save'); pg.wait_for_timeout(600)
     pg.click('#b-home') if pg.is_visible('#b-home') and not pg.is_visible('#v-library') else None; pg.wait_for_timeout(300)
-    pg.locator('[data-act=quick][data-id=tau]').click(); pg.wait_for_timeout(1500)
+    pg.locator('#lib .pc [data-act=quick][data-id=tau]').click(); pg.wait_for_timeout(1500)
     for t in ['*Olho em volta.*', '*Mostro as mãos.*']: pg.fill('#in', t); pg.click('#b-send'); pg.wait_for_timeout(2600)
     seed = pg.evaluate("sessionStorage.getItem('__mockdb')")
     print('semente ok, erros até aqui:', errs + (pg.evaluate("window.__errs || []")))
@@ -92,6 +93,7 @@ with sync_playwright() as p:
             m = [c for c in cur if (c['id'], c['act'], c['txt']) == (it['id'], it['act'], it['txt'])]
             if not m: continue
             errs.clear(); pg.evaluate("window.__errs = []; window.__fx = []; window.__mut = 0; window.__mo && window.__mo.disconnect(); window.__mo = new MutationObserver(l => { window.__mut += l.length; }); window.__mo.observe(document.body, {subtree:true, childList:true, attributes:true, characterData:true}); window.__sv0 = window.__saved.length; window.__c0 = window.__calls.length;")
+            if it['id'] in ('b-stories', 'b-settings', 'b-models', 'b-lock'): pg.evaluate("() => { const s = document.querySelector('#v-library .scroll'); if (s) s.scrollTop = 0; }"); pg.wait_for_timeout(250)  # o topo do menu some ao rolar
             try: pg.locator('[data-ci="%d"]' % m[0]['i']).click(timeout=2500, no_wait_after=True)
             except Exception as e: report.append((name, it, 'NÃO CLICÁVEL')); print('ACHADO [%s] #%s {%s} "%s" -> NÃO CLICÁVEL' % (name, it['id'], it['act'], it['txt']), flush=True); continue
             pg.wait_for_timeout(1900)

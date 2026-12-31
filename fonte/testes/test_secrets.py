@@ -26,7 +26,7 @@ with sync_playwright() as p:
     turns = last_main(); u = [t for t in turns if t['role'] == 'user'][-1]['content']
     ok('[EM SEGREDO: ' + name + ' faz isto escondido' in u and 'Visto a máscara' in u, 'ação vai marcada como segredo para o narrador')
     ok(pg.is_hidden('#secpill') and pg.get_attribute('#b-secret', 'aria-pressed') == 'false', 'vale só para uma mensagem')
-    ok('🤫 Em segredo' in pg.inner_text('#msgs'), 'mensagem mostra a marca')
+    ok('Em segredo' in pg.inner_text('#msgs'), 'mensagem mostra a marca')
     ok(ev("return M.S.story.messages[M.S.story.messages.length - 2].secret;") is True, 'marca guardada na mensagem')
 
     # anotador cria o segredo

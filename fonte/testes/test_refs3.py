@@ -13,7 +13,7 @@ with sync_playwright() as p:
     # novidades: quem nunca usou não vê; quem já tem história vê
     ok(pg.query_selector('.newsnote') is None, 'primeira vez: sem novidades')
     pg.evaluate("localStorage.removeItem('rp.news')"); ev("M.S.index.stories.push({id:'x1', charId:'tau', title:'Velha', updated: Date.now(), count: 3}); M.renderLibrary();"); pg.wait_for_timeout(200)
-    ok(pg.is_visible('.newsnote') and 'Novidades' in pg.inner_text('.newsnote'), 'biblioteca mostra as novidades')
+    ok(pg.is_visible('.newsnote') and 'novidades' in pg.inner_text('.newsnote'), 'biblioteca mostra as novidades')
     pg.click('.newsnote summary'); pg.wait_for_timeout(100)
     ok('Modo jogo' in pg.inner_text('.newsnote'), 'lista abre com as novidades')
     pg.click('[data-act=news-ok]'); pg.wait_for_timeout(200)
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     ok(pg.query_selector('.newsnote') is None, 'continua escondido depois de recarregar')
 
     # começo personalizado
-    pg.evaluate("document.querySelector('[data-act=play][data-id=tau]').click()"); pg.wait_for_timeout(500)
+    pg.evaluate("(document.querySelector('#lib .pc[data-id=tau] .cmore').click(), document.querySelector('#cmenu [data-act=play]').click())"); pg.wait_for_timeout(500)
     ok(pg.is_visible('#s-custom'), 'tela de início tem campo de começo próprio')
     pg.fill('#s-name', 'Kelvin')
     pg.fill('#s-custom', 'Uma viagem de 12 amigos para um sítio; Tau está lá e eu chego atrasado.')

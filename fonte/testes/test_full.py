@@ -116,7 +116,7 @@ def _bloqueio(como, fora, grace=0):
     if como == 'link': pg.evaluate("() => { const a = document.createElement('a'); a.target = '_blank'; a.href = '#x'; a.addEventListener('click', e => e.preventDefault()); document.body.append(a); a.click(); a.remove(); }")
     if como == 'arquivo':
         with pg.expect_file_chooser(): pg.click('#lib [data-act=import]')
-    if como == 'download': pg.click('#b-stories'); pg.evaluate("document.querySelector('#b-all-json').closest('details') && (document.querySelector('#b-all-json').closest('details').open = true)"); pg.click('#b-all-json'); pg.wait_for_timeout(500)
+    if como == 'download': pg.evaluate("document.querySelector('#b-stories').click()"); pg.evaluate("document.querySelector('#b-all-json').closest('details') && (document.querySelector('#b-all-json').closest('details').open = true)"); pg.click('#b-all-json'); pg.wait_for_timeout(500)
     pg.evaluate("window.__sai()"); veu = pg.evaluate("/locked|veil/.test(document.documentElement.className)"); pg.evaluate("s => window.__volta(s)", fora)
     return [veu, pg.is_visible('#lock'), pg.evaluate("document.documentElement.classList.contains('veil')")]
 @caso

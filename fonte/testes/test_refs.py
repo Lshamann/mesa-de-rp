@@ -61,7 +61,7 @@ with sync_playwright() as p:
     pg.click('#twistmenu [data-tw="Revelação"]'); pg.wait_for_timeout(1800)
     t = last_main()
     ok('REVIRAVOLTA' in t and 'segredo' in t, 'reviravolta manda a instrução')
-    ok(ev("return M.S.story.messages.length;") == n1 + 2 and '⚡ Revelação' in pg.inner_text('#msgs'), 'reviravolta aparece como comando')
+    ok(ev("return M.S.story.messages.length;") == n1 + 2 and 'Revelação' in pg.inner_text('#msgs'), 'reviravolta aparece como comando')
 
     # pensamentos
     pg.click('.msg.tau:last-of-type [data-act=thoughts]'); pg.wait_for_timeout(900)
@@ -79,7 +79,7 @@ with sync_playwright() as p:
     ok(len(g) == 2 and g[0]['main'] and not g[1]['main'], 'objetivos anotados; o primeiro vira principal')
     t = ev("return M.buildTurns(M.S.story, M.S.char, M.S.story.messages.length).turns[0].content;")
     ok('OBJETIVOS DE' in t and '[principal] Sair da ilha' in t and 'nunca cumpra' in t, 'objetivos entram no prompt')
-    ok('🎯 Sair da ilha' in pg.inner_text('#scene'), 'objetivo principal aparece na barra da cena')
+    ok('Sair da ilha' in pg.inner_text('#scene'), 'objetivo principal aparece na barra da cena')
     gid = g[1]['id']
     pg.evaluate("id => { window.__keep = {estado:{lugar:'Praia'}, lore:[], objetivos:[{id, status:'feito'}]}; }", gid)
     pg.click('[data-mx=st-up]'); pg.wait_for_timeout(900)
@@ -122,9 +122,9 @@ with sync_playwright() as p:
     pg.fill('#in', '')
 
     # estatísticas
-    pg.click('#b-stories'); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#b-stories').click()"); pg.wait_for_timeout(300)
     s = pg.inner_text('#st-stats')
-    ok('mensagens' in s and 'palavras' in s and 'objetivos' in s, 'estatísticas da história')
+    ok('mensagens' in s and 'palavras' in s and 'missões' in s, 'estatísticas da história')
     pg.evaluate("document.querySelector('#b-close').click()"); pg.wait_for_timeout(200)
 
     pg.reload(); pg.wait_for_timeout(900)

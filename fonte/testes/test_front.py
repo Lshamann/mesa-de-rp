@@ -94,10 +94,26 @@ def avisos(b):
     pg.route(URL, lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=API)); pg.goto(URL); pg.wait_for_timeout(11500)
     ok(pg.is_visible('#savebar') and 'não está guardando' in pg.inner_text('#savebar') and not pg.is_visible('#toast'), 'navegador que não guarda: faixa fixa, não aviso que some')
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'a faixa cabe em 320px'); cx.close()
+def escuro(b):
+    """O app é sempre escuro: quem tinha claro ou automático salvo abre no escuro, com as cinco cores de destaque legíveis."""
+    lum = "c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }"
+    for tema in ['light', 'auto', 'dark']:
+        cx = b.new_context(viewport={'width': 412, 'height': 915}, color_scheme='light'); pg = cx.new_page(); e0 = len(errs); pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.add_init_script("window.__MESA_TEST = 1; window.__MESA_REAL_UI = 1; if (!localStorage.getItem('rp.prefs')) localStorage.setItem('rp.prefs', JSON.stringify({theme: '" + tema + "', v: 4, fs: 'g', ac: 'verde'}));")
+        pg.route('**/*', lambda r: r.abort()); pg.route(URL, lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=API)); pg.goto(URL); pg.wait_for_timeout(800)
+        l = pg.evaluate("() => (" + lum + ")(getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number))")
+        r = pg.evaluate("() => { const M = window.__mesa; return [M.prefs.theme === undefined, M.prefs.fs, M.prefs.ac, !document.querySelector('#seg-theme')]; }")
+        ok(l < .01 and r == [True, 'g', 'verde', True] and len(errs) == e0, f'tema {tema} salvo abre escuro, sem erro, e guarda letra e cor'); cx.close()
+    pg = open_app(b, 'claude', 412, 915); pg.click('#b-settings'); pg.wait_for_timeout(200); pg.click('#sh-settings summary:has-text("Leitura e cor")')
+    for ac in ['teal', 'verde', 'ambar', 'rosa', 'azul']:
+        c = pg.evaluate("ac => { const M = window.__mesa; M.prefs.ac = ac; M.applyTheme(); const L = " + lum + ", rgb = v => { const d = document.createElement('i'); d.style.color = 'var(' + v + ')'; document.body.append(d); const c = getComputedStyle(d).color.match(/\\d+/g).map(Number); d.remove(); return L(c); }, k = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05); return [k(rgb('--accent'), rgb('--bg')), k(rgb('--accent'), rgb('--surface-2')), k(rgb('--accent-ink'), rgb('--accent'))]; }", ac)
+        ok(min(c) >= 4.5, f'destaque {ac}: contraste {[round(x, 1) for x in c]}')
+    pg.context.close()
 with sync_playwright() as p:
     b = p.chromium.launch()
     item2(b)
     erros(b)
+    escuro(b)
     avisos(b)
     ok(not errs, 'sem erros de página ' + str(errs[:3]))
     b.close()

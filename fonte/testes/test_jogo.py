@@ -53,22 +53,25 @@ with sync_playwright() as p:
     ok(main == 1 and extra == 0, f'uma resposta, nenhuma consulta extra para as escolhas ({main}, {extra})')
     ok('MODO JOGO' in ev("return JSON.stringify(window.__calls)") and 'jogo>' not in ev("return st.messages[st.messages.length-1].text"), 'pedido traz as regras do bloco; o texto guardado vem limpo')
     n = skip(pg); pg.wait_for_timeout(500)
-    ok(n >= 1 and pg.locator('.g-opt').count() == 3 and 'Sento perto do fogo' in pg.inner_text('.g-opts'), '3 escolhas aparecem no fim da fala')
-    ok(vis(pg, '.g-time') and '19:40' in pg.inner_text('.g-time') and 'Dia 2' in pg.inner_text('.g-time'), 'hora e dia da história no HUD')
+    ok(n >= 1 and vis(pg, '.g-offer') and pg.locator('.g-opt').count() == 0, 'missão nova vem sozinha no fim da fala, sem escolhas junto')
+    ok(vis(pg, '.g-time') and '19:40' in pg.inner_text('.g-time') and 'dia 2' in pg.inner_text('.g-time'), 'hora e dia da história no HUD')
     ok(pg.query_selector('#g-bgs .g-wx.chuva') is not None and ev("return M.gamePlace(st).k") == 'mata', 'cenário certo, com chuva')
-    ok(ev("return st.bond.c") == 36 and vis(pg, '#g-bars'), 'vínculo atualizado pela resposta')
+    ok(ev("return st.bond.c") == 36 and not vis(pg, '#g-vin'), 'vínculo atualizado pela resposta, e fechado até você tocar no rosto')
+    pg.click('#gport'); pg.wait_for_timeout(200); ok(vis(pg, '#g-bars') and '36' in pg.inner_text('#g-vin') and pg.get_attribute('#gport', 'aria-expanded') == 'true', 'tocar no rosto abre o vínculo')
+    pg.click('#g-vin h3'); pg.wait_for_timeout(150); ok(not vis(pg, '#g-vin'), 'tocar de novo fecha')
     ok(ev("return !!(S.index.ach||{}).start"), 'conquista de entrada')
-    over = pg.evaluate("() => { const n = document.querySelector('.g-name').getBoundingClientRect(), o = [...document.querySelectorAll('.g-opt')].pop().getBoundingClientRect(); return o.bottom > n.top + 1; }")
-    ok(not over, 'a etiqueta do nome não cobre a última escolha')
     # missão nova
     ok('Descobrir o que Tau' in pg.inner_text('.g-offer'), 'narrador oferece uma missão'); pg.click('.g-offer button >> nth=0'); pg.wait_for_timeout(300)
     ok(ev("return st.goals.length") == 1 and vis(pg, '.g-goal') and not vis(pg, '.g-offer'), 'Aceitar põe a missão na tela')
+    ok(pg.locator('.g-opt').count() == 3 and 'Sento perto do fogo' in pg.inner_text('.g-opts'), 'e aí as 3 escolhas aparecem')
+    over = pg.evaluate("() => { const R = s => document.querySelector(s).getBoundingClientRect(); return R('#g-ops').top < R('#g-box').bottom - 1 || R('#g-ops').bottom > R('.composer').top + 1; }")
+    ok(not over, 'as escolhas ficam entre a fala e a caixa de escrever, sem cobrir nada')
     gid = ev("return st.goals[0].id"); key = ev("return st.messages.length")
     # escolha envia; missão cumprida; calor; vínculo com freio
     g2 = dict(G, nova_missao='', calor=3, missoes=[{'id': gid, 'status': 'feito'}], vinculo={'confianca': 95, 'afeto': 33, 'tensao': 40, 'porque': 'x'}, lugar='Aldeia', tipo='aldeia', hora='21:10', escolhas=['a', 'b', 'c'])
     pg.evaluate("g => { window.__game = g; window.__slow = 0; }", g2); pg.click('.g-opt .go >> nth=0'); pg.wait_for_timeout(900)
     ok(ev("return st.messages[st.messages.length-2].text") == '*Sento perto do fogo.*', 'tocar numa escolha envia a ação')
-    ok(ev("return st.goals[0].s") == 'feito' and not vis(pg, '.g-band'), 'missão cumprida, mas o aviso espera você ler'); skip(pg); pg.wait_for_timeout(4300 if vis(pg, '.g-place') else 600)
+    ok(ev("return st.goals[0].s") == 'feito' and not vis(pg, '.g-band'), 'missão cumprida, mas o aviso espera você ler'); skip(pg); pg.wait_for_timeout(600)
     for _ in range(12):
         if vis(pg, '.g-band'): break
         pg.wait_for_timeout(500)
@@ -130,7 +133,7 @@ with sync_playwright() as p:
     # foto que não muda com a expressão
     pg.evaluate("""async () => { const M = window.__mesa, S = M.S, px = c => { const k = document.createElement('canvas'); k.width = k.height = 8; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 8, 8); return k.toDataURL(); };
       await S.store.setImg('gx1', px('red')); S.chars.get('tau').portrait = px('blue'); S.index.looks = {tau: {expr: {feliz: 'gx1'}, upd: 1}}; const m = S.story.messages[S.story.messages.length - 1]; m.text = '*Ele sorri, feliz, e ri alto.* "Haha!"'; m.alts[m.ai] = m.text; M.renderLog(); }"""); pg.wait_for_timeout(500)
-    bg = lambda s: pg.evaluate("s => getComputedStyle(document.querySelector(s)).backgroundImage", s); a1 = bg('#gport .im')
+    bg = lambda s: pg.evaluate("s => document.querySelector(s + ' img').src", s); a1 = bg('#gport .im')
     pg.click('#g-pause'); pg.wait_for_timeout(200); pg.click('#game-box .seg button:has-text("Sempre a mesma")'); pg.wait_for_timeout(300); pg.click('#b-close'); pg.wait_for_timeout(300); a2 = bg('#gport .im'); hist = ev("return [...document.querySelectorAll('#msgs .msg.tau .who .mini')].pop().style.backgroundImage")
     ok(a1 != a2 and ev("return S.index.looks.tau.fix") and ev("return S.index.looks.tau.expr.feliz") == 'gx1', 'Sempre a mesma: a foto para de mudar e as expressões continuam guardadas')
     ok(hist == ev("return 'url(\"' + S.chars.get('tau').portrait + '\")'"), 'vale também para a foto na conversa normal')
@@ -156,7 +159,7 @@ with sync_playwright() as p:
         pg.evaluate("() => { window.__say = '*O barco some.*'; window.__game = null; }"); pg.click('#g-pause'); pg.wait_for_timeout(200); pg.click('.gmenu button:has-text("Dar um final")'); pg.wait_for_timeout(300); pg.click('#io button:has-text("Escrever o final")'); pg.wait_for_timeout(1200); skip(pg); pg.wait_for_timeout(900)
     final(); ok(ev("return (S.index.ends || []).length") == n0 + 1 and ev("return S.index.ends[S.index.ends.length - 1].t") == 'A última volta', 'final sem bloco entra na coleção com o título pedido depois')
     pg.evaluate("window.__gask = ''"); final(); ok(ev("return (S.index.ends || []).length") == n0 + 2 and ev("return S.index.ends[S.index.ends.length - 1].t").startswith('Final em'), 'sem título nenhum, o final entra mesmo assim')
-    ok(not vis(pg, '.g-radar'), 'sem mapa, sem radar'); ev("st.map = {nodes: [{n: 'Aldeia', x: 20, y: 20}, {n: 'Cais', x: 80, y: 60}], edges: [{a: 'Aldeia', b: 'Cais'}]}; M.renderLog(); return 1"); pg.wait_for_timeout(200); ok(vis(pg, '.g-radar'), 'com mapa, o radar aparece')
+    pg.click('#g-pause'); pg.wait_for_timeout(200); ok(not vis(pg, '.g-radar'), 'sem mapa, sem radar na Pausa'); pg.click('#b-close'); pg.wait_for_timeout(200); ev("st.map = {nodes: [{n: 'Aldeia', x: 20, y: 20}, {n: 'Cais', x: 80, y: 60}], edges: [{a: 'Aldeia', b: 'Cais'}]}; M.renderLog(); return 1"); pg.click('#g-pause'); pg.wait_for_timeout(200); ok(vis(pg, '.g-radar'), 'com mapa, o radar aparece ao lado de Pessoas e lugares'); pg.click('#b-close'); pg.wait_for_timeout(200)
     fs0 = pg.evaluate("() => { const M = window.__mesa, f = M.prefs.fs; M.prefs.fs = 'gg'; M.applyTheme(); return f; }"); fala(longa, dict(G, nova_missao='')); big = []
     for _ in range(40):
         big.append(pg.evaluate("() => { const t = document.querySelector('#g-box .g-text'); return t.scrollHeight - t.clientHeight; }"))
@@ -164,9 +167,17 @@ with sync_playwright() as p:
         pg.evaluate("() => { const M = window.__mesa; if (M.GM.typeEnd) M.GM.typeEnd(); document.querySelector('#g-next').click(); }"); pg.wait_for_timeout(80)
     ok(max(big) <= 12, f'letra muito grande: nada escondido ({len(big)} páginas, sobra {max(big)})'); pg.evaluate("f => { const M = window.__mesa; M.prefs.fs = f; M.applyTheme(); }", fs0)
     # som não quebra
-    pg.evaluate("() => { const P = window.__mesa.prefs; P.gsnd = false; }"); pg.click('.g-ib[title="Ligar o som"]'); pg.wait_for_timeout(400); ok(ev("return M.prefs.gsnd") is True, 'som liga sem erro'); pg.click('.g-ib[title="Desligar o som"]')
+    pg.evaluate("() => { const P = window.__mesa.prefs; P.gsnd = false; }"); pg.click('#g-pause'); pg.wait_for_timeout(200); pg.click('#game-box .seg button:has-text("Ligado")'); pg.wait_for_timeout(400); ok(ev("return M.prefs.gsnd") is True, 'som liga sem erro, pela Pausa'); pg.click('#game-box .seg button:has-text("Desligado")')
+    # ajustar o rosto: o ajuste fica depois de fechar, e volta ao padrão
+    pg.click('#game-box button:has-text("Ajustar o rosto")'); pg.wait_for_timeout(300); y0 = ev("return M.cenaFoto(S.char).y"); pg.focus('.facebox')
+    for _ in range(4): pg.keyboard.press('ArrowUp')
+    pg.click('#io-acts button:has-text("Salvar")'); pg.wait_for_timeout(400); y1 = ev("return M.cenaFoto(S.char).y"); ok(y1 > y0 and vis(pg, '#game-box'), f'ajustar o rosto guarda o novo ponto ({y0} → {y1}) e volta para a Pausa')
+    pg.click('#game-box button:has-text("Ajustar o rosto")'); pg.wait_for_timeout(300); pg.click('#io-acts button:has-text("Voltar ao padrão")'); pg.wait_for_timeout(300); ok(ev("return M.cenaFoto(S.char).y") == y0, 'e dá para voltar ao padrão'); 
+    pg.click('#game-box button:has-text("Ajustar o rosto")'); pg.wait_for_timeout(300); pg.set_input_files('#face-file', os.path.join(HERE, '..', '..', 'icon-512.png')); pg.wait_for_timeout(900); ok(bool(ev("return M.cenaFoto(S.char).big")), 'trocar a foto da cena guarda a foto grande'); pg.focus('.facebox')
+    for _ in range(4): pg.keyboard.press('ArrowUp')
+    pg.click('#io-acts button:has-text("Salvar")'); pg.wait_for_timeout(500); ok(ev("return M.fotoOf(S.char).y") > 20, 'e o ajuste vale para ela'); pg.click('#b-close'); pg.wait_for_timeout(200)
     # sair
-    pg.click('#g-pause'); pg.wait_for_timeout(200); pg.click('.gmenu button:has-text("Sair do Modo jogo")'); pg.wait_for_timeout(400)
+    pg.click('#g-pause'); pg.wait_for_timeout(200); pg.click('#game-box button:has-text("Sair do Modo jogo")'); pg.wait_for_timeout(400)
     ok(vis(pg, '#log') and vis(pg, '.top') and not vis(pg, '#gstage') and not ev("return st.game.on"), 'sair volta à conversa normal'); ok(pg.evaluate("document.querySelector('#in').placeholder") == 'O que você faz ou diz?', 'caixa volta ao texto normal')
     pg.click('#b-home'); pg.wait_for_timeout(300); ok(not pg.evaluate("document.querySelector('#app').classList.contains('game')"), 'biblioteca sem o visual do jogo')
     # limpeza de dados estranhos
@@ -176,6 +187,13 @@ with sync_playwright() as p:
     pg.evaluate("async () => { const S = window.__mesa.S; S.index.looks = {tau: {expr: {feliz: 'g1'}, upd: 1}}; S.index.trash = [{kind: 'story', id: 'zz', name: 'x', at: Date.now()}]; S.index.ach = {start: {at: 5, c: 'Tau'}}; await S.store.setIndex(S.index); }")
     pg.reload(); pg.wait_for_timeout(900)
     ok(pg.evaluate("() => { const i = window.__mesa.S.index; return !!(i.looks && i.looks.tau && i.trash && i.trash.length === 1 && i.ach && i.ach.start); }"), 'reabrir o app mantém expressões, lixeira e conquistas')
+    # voltar do celular, fora do Claude: uma camada por vez
+    if not pg.evaluate("() => window.__mesa.IN_CLAUDE"):
+        pg.evaluate("() => window.__mesa.showSetup(window.__mesa.S.chars.get('tau'))"); pg.wait_for_timeout(300); pg.click('#setup-form button[type=submit]'); pg.wait_for_timeout(700)
+        pg.evaluate("() => { const M = window.__mesa; if (!(M.S.story.game && M.S.story.game.on)) M.gameToggle(M.S.story, true); }"); pg.wait_for_timeout(400)
+        pg.click('#gport'); pg.wait_for_timeout(200); pg.evaluate("history.back()"); pg.wait_for_timeout(400); ok(not vis(pg, '#g-vin') and pg.evaluate("window.__mesa.S.view") == 'chat', 'voltar do celular fecha só o vínculo')
+        pg.click('#g-log'); pg.wait_for_timeout(200); pg.evaluate("history.back()"); pg.wait_for_timeout(400); ok(vis(pg, '#g-box') and not vis(pg, '#log'), 'depois volta do roteiro para a cena')
+        pg.evaluate("history.back()"); pg.wait_for_timeout(500); ok(pg.evaluate("window.__mesa.S.view") == 'library', 'e só então sai para o menu')
     # história nova já vem no Modo jogo; o botão da história não muda o padrão, e a tela de início deixa trocar
     cx = b.new_context(viewport={'width': 412, 'height': 915}, has_touch=True, is_mobile=True); pg = cx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.add_init_script("window.__MESA_TEST = 1; window.__MESA_REAL_UI = 1; window.__MESA_GAME = 1;"); pg.add_init_script(MOCK)
@@ -185,7 +203,7 @@ with sync_playwright() as p:
     pg.evaluate("() => window.__mesa.gameToggle(window.__mesa.S.story, false)"); pg.wait_for_timeout(700); old = pg.evaluate("() => window.__mesa.S.story.id")
     def setup(conv):
         pg.evaluate("() => window.__mesa.showSetup(window.__mesa.S.chars.get('tau'))"); pg.wait_for_timeout(400); sel = pg.evaluate("() => (document.querySelector('#s-game [aria-pressed=true], #s-game [aria-checked=true], #s-game .on') || {}).textContent || ''")
-        if conv: pg.click('#s-game button:has-text("Conversa")')
+        if conv: pg.click('#s-game button:has-text("Roteiro")')
         pg.click('#setup-form button[type=submit]'); pg.wait_for_timeout(900); return sel
     s1 = setup(False); ok('jogo' in s1 and on(), 'depois de sair do jogo numa história, a próxima ainda vem ligada (%s)' % s1)
     setup(True); ok(not on() and vis(pg, '#log'), 'escolher Conversa no início vale'); s2 = setup(False); ok('jogo' in s2 and on(), 'e só para aquela história')

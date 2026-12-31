@@ -84,7 +84,7 @@ with sync_playwright() as p:
     A.click('#b-close')
 
     # ---------- diário ----------
-    A.click('#b-stories'); A.wait_for_timeout(200); A.click('#b-diary'); A.wait_for_timeout(200)
+    A.evaluate("document.querySelector('#b-stories').click()"); A.wait_for_timeout(200); A.click('#b-diary'); A.wait_for_timeout(200)
     A.click('[data-dx=write]'); settle(A)
     ok('capítulo escrito', 'A briga no rio' in A.inner_text('#diary-box'), A.inner_text('#diary-box')[:120])
     ok('capítulo guardado na história', (story(A).get('diary') or [{}])[0].get('title') == 'A briga no rio')
@@ -93,7 +93,7 @@ with sync_playwright() as p:
 
     # ---------- humor e expressão ----------
     A.click('#b-home'); A.wait_for_timeout(300)
-    A.locator('#lib [data-act=look][data-id=tau]').click(); A.wait_for_timeout(300)
+    A.click('#lib .pc[data-id=tau] .cmore'); A.locator('#lib [data-act=look][data-id=tau]').click(); A.wait_for_timeout(300)
     ok('painel Rosto e voz abre', 'Expressões de Tau' in A.inner_text('#look-box'))
     with A.expect_file_chooser() as fc: A.locator('[data-lx=up][data-k=desconfiado]').click()
     fc.value.set_files(os.path.join(os.path.dirname(HERE), 'avatar.jpg')); A.wait_for_timeout(800)
@@ -101,7 +101,7 @@ with sync_playwright() as p:
     A.screenshot(path=D + 'big_look.png')
     A.click('#b-close'); A.locator('[data-act=resume]').first.click() if A.locator('[data-act=resume]').count() else None
     A.wait_for_timeout(400)
-    if A.is_visible('#v-library'): A.click('#b-stories'); A.wait_for_timeout(200); A.locator('#stlist li').first.locator('button', has_text='Abrir').click(); A.wait_for_timeout(500)
+    if A.is_visible('#v-library'): A.evaluate("document.querySelector('#b-stories').click()"); A.wait_for_timeout(200); A.locator('#stlist li').first.locator('button', has_text='Abrir').click(); A.wait_for_timeout(500)
     send(A, '*Eu provoco o Tau.*')
     av = A.locator('#msgs .msg.tau').last.locator('.who .mini')
     ok('avatar troca para a expressão do humor', 'url(' in (av.get_attribute('style') or ''), av.get_attribute('title'))
@@ -109,7 +109,7 @@ with sync_playwright() as p:
 
     # ---------- ramos em árvore ----------
     A.locator('#msgs .msg.tau').nth(1).locator('[data-act=branch]').click(); settle(A)
-    A.click('#b-stories'); A.wait_for_timeout(300)
+    A.evaluate("document.querySelector('#b-stories').click()"); A.wait_for_timeout(300)
     lis = A.locator('#stlist li')
     ok('ramo aparece recuado sob a original', lis.count() == 2 and 'branch' in (lis.nth(1).get_attribute('class') or '') and 'ramo a partir de' in lis.nth(1).inner_text(), [lis.nth(i).inner_text()[:80] for i in range(lis.count())])
     A.screenshot(path=D + 'big_tree.png')
@@ -117,7 +117,7 @@ with sync_playwright() as p:
 
     # ---------- teste de personagem ----------
     A.click('#b-home'); A.wait_for_timeout(300)
-    A.locator('#lib [data-act=dup][data-id=tau]').click(); A.wait_for_timeout(400)
+    A.click('#lib .pc[data-id=tau] .cmore'); A.locator('#lib [data-act=dup][data-id=tau]').click(); A.wait_for_timeout(400)
     A.locator('#try-sect').scroll_into_view_if_needed()
     A.fill('#try-in', '*Ergo as mãos devagar.*'); A.click('[data-ty=send]'); settle(A)
     tl = A.inner_text('#try-log')
@@ -147,7 +147,7 @@ with sync_playwright() as p:
     ok('B recebeu as histórias de A', nB == nA and nB == 2, (nA, nB))
     looksB = B.evaluate("JSON.parse(localStorage.getItem('rp.index')).looks || {}")
     ok('B recebeu a expressão do Tau', 'desconfiado' in (looksB.get('tau', {}).get('expr') or {}))
-    B.click('#b-close'); B.click('#b-stories'); B.wait_for_timeout(300)
+    B.click('#b-close'); B.evaluate("document.querySelector('#b-stories').click()"); B.wait_for_timeout(300)
     B.locator('#stlist li').nth(1).locator('button', has_text='Excluir').click(); B.locator('#stlist li').nth(1).locator('button', has_text='Confirmar').click(); B.wait_for_timeout(600)
     B.click('#b-close'); B.click('#b-settings'); B.wait_for_timeout(200); B.click('[data-sy=now]'); B.wait_for_timeout(3000)
     A.click('[data-sy=now]'); A.wait_for_timeout(3500)

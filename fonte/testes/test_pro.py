@@ -19,19 +19,19 @@ with sync_playwright() as p:
     load(); pg.evaluate("sessionStorage.clear(); localStorage.clear(); localStorage.setItem('rp.prefs', JSON.stringify({theme:'auto', sim:true}))"); load()
     pg.wait_for_timeout(1700)
     pr = pg.evaluate("JSON.parse(localStorage.getItem('rp.prefs'))")
-    ok('migração: simulação desligada e aviso único', pr.get('sim') is False and pr.get('v') == 4 and pr.get('rf') == 'sans' and 'simulação agora vem desligada' in pg.inner_text('#toast'), pr)
-    load(); ok('aviso não repete', 'simulação agora' not in (pg.inner_text('#toast') if pg.is_visible('#toast') else ''))
+    ok('migração: simulação desligada e aviso único', pr.get('sim') is False and pr.get('v') == 4 and pr.get('rf') == 'sans' and 'agora vem desligado' in pg.inner_text('#toast'), pr)
+    load(); ok('aviso não repete', 'agora vem desligado' not in (pg.inner_text('#toast') if pg.is_visible('#toast') else ''))
     # 1. início rápido sem simulação
     pg.locator('[data-act=quick][data-id=tau]').click(); pg.wait_for_timeout(1600)
     calls = pg.evaluate("window.__calls.filter(c => typeof c.input === 'string').map(c => c.input.slice(0, 60))")
     ok('história nova sem simulação (nenhuma consulta de ficha)', not any('simula' in c.lower() for c in calls) and not pg.is_visible('#simbar'), calls)
     pg.fill('#in', 'rascunho que não pode sumir'); pg.wait_for_timeout(800)
-    load(); pg.click('#b-stories'); pg.wait_for_timeout(250); pg.locator('#stlist li').first.locator('button', has_text='Abrir').click(); pg.wait_for_timeout(600)
+    load(); pg.evaluate("document.querySelector('#b-stories').click()"); pg.wait_for_timeout(250); pg.locator('#stlist li').first.locator('button', has_text='Abrir').click(); pg.wait_for_timeout(600)
     ok('rascunho volta depois de recarregar', pg.input_value('#in') == 'rascunho que não pode sumir', pg.input_value('#in'))
     pg.click('#b-send'); pg.wait_for_timeout(2600)
     ok('rascunho some depois de enviar', pg.evaluate("localStorage.getItem('rp.draft')") is None)
     # 2. copiar com clipboard recusado -> caixa de copiar
-    pg.click('#b-stories'); pg.wait_for_timeout(250); pg.click('#b-copy-json'); pg.wait_for_timeout(500)
+    pg.evaluate("document.querySelector('#b-stories').click()"); pg.wait_for_timeout(250); pg.click('#b-copy-json'); pg.wait_for_timeout(500)
     ok('cópia recusada abre a caixa de copiar', pg.is_visible('#io') and 'Copiar' in pg.inner_text('#io-t'))
     backup = pg.input_value('#io-body textarea'); ok('caixa traz o backup inteiro', backup.startswith('{"format":"mesa-rp-v1"'), backup[:40])
     pg.screenshot(path=D + 'pro_copy.png')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     n = pg.evaluate("[...window.__db.keys()].filter(k => /\\/stories\\/[^/]+$/.test(k)).length")
     ok('backup colado é importado', n == 2 and not pg.is_visible('#io'), n)
     # 4. baixar falhando -> caixa de copiar
-    pg.click('#b-stories') if not pg.is_visible('#sh-stories') else None; pg.wait_for_timeout(250)
+    pg.evaluate("document.querySelector('#b-stories').click()") if not pg.is_visible('#sh-stories') else None; pg.wait_for_timeout(250)
     pg.evaluate("window.__dlfail = true")
     # 5. imagem sem seletor: colar
     pg.click('#b-close') if pg.is_visible('#b-close') else None; pg.click('#b-home'); pg.wait_for_timeout(300)
@@ -60,8 +60,8 @@ with sync_playwright() as p:
     pg.click('#e-cancel'); pg.wait_for_timeout(200); pg.click('#io button:has-text("Descartar")'); pg.wait_for_timeout(300)
     # 6. tela de início com simulação ligada
     pg.locator('#lib .pc[data-id=tau] [data-act=card-more]').click(); pg.locator('#lib [data-act=play][data-id=tau]').click(); pg.wait_for_timeout(400)
-    ok('início mostra a simulação desligada', pg.locator('#setup-form .seg button[aria-pressed=true]', has_text='Desligada').count() == 1 or pg.locator('#setup-form .seg button.on', has_text='Desligada').count() == 1)
-    pg.locator('#setup-form .seg').get_by_role('button', name='Ligada', exact=True).click(); pg.locator('#setup-form button[type=submit]').click(); pg.wait_for_timeout(1800)
+    ok('início mostra a simulação desligada', pg.locator('#setup-form .seg button[aria-pressed=true]', has_text='Desligado').count() == 1 or pg.locator('#setup-form .seg button.on', has_text='Desligado').count() == 1)
+    pg.locator('#setup-form summary', has_text='Status e inventário').click(); pg.locator('#setup-form .seg').get_by_role('button', name='Ligado', exact=True).click(); pg.locator('#setup-form button[type=submit]').click(); pg.wait_for_timeout(1800)
     calls = pg.evaluate("window.__calls.filter(c => typeof c.input === 'string').map(c => c.input.slice(0, 80))")
     ok('ligada no início: monta a ficha', any('simula' in c.lower() for c in calls), calls[-3:])
     # 7. guia de suaíli
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     # 9. janela que "pisca" e não entrega nada: o segundo toque oferece colar
     pg.evaluate("document.querySelector('#b-close') && !document.querySelector('#sheet').hidden && document.querySelector('#b-close').click()"); pg.wait_for_timeout(200)
     pg.evaluate("HTMLInputElement.prototype.click = function(){ if (this.type === 'file') { window.dispatchEvent(new Event('blur')); return; } }")
-    pg.click('#b-stories'); pg.wait_for_timeout(250); pg.click('#b-import'); pg.wait_for_timeout(1700)
+    pg.evaluate("document.querySelector('#b-stories').click()"); pg.wait_for_timeout(250); pg.click('#b-import'); pg.wait_for_timeout(1700)
     ok('janela que só pisca: primeiro toque não abre nada', not pg.is_visible('#io'))
     pg.click('#b-import'); pg.wait_for_timeout(300)
     ok('segundo toque abre Trazer arquivo', pg.is_visible('#io') and 'Trazer arquivo' in pg.inner_text('#io-t'))

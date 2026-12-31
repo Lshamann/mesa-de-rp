@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.route(URL, lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=html)); pg.goto(URL); pg.wait_for_timeout(900)
 
     # personas salvas na tela de início
-    pg.evaluate("document.querySelector('[data-act=play][data-id=tau]').click()"); pg.wait_for_timeout(500)
+    pg.evaluate("(document.querySelector('#lib .pc[data-id=tau] .cmore').click(), document.querySelector('#cmenu [data-act=play]').click())"); pg.wait_for_timeout(500)
     ok(pg.query_selector('.pchips') is None, 'sem personas salvas, nada de chips')
     pg.fill('#s-name', 'Kelvin'); pg.select_option('#s-pro', 'ele'); pg.fill('#s-look', 'Alto, pele clara, cabelo raspado.'); pg.fill('#s-bio', 'Sobrinho do pescador.'); pg.fill('#s-extra', 'Uma faca.')
     pg.click('#s-savep'); pg.wait_for_timeout(150)
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     l = json.loads(pg.evaluate("localStorage.getItem('rp.saved')"))
     ok(len(l) == 1 and l[0]['look'] == 'Baixo.', 'mesmo nome atualiza em vez de duplicar')
     pg.click('#s-back'); pg.wait_for_timeout(300)
-    pg.evaluate("document.querySelector('[data-act=play][data-id=tau]').click()"); pg.wait_for_timeout(500)
+    pg.evaluate("(document.querySelector('#lib .pc[data-id=tau] .cmore').click(), document.querySelector('#cmenu [data-act=play]').click())"); pg.wait_for_timeout(500)
     pg.fill('#s-name', 'Outro'); pg.fill('#s-look', '')
     ok(pg.is_visible('.pchips >> text=Kelvin'), 'persona aparece como chip na tela de início')
     pg.click('.pchips >> text=Kelvin'); pg.wait_for_timeout(100)
