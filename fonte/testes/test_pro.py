@@ -57,7 +57,7 @@ with sync_playwright() as p:
       const ev = new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}); document.querySelector('.pastebox').dispatchEvent(ev); }""", base64.b64encode(PNG).decode())
     pg.wait_for_timeout(900)
     ok('imagem colada vira retrato', not pg.is_visible('#io') and pg.locator('#ed-body .tile, #ed-body .portrait, #ed-body [style*="data:image"]').count() >= 1)
-    pg.click('#e-cancel'); pg.wait_for_timeout(300)
+    pg.click('#e-cancel'); pg.wait_for_timeout(200); pg.click('#io button:has-text("Descartar")'); pg.wait_for_timeout(300)
     # 6. tela de início com simulação ligada
     pg.locator('#lib .pc[data-id=tau] [data-act=card-more]').click(); pg.locator('#lib [data-act=play][data-id=tau]').click(); pg.wait_for_timeout(400)
     ok('início mostra a simulação desligada', pg.locator('#setup-form .seg button[aria-pressed=true]', has_text='Desligada').count() == 1 or pg.locator('#setup-form .seg button.on', has_text='Desligada').count() == 1)

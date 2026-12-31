@@ -56,7 +56,7 @@ Leia isto primeiro, seja você (Kelvin) ou uma conversa nova com o Claude. Aqui 
 - No site usa o modelo ativo da Mesa de RP (mesmo navegador) ou um próprio em Ajustes.
 - 15/11/2026: card colado como texto (Novo contato → Colar um card), Copiar backup e Restaurar do texto colado, para quando a janela de arquivos ou o download não funcionam.
 - Ideias: grupos, fotos e áudios, status, notificações de verdade (precisa de servidor), sincronização como a da Mesa.
-- Personagem novo: Idris dos Santos (`fonte/make_idris.py` gera o card; a foto não fica no repositório).
+- Personagem novo: Idris dos Santos.
 
 ## Para testar jogando
 
@@ -64,15 +64,15 @@ Leia isto primeiro, seja você (Kelvin) ou uma conversa nova com o Claude. Aqui 
 - [ ] O guia de suaíli novo (regras 🧩 e busca) ajuda a montar frases?
 - [ ] O Tau fala suaíli correto, sem traduzir, e as palavras que ele ensina entram no 📖 Palavras?
 - [ ] O Tau ri e provoca na medida certa (sem virar palhaço quando o perigo é real)?
-- [ ] Ousmane: as fichas de NPC (Cheikh, vizinhos) e os boatos respeitam quem estava presente?
+- [ ] As fichas de NPC e os boatos respeitam quem estava presente?
 - [ ] "Recalcular do zero" na história do dedo quebrado limpou tudo?
 - [ ] Sincronização entre celular e computador (e uma exclusão viajando).
-- [ ] Expressões do Tau e do Ousmane trocando na conversa.
+- [ ] Expressões dos personagens trocando na conversa.
 - [ ] Modo jogo no celular: o modelo devolve o bloco sempre? As escolhas são boas e em primeira pessoa? O calor só sobe quando alguém viu?
 - [ ] Modo jogo com modelo grátis do OpenRouter: o bloco vem ou cai no botão “Me dê escolhas”?
 - [ ] O som do Modo jogo no Android (volume, e se para ao trocar de app).
-- [ ] O francês do Ousmane lido com voz francesa no "Ouvir".
-- [ ] Os personagens (Tau, Ousmane e os novos) notam a aparência de quem joga? Ex.: parente de pele clara: procuram semelhança ou estranham?
+- [ ] O francês de um personagem lido com voz francesa no "Ouvir".
+- [ ] Os personagens notam a aparência de quem joga? Ex.: parente de pele clara: procuram semelhança ou estranham?
 - [ ] Dados com o Mestre da Mesa: resultado baixo complica de verdade?
 - [ ] “Anteriormente…” resume bem depois de um dia sem jogar?
 - [ ] Lugares: o anotador cria e atualiza sem inventar?

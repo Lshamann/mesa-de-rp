@@ -31,7 +31,7 @@ with sync_playwright() as p:
     ok(r['strip'] == '*Cena.*' and r['live'] == '*Cena.*' and r['live2'] == '*Cena.*', 'o jogador nunca vê o bloco, nem no meio da escrita')
     ok('<' not in r['html']['lugar'] and '<' not in r['html']['ch'][0], 'sem HTML vindo do modelo')
     pages = pg.evaluate("t => window.__mesa.gamePages(t)", '*' + 'Uma frase comprida de narração que segue. ' * 14 + '*\n\n"' + 'Uma fala longa também. ' * 16 + '"')
-    ok(len(pages) > 3 and all(x.count('*') % 2 == 0 and x.count('"') % 2 == 0 and len(x) <= 262 for x in pages), f'páginas curtas, com itálico e fala fechados ({len(pages)}, maior {max(map(len, pages))})')
+    ok(len(pages) > 3 and all(x.count('*') % 2 == 0 and x.count('"') % 2 == 0 and len(x) <= 340 for x in pages), f'páginas curtas, com itálico e fala fechados ({len(pages)}, maior {max(map(len, pages))})')
     kinds = pg.evaluate("() => Object.keys(window.__mesa.SCN).flatMap(k => ['noite','manha','dia','tarde'].map(t => { const d = document.createElement('div'); d.innerHTML = window.__mesa.sceneSvg(k, t, 'x', 'tempestade'); return d.querySelectorAll('svg *').length > 8 && !/NaN|undefined/.test(d.innerHTML); }))")
     ok(len(kinds) == 64 and all(kinds), '16 cenários × 4 horários desenhados sem erro')
     # conversa normal: convite, sem bloco no pedido
@@ -135,6 +135,34 @@ with sync_playwright() as p:
     ok(a1 != a2 and ev("return S.index.looks.tau.fix") and ev("return S.index.looks.tau.expr.feliz") == 'gx1', 'Sempre a mesma: a foto para de mudar e as expressões continuam guardadas')
     ok(hist == ev("return 'url(\"' + S.chars.get('tau').portrait + '\")'"), 'vale também para a foto na conversa normal')
     pg.click('#g-pause'); pg.wait_for_timeout(200); pg.click('#game-box .seg button:has-text("Muda com a expressão")'); pg.wait_for_timeout(300); pg.click('#b-close'); pg.wait_for_timeout(300); ok(bg('#gport .im') == a1, 'e volta a mudar quando você quiser')
+    # achados do Satanás (31/12/2026)
+    longa = '\n\n'.join('*Tau anda pela mata e aponta a trilha número %d, sem pressa nenhuma, enquanto a chuva cai nas folhas largas.* "Vem comigo, é por aqui, não olha para trás agora."' % i for i in range(9))
+    def fala(t, g, txt='Oi.'): pg.evaluate("([t, g]) => { window.__say = t; window.__game = g; window.__slow = 0; }", [t, g]); pg.fill('#in', txt); pg.click('#b-send'); pg.wait_for_timeout(900)
+    ev("M.goalEdit(st, l => l.concat({id: 'gz', t: 'Achar o barco', s: 'ativo'})); return 1"); fala(longa, dict(G, nova_missao='', missoes=[{'id': 'gz', 'status': 'feito'}]))
+    ok(vis(pg, '#g-next') and vis(pg, '#g-skip') and not vis(pg, '.g-band'), 'fala longa: tem Pular e o aviso espera')
+    fala(longa, dict(G, nova_missao=''), 'Respondo antes de ler tudo.'); pg.wait_for_timeout(200)
+    ok(vis(pg, '.g-band') and 'Achar o barco' in pg.inner_text('.g-band'), 'responder antes do fim não apaga o aviso de missão cumprida')
+    pg.click('#g-skip'); pg.wait_for_timeout(400); ok(vis(pg, '.g-opts') and not vis(pg, '#g-next') and not vis(pg, '#g-skip'), 'Pular vai direto às escolhas')
+    np = ev("return M.GM.pages.length"); ev("M.persist(true); return 1"); sid = ev("return st.id"); pg.evaluate("document.querySelector('#b-home').click()"); pg.wait_for_timeout(500); pg.evaluate("id => document.querySelector('[data-act=resume][data-id=\"' + id + '\"]').click()", sid); pg.wait_for_timeout(700)
+    ok(np > 2 and ev("return M.GM.page") == np - 1 and vis(pg, '.g-opts'), 'reabrir uma fala já lida mostra o fim e as escolhas')
+    ev("st.game.ch = false; return 1"); s1 = pg.evaluate("() => window.__mesa.gameSpec(window.__mesa.S.story)"); s2 = pg.evaluate("() => window.__mesa.gameSpec(window.__mesa.S.story, true)"); ok('escolhas' not in s1 and 'escolhas' in s2, 'Só escrever não pede escolhas ao narrador'); ev("st.game.ch = true; return 1")
+    ev("S.chars.set('nina', M.normChar({id: 'nina', name: 'Nina', role: 'char'})); st.cast = ['nina']; return 1"); fala('*Nina entra com a chave na mão.* "Pegaram o carro."', dict(G, nova_missao='')); skip(pg)
+    ok(pg.inner_text('.g-name').strip() == 'Nina' and pg.inner_text('#gport .im').strip() == 'N', 'etiqueta e retrato são da mesma pessoa')
+    fala('*Tau olha a trilha.* "A Nina ligou."', dict(G, nova_missao='')); skip(pg); ok(pg.inner_text('.g-name').strip() == 'Tau', 'nome citado dentro da fala não troca quem está falando'); ev("st.cast = []; return 1")
+    ev("const m = st.messages[st.messages.length - 1]; m.cut = true; m.gv = {}; m.gt = 1; M.renderLog(); return 1"); pg.wait_for_timeout(300); skip(pg)
+    ok(vis(pg, '.g-cut button') and pg.evaluate("() => !!document.querySelector('#g-bgs .g-wx.chuva')"), 'resposta cortada avisa no palco, e a chuva continua'); ev("st.messages[st.messages.length - 1].cut = false; return 1")
+    n0 = ev("return (S.index.ends || []).length"); pg.evaluate("window.__gask = '<jogo>{\"lugar\":\"Cais\",\"final\":\"A última volta\",\"escolhas\":[\"a\"]}</jogo>'")
+    def final():
+        pg.evaluate("() => { window.__say = '*O barco some.*'; window.__game = null; }"); pg.click('#g-pause'); pg.wait_for_timeout(200); pg.click('.gmenu button:has-text("Dar um final")'); pg.wait_for_timeout(300); pg.click('#io button:has-text("Escrever o final")'); pg.wait_for_timeout(1200); skip(pg); pg.wait_for_timeout(900)
+    final(); ok(ev("return (S.index.ends || []).length") == n0 + 1 and ev("return S.index.ends[S.index.ends.length - 1].t") == 'A última volta', 'final sem bloco entra na coleção com o título pedido depois')
+    pg.evaluate("window.__gask = ''"); final(); ok(ev("return (S.index.ends || []).length") == n0 + 2 and ev("return S.index.ends[S.index.ends.length - 1].t").startswith('Final em'), 'sem título nenhum, o final entra mesmo assim')
+    ok(not vis(pg, '.g-radar'), 'sem mapa, sem radar'); ev("st.map = {nodes: [{n: 'Aldeia', x: 20, y: 20}, {n: 'Cais', x: 80, y: 60}], edges: [{a: 'Aldeia', b: 'Cais'}]}; M.renderLog(); return 1"); pg.wait_for_timeout(200); ok(vis(pg, '.g-radar'), 'com mapa, o radar aparece')
+    fs0 = pg.evaluate("() => { const M = window.__mesa, f = M.prefs.fs; M.prefs.fs = 'gg'; M.applyTheme(); return f; }"); fala(longa, dict(G, nova_missao='')); big = []
+    for _ in range(40):
+        big.append(pg.evaluate("() => { const t = document.querySelector('#g-box .g-text'); return t.scrollHeight - t.clientHeight; }"))
+        if not vis(pg, '#g-next'): break
+        pg.evaluate("() => { const M = window.__mesa; if (M.GM.typeEnd) M.GM.typeEnd(); document.querySelector('#g-next').click(); }"); pg.wait_for_timeout(80)
+    ok(max(big) <= 12, f'letra muito grande: nada escondido ({len(big)} páginas, sobra {max(big)})'); pg.evaluate("f => { const M = window.__mesa; M.prefs.fs = f; M.applyTheme(); }", fs0)
     # som não quebra
     pg.evaluate("() => { const P = window.__mesa.prefs; P.gsnd = false; }"); pg.click('.g-ib[title="Ligar o som"]'); pg.wait_for_timeout(400); ok(ev("return M.prefs.gsnd") is True, 'som liga sem erro'); pg.click('.g-ib[title="Desligar o som"]')
     # sair

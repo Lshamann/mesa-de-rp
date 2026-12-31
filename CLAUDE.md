@@ -6,4 +6,5 @@
 - Mostre ao Kelvin o veredito dele sem suavizar. Se discordar de um ponto, diga que discorda e por quê; não esconda.
 - Nada da lista "Tem que consertar antes de publicar" vai ao ar sem conserto ou sem o Kelvin decidir.
 - Este repositório é público: nada de histórias, personagens, fotos, backups, chaves ou senhas dele aqui.
-- **Arcanjo** (`.claude/agents/arcanjo.md`) é o roteirista: cria personagens e critica fichas, lore e aberturas. Vale o mesmo combinado do Satanás: passe o pedido do Kelvin nas palavras dele, sem defesa, e mostre o veredito sem suavizar. Toda ficha nova ou reescrita passa por ele antes de ser entregue.
+- **Arcanjo** (`.claude/agents/arcanjo.md`) é o diretor e roteirista dos personagens. Só entra quando o Kelvin pedir para verificar um personagem ou criar outro. O Satanás é chefe dele, mas não interfere no trabalho dele nem lhe dá tarefa do app. Passe o pedido do Kelvin nas palavras dele, sem defesa, e mostre o veredito sem suavizar.
+- **Equipe** (`EQUIPE.md`): as Diabetes (`front`, `back` e `fullstack`) propõem, o Satanás decide como diretor, e só o aprovado é implementado, um dev por vez.

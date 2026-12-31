@@ -49,10 +49,10 @@ with sync_playwright() as p:
     ok('Rolagem: a mensagem de' in txt and 'Respeite o resultado' in txt, 'narrador recebe a instrução da rolagem')
     ok(pg.locator('#msgs article.you .cnote', has_text='d20').count() >= 1, 'rolagem aparece como etiqueta na conversa')
     # anteriormente
-    ev("M.S.story.updated = Date.now() - 7 * 3600e3; M.S.story.recap = null; M.openStory(M.S.story); return 1"); pg.wait_for_timeout(900)
+    ev("localStorage.removeItem('rp.seen'); M.S.story.updated = Date.now() - 7 * 3600e3; M.S.story.recap = null; M.openStory(M.S.story); return 1"); pg.wait_for_timeout(900)
     ok(pg.locator('#msgs .recap').count() == 1 and 'Resumo' in pg.inner_text('#msgs .recap'), 'Anteriormente aparece ao voltar depois de horas')
     n0 = pg.evaluate("window.__calls.length")
-    ev("M.S.story.updated = Date.now() - 7 * 3600e3; M.openStory(M.S.story); return 1"); pg.wait_for_timeout(600)
+    ev("localStorage.removeItem('rp.seen'); M.S.story.updated = Date.now() - 7 * 3600e3; M.openStory(M.S.story); return 1"); pg.wait_for_timeout(600)
     ok(pg.evaluate("window.__calls.length") == n0 and pg.locator('#msgs .recap').count() == 1, 'sem mensagem nova: reaproveita, sem consulta extra')
     pg.click('#msgs .recap [data-act=recap-x]'); pg.wait_for_timeout(200)
     ok(pg.locator('#msgs .recap').count() == 0, 'Fechar some com o Anteriormente')
@@ -76,6 +76,6 @@ with sync_playwright() as p:
     pg.click('#b-stories'); pg.wait_for_timeout(400); pg.evaluate("document.querySelector('#trash').open = true"); pg.click('#trash button:has-text("Restaurar")'); pg.wait_for_timeout(600)
     ok(ev("return M.S.chars.has('cx') && M.S.index.chars.some(x => x.id === 'cx')"), 'restaurar personagem')
     # limpeza de 30 dias
-    ev("M.S.index.trash = [{kind:'story', id:'%s', name:'x', at: Date.now() - 31*864e5, meta:{id:'%s', chunks:1}}]; M.S.index.stories = []; await M.trashPurge(false); return 1" % (sid, sid))
+    ev("M.S.index.trash = [{kind:'story', id:'%s', name:'x', at: Date.now() - 31*864e5, meta:{id:'%s', chunks:1}}]; const ci = window.__db.get('data/users/u1/app'); (ci.stories || []).forEach(x => { x.updated = Date.now() - 40*864e5; }); M.S.index.stories = []; await M.trashPurge(false); return 1" % (sid, sid))
     ok(ev("return M.S.index.trash.length") == 0 and not ev("return !!(await M.S.store.getStory('%s'))" % sid), 'depois de 30 dias apaga de vez')
     print('errors', errs)

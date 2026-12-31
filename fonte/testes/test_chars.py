@@ -35,7 +35,7 @@ with sync_playwright() as p:
     n = pg.evaluate("window.__mesa.S.chars.get('c0').hist.length"); ok(n == 2, 'duas versões guardadas: %d' % n)
     pg.locator('details.adv summary', has_text='Versões anteriores').click(); pg.locator('[data-act=hist-restore]').nth(1).click(); pg.wait_for_timeout(300)
     ok(pg.input_value('#e-desc') == 'desc 0', 'restaurar a mais antiga traz o texto original: ' + pg.input_value('#e-desc'))
-    pg.click('#e-cancel'); pg.wait_for_timeout(300)
+    pg.click('#e-cancel'); pg.wait_for_timeout(200); pg.click('#io button:has-text("Descartar")'); pg.wait_for_timeout(300)
     ok(pg.evaluate("window.__mesa.S.chars.get('c0').description") == 'descrição versão 3', 'cancelar não altera o salvo')
     pg.click('[data-act=edit][data-id=c0]'); pg.wait_for_timeout(300)
     pg.click('#e-save'); pg.wait_for_timeout(400)
