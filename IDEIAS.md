@@ -108,3 +108,59 @@ Feito em 18/11/2026 (saiu desta lista): ~~cena rápida~~ (o botão Continuar já
 ## Pedidos
 
 <!-- Escreva aqui o que quer mudar, um por linha. Ex.: - O Tau esquece o nome da irmã depois de muitas mensagens. -->
+### Pedido do Kelvin (31/12/2026): conectar modelo colando a chave, com modelos de reserva
+
+> Registrado a pedido do Kelvin depois de uma revisão do site publicado como usuário novo, sem modelo configurado. Executar na próxima rodada que ele pedir; este registro, sozinho, não é ordem para chamar a equipe (regra do projeto continua valendo).
+
+**O problema (reproduzido no site, celular, usuário novo)**
+
+1. Abrir o site sem nenhum modelo configurado e tocar "Agora não" no aviso "Nenhum modelo de IA configurado".
+2. Tocar "Jogar com o Mestre" e avançar as falas da taverna até a última.
+3. Na última fala, o campo "O que você faz ou diz?" e o botão "Enviar" ficam desativados, sem nenhuma explicação na tela e sem botão para resolver. O "Modelo: nenhum" só aparece escondido dentro de "Ferramentas" (+).
+4. Ao recarregar a página, o aviso de modelo volta mesmo depois do "Agora não", por cima do conteúdo.
+5. Quem chega na tela de configurar modelo encontra um formulário técnico (URL base, chave, contexto, temperatura, Top P…), que espanta quem só quer colar uma chave e jogar.
+
+**O que o Kelvin quer, nas palavras dele:** basicamente a pessoa coloca a chave de API do OpenRouter (por exemplo) e o app já alterna automaticamente entre modelos que estão funcionando.
+
+**Desenho pedido**
+
+- Caminho principal simples, em cartões, não formulário:
+  1. tocar no cartão do provedor (OpenRouter em destaque; Gemini e Groq também com cartão simples);
+  2. colar a chave;
+  3. escolher o modo: **Grátis**, **Bom e barato** ou **Qualidade**;
+  4. tocar **"Conectar e jogar"**.
+- URL base, contexto, temperatura, Top P e o resto do formulário atual continuam existindo, mas escondidos em "Avançado" (fechado por padrão). Quem já usa perfil manual não perde nada.
+- Na cena sem modelo, o campo desativado vira um botão visível: **"Configurar modelo para responder"**, que leva direto ao caminho simples acima. Nunca deixar a pessoa num beco sem explicação.
+- O aviso "Nenhum modelo de IA configurado" lembra o "Agora não" (não volta a cada recarregamento) e não fica por cima do conteúdo; se voltar um dia, que seja discreto.
+
+**Modelos de reserva (o coração do pedido)**
+
+- Não alternar de modelo aleatoriamente a cada mensagem: em RP isso muda a voz do narrador no meio da cena. O desenho é **um modelo principal + reservas em ordem**, e a reserva só entra quando o principal falha (erro, limite/429, queda, moderação, contexto estourado).
+- No OpenRouter, usar o campo `models` do pedido (lista em ordem de prioridade): se o principal falhar, o próprio OpenRouter tenta o próximo no mesmo pedido. Não usar `openrouter/auto` nem `openrouter/free` como padrão, porque podem trocar de modelo a cada mensagem.
+- A lista de cada modo é **curta e curada no código** (não "todos os modelos do catálogo"): só entram modelos testados no app de verdade — ficha do personagem, segredos/"quem sabe o quê", bloco do Modo jogo e português decente. Ao conectar, cruzar a lista curada com o catálogo real da conta (`GET /models`, que o app já sabe buscar) e descartar o que não estiver disponível para aquela chave.
+- Mostrar discretamente qual modelo respondeu cada mensagem, inclusive quando foi uma reserva (ex.: selo pequeno "respondeu: modelo X (reserva)"). Sem isso, ninguém entende por que a voz mudou.
+- Contexto: usar o **menor** contexto da lista do modo (ou o do modelo que respondeu por último, se for menor) para decidir histórico/resumo, para a reserva não estourar quando assumir.
+- **Grátis só contém modelos `:free`** e nunca cai silenciosamente para modelo pago. Se a cota gratuita diária da conta acabar, alternar de modelo não resolve: mostrar mensagem clara em português dizendo isso e sugerindo esperar, trocar de modo ou de provedor.
+- Modos pagos avisam, antes de conectar, que gastam crédito da conta do provedor.
+- Gemini/Groq: cartão simples + modelo sugerido, sem prometer reserva automática entre modelos (a reserva automática é do OpenRouter). Os outros provedores e o perfil personalizado continuam como estão.
+
+**Regras que não podem quebrar**
+
+- A chave continua só no navegador/aparelho de quem usa: nunca em backup, log, commit, mensagem de erro ou neste repositório; só é enviada ao provedor escolhido. Manter a proteção atual ao trocar endereço/provedor (não mandar a chave salva para outro endereço sem a pessoa confirmar).
+- Compatibilidade: perfis antigos salvos (`rp.models`) continuam funcionando e editáveis; quem já tem modelo configurado não é forçado a refazer nada.
+- Chave inválida, sem crédito ou sem internet: erro em português claro, dizendo o que fazer, sem apagar o que a pessoa já digitou/colou.
+- Nada pessoal (histórias, personagens, chaves) entra no repositório, como sempre.
+
+**Fora de escopo deste pedido**
+
+- Criar personagem com o Arcanjo como caminho principal, arte das cenas e a arrumação pequena ("Missões" abrindo tela "Memória", "1 mensagens", etc.) foram conversados na mesma revisão, mas **não** fazem parte deste pedido. Só fazer se o Kelvin pedir depois.
+
+**Testes e critérios de aceitação**
+
+- Com mock de API: principal respondendo 429/erro → a reserva responde no mesmo envio, e a tela mostra que foi a reserva.
+- Modo Grátis nunca envia modelo pago, nem como reserva.
+- Chave inválida e cota gratuita esgotada mostram as mensagens claras em português.
+- Usuário novo sem modelo: nenhum beco — sempre há botão visível para configurar; "Agora não" é lembrado após recarregar.
+- Perfil antigo (`rp.models`) abre, joga e continua editável em "Avançado".
+- Rodar `sh fonte/testes/rodar_tudo.sh`, revisar visualmente em largura de celular (~412 px) e seguir o `REVISAO.md` antes de entregar, como sempre. Atualizar `NEWS`/`APP_V` se for o padrão da rodada.
+- Ao terminar, remover este pedido daqui (ou marcar como feito com a data), para a lista continuar confiável.
