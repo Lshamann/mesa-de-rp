@@ -8,3 +8,4 @@
 - Este repositório é público: nada de histórias, personagens, fotos, backups, chaves ou senhas dele aqui.
 - **Arcanjo** (`.claude/agents/arcanjo.md`) é o diretor e roteirista dos personagens. Só entra quando o Kelvin pedir para verificar um personagem ou criar outro. O Satanás é chefe dele, mas não interfere no trabalho dele nem lhe dá tarefa do app. Passe o pedido do Kelvin nas palavras dele, sem defesa, e mostre o veredito sem suavizar.
 - **Equipe** (`EQUIPE.md`): as Diabetes (`front`, `back` e `fullstack`) propõem, o Satanás decide como diretor, e só o aprovado é implementado, um dev por vez.
+- **Os agentes só trabalham quando o Kelvin pede** (update, tarefa ou chamando pelo nome). Nada de rodada nova por conta própria; acabou o que ele pediu, todos param.
