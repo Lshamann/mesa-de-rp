@@ -25,7 +25,7 @@ Cada item é sim ou não. Se algum for "não", conserta antes de entregar, ou av
 - [ ] Novidades (`NEWS`) e `APP_V` atualizados.
 - [ ] Build de verdade sem o personagem de teste (`grep -c "Tau (teste)" index.html` = 0).
 - [ ] Commit, push, artifact e documento do projeto atualizados.
-- [ ] Mudança grande: um revisor separado, que não viu a construção, olhou as fotos e o código.
+- [ ] O Satanás (`.claude/agents/satanas.md`) revisou, e o que ele mandou consertar foi consertado ou o Kelvin decidiu deixar.
 
 ## Ficha de personagem
 
