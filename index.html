@@ -539,7 +539,11 @@ details.adv>summary{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transf
 .msg.you .acts{justify-content:flex-start}
 .msg.you .acts>:first-child{margin-left:auto}
 .msg .tag{align-self:stretch}
-@media (max-width:420px){#app[data-view="chat"] #b-models,#app[data-view="chat"] #b-lock{display:none}.bt{min-width:72px}}
+@media (max-width:420px){#app[data-view="chat"] #b-models,#app[data-view="chat"] #b-lock{display:none}}
+/* tela estreita: a foto pequena sai do topo para o nome caber sem entrar embaixo dos botões */
+.bt{min-width:0}
+@media (max-width:350px){#app[data-view="chat"] #h-av{display:none}}
+@media (max-width:390px){#app[data-view="chat"] .bar:has(#b-sim:not([hidden])) #h-av{display:none}}
 /* menos botões à vista (22/12/2026): o resto abre no ⋯ da mensagem e no ＋ da barra */
 .acts .x{display:none}
 .msg .xrow{display:none;flex-wrap:wrap;overflow:visible;margin-top:4px;padding-top:6px;border-top:1px solid var(--line)}
@@ -1031,7 +1035,7 @@ const PRO = {ele:"ele/dele", ela:"ela/dela", elu:"elu/delu (linguagem neutra)"};
 const GENERIC_PERSONA = {name:"Alex", pro:"ele", look:"", bio:"", extra:""};
 const KEEP = 12, COMPACT_CHARS = 60000, COMPACT_BYTES = 180000, LORE_CHARS = 4300, MAX_BYTES = 230000, DOC_LIMIT = 235000;
 
-const prefs = {theme:"auto", mode:"default", length:"media", lore:false, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, plan:false, quick:[], antirep:true, ban:[], bond:true, notes:true, game:false, gsnd:false, gtype:true, tools:["b-ideas","b-dir","b-cont"], v:4};
+const prefs = {theme:"auto", mode:"default", length:"media", lore:false, lang:"pt", keeper:true, sim:false, vocab:true, npcs:true, diary:true, fs:"m", rf:"sans", lh:"n", ac:"teal", bk:true, recap:true, real:"real", offscreen:true, adult:"contido", age18:false, plan:false, quick:[], antirep:true, ban:[], bond:true, notes:true, gsnd:false, gtype:true, tools:["b-ideas","b-dir","b-cont"], v:4};
 const S = {sample:null, downloads:null, store:null, index:{lastId:null, stories:[], chars:[]}, chars:new Map(),
   story:null, char:null, setupChar:null, view:"library", busy:false, ctl:null, live:null, error:null, editing:null,
   lastGen:"append", old:null, localNote:false, ai:{busy:false, ctl:null}, undo:null};
@@ -1214,13 +1218,24 @@ function cloudBack(){
 }
 /* faixa fixa: só some quando voltar a salvar */
 function saveBar(kind){
+  if (!kind && !IN_CLAUDE && !LS_OK) kind = "nols"; /* navegador que não guarda nada: a faixa não sai */
   const b = $("#savebar"), t = $("#savebar-t"); if (!b) return; S.saveKind = kind; b.hidden = !kind; t.textContent = ""; if (!kind) return;
-  t.append(el("span", "", kind === "cloud" ? "☁️ A nuvem não respondeu. Estou salvando só neste navegador e continuo tentando." : "⚠️ O que você está jogando agora NÃO está sendo salvo. O espaço deste navegador acabou ou falhou."));
+  t.append(el("span", "", kind === "room" ? "⚠️ O espaço deste navegador está em " + Math.floor(ROOM.p * 100) + "%. Se acabar, o app para de salvar. Baixe um backup, exclua histórias que não joga mais e esvazie a Lixeira." : kind === "cloud" ? "☁️ A nuvem não respondeu. Estou salvando só neste navegador e continuo tentando." : kind === "nols" ? "⚠️ Este navegador não está guardando dados desta página: o que você fizer some ao fechar. Baixe um backup antes de sair." : "⚠️ O que você está jogando agora NÃO está sendo salvo. O espaço deste navegador acabou ou falhou."));
   if (kind !== "cloud") { const x = el("button", "btn sm", "Baixar backup"); x.type = "button"; x.addEventListener("click", saveAll); t.append(x); }
+  if (kind === "room") { const x = el("button", "btn ghost sm", "Agora não"); x.type = "button"; x.id = "room-x"; x.addEventListener("click", () => { LS.set("rp.room", String(ROOM.lv)); saveBar(""); }); t.append(x); }
 }
 /* ---------- mesma história em dois lugares: nada jogado se perde ---------- */
 const storySig = st => JSON.stringify(st, (k, v) => k === "updated" || k === "rd" || k === "gt" || k === "recap" || k === "note" || k === "fe" ? undefined : v);
 async function arcOf(store, st){ let a = []; for (let n = 1; n <= (st.archiveChunks || 0); n++) a = a.concat(await store.getArchive(st.id, n)); return a; }
+/* as mensagens antigas da história aberta: um lugar só. Vêm inteiras, ou dão erro para quem pediu; nunca pela metade */
+const ARC = {st: null, list: null, n: 0};
+async function arcAll(st){
+  if (ARC.list && ARC.st === st) return ARC.list;
+  const n = ARC.n, l = await arcOf(S.store, st); if (n !== ARC.n) return arcAll(st);
+  if (st === S.story) { ARC.st = st; ARC.list = l; } return l;
+}
+/* o arquivo mudou (resumo, volta no tempo, outra história): esquece o que estava lido */
+function arcDrop(){ ARC.n++; ARC.st = ARC.list = S.old = null; }
 /* quantas mensagens da versão A não existem na versão B */
 function lostOf(a, arcA, b, arcB){ const ids = new Set(b.messages.concat(arcB || []).map(m => m && m.id)); return a.messages.concat(arcA || []).filter(m => m && m.id && !ids.has(m.id)).length; }
 async function saveCopy(st0, arc, ck, store, ix){
@@ -1239,12 +1254,22 @@ function persist(now){
   dirty = true; clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { enqueue(() => flush()); }, now ? 0 : 500);
 }
-function freeCkSpace(keepId){
-  let n = 0; const mine = "rp.ck." + keepId;
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith("rp.ck.") && k !== mine) { localStorage.removeItem(k); n++; } } catch {}
-  for (const k of [...MEMLS.keys()]) if (k.startsWith("rp.ck.") && k !== mine) { MEMLS.delete(k); n++; }
-  if (!n && LS.get(mine)) { LS.del(mine); CK.map = {}; CK.pool = {}; n++; }
-  return n > 0;
+/* faltou espaço: os pontos de volta saem um de cada vez, começando pela história parada há mais tempo; só no fim, os desta */
+function freeCkSpace(keepId, others){
+  const mine = "rp.ck." + keepId, at = id => { const m = S.index.stories.find(x => x.id === id); return m ? m.updated || 1 : 0; };
+  let l = []; try { l = Object.keys(localStorage).filter(k => k.startsWith("rp.ck.") && k !== mine).map(k => k.slice(6)).sort((a, b) => at(a) - at(b)); } catch {}
+  if (l.length) { const m = S.index.stories.concat(trashOf().map(t => t.meta || {})).find(x => x.id === l[0]); LS.del("rp.ck." + l[0]); if (m) ROOM.lost.push(trunc(m.title || "História", 40)); return true; }
+  if (others || !LS.get(mine)) return false;
+  LS.del(mine); CK.map = {}; CK.pool = {}; ROOM.lost.push("esta história"); return true;
+}
+/* espaço deste navegador: perto de 5 milhões de caracteres por site, somando tudo */
+const ROOM = {max: 5242880, at: 0, lost: []};
+function roomUsed(){ let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + localStorage.getItem(k).length; } } catch {} return n / ROOM.max; }
+function roomCheck(now){
+  if (!LS_OK || !S.store || S.store.kind !== "local" || S.cloud || (!now && Date.now() - ROOM.at < 30000)) return; ROOM.at = Date.now();
+  const p = roomUsed(), lv = [.95, .9, .8].find(x => p >= x) || 0, seen = Number(LS.get("rp.room")) || 0; ROOM.p = p; ROOM.lv = lv;
+  if (seen && p < .75) LS.del("rp.room");
+  if (lv > seen && (!S.saveKind || S.saveKind === "room")) saveBar("room"); else if (!lv && S.saveKind === "room") saveBar("");
 }
 function lastLine(st){
   const m = [...(st.messages || [])].reverse().find(x => x && x.text && x.kind !== "cmd"); if (!m) return "";
@@ -1261,7 +1286,7 @@ async function flush(retried){
   const st = S.story, sig = storySig(st), mine = sig !== S.sig;
   try {
     const nw = await cloudCheck(st, mine);
-    if (nw && S.story === st) { if (S.busy) { dirty = true; return; } S.story = nw; S.sig = storySig(nw); S.old = null; cloudMark(nw.id, nw.updated); ckLoad(nw); if (S.view === "chat") { renderLog(); toBottom(); refreshDerived(); } toast("Trouxe o que você jogou em outro aparelho."); return; }
+    if (nw && S.story === st) { if (S.busy) { dirty = true; return; } S.story = nw; S.sig = storySig(nw); arcDrop(); cloudMark(nw.id, nw.updated); ckLoad(nw); if (S.view === "chat") { renderLog(); toBottom(); refreshDerived(); } toast("Trouxe o que você jogou em outro aparelho."); return; }
     if (mine) { st.updated = Date.now(); S.sig = sig; }
     await S.store.setStory(st); if (S.store.kind === "db") cloudMark(st.id, st.updated);
     const ix = S.index;
@@ -1271,10 +1296,11 @@ async function flush(retried){
     ix.lastId = st.id;
     await S.store.setIndex(ix);
     try { await ckSave(st); } catch {}
-    if (S.saveKind === "full") saveBar("");
+    if (S.saveKind === "full") saveBar(""); roomCheck();
+    if (ROOM.lost.length) { const l = ROOM.lost.splice(0); toast("O espaço acabou. Para continuar salvando, apaguei os pontos de volta " + (l.length === 1 ? "de “" + l[0] + "”" : "de " + l.length + " histórias: " + l.map(x => "“" + x + "”").join(", ")) + ". As mensagens continuam todas aqui."); roomCheck(true); }
   } catch (e) {
     if (S.store.kind === "db" && !retried) { await fallbackToLocal(); dirty = true; return flush(true); }
-    if (S.store.kind === "local" && !retried && e && e.code === "local_full" && freeCkSpace(st.id)) { dirty = true; return flush(true); }
+    if (S.store.kind === "local" && e && e.code === "local_full" && freeCkSpace(st.id)) { dirty = true; return flush(true); }
     dirty = true; saveBar("full");
   }
 }
@@ -1290,21 +1316,42 @@ async function saveChar(ch, retried){
     return false;
   }
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && dirty) persist(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "hidden") return; if (S.view === "chat") draftSave(); if (dirty) persist(true); });
 
 /* ---------- personagens ---------- */
 function blankChar(){
   return {id:"", name:"", role:"char", tagline:"", portrait:"", face:"", description:"", personality:"", scenario:"", rules:"", examples:"", post:"",
     openings:[], lore:[], persona:Object.assign({}, GENERIC_PERSONA), created:Date.now(), updated:Date.now()};
 }
+/* o que vem de arquivo pode vir torto: texto é texto, lista é lista, imagem é imagem guardada (nunca endereço de fora) */
+const plain = v => typeof v === "string" ? (v.length > 200000 ? v.slice(0, 200000) : v) : typeof v === "number" ? String(v) : "";
+const isObj = x => !!x && typeof x === "object" && !Array.isArray(x), objs = l => (Array.isArray(l) ? l : []).filter(isObj);
+const okImg = v => typeof v === "string" && /^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+$/i.test(v) ? v : "";
+const CHAR_TXT = ["id", "name", "tagline", "description", "personality", "scenario", "rules", "examples", "post", "world"];
+/* esta ficha está com defeito? (só para avisar; quem conserta é normChar) */
+const charBad = c => !isObj(c) || typeof c.name !== "string" || !c.name.trim() || CHAR_TXT.some(k => c[k] != null && typeof c[k] !== "string") || ["openings", "lore"].some(k => c[k] != null && !Array.isArray(c[k]));
 function normChar(c){
-  const b = blankChar(); const o = Object.assign(b, c || {});
-  o.persona = Object.assign({}, GENERIC_PERSONA, o.persona || {});
-  o.openings = (o.openings || []).map((x, i) => ({id: x.id || "o" + i, label: x.label || "Abertura " + (i + 1), blurb: x.blurb || "", text: x.text || ""}));
+  const b = blankChar(); const o = Object.assign(b, isObj(c) ? c : {});
+  CHAR_TXT.forEach(k => { o[k] = plain(o[k]); }); o.portrait = okImg(o.portrait); o.face = okImg(o.face);
+  if (!["char", "narrator", "world"].includes(o.role)) o.role = "char"; ["created", "updated"].forEach(k => { o[k] = Number(o[k]) || 0; });
+  if (o.trLang != null && typeof o.trLang !== "string") delete o.trLang; if (o.guide != null && !isObj(o.guide)) delete o.guide;
+  o.persona = Object.assign({}, GENERIC_PERSONA, isObj(o.persona) ? o.persona : {}); ["name", "look", "bio", "extra"].forEach(k => { o.persona[k] = plain(o.persona[k]); }); if (!PRO[o.persona.pro]) o.persona.pro = "ele";
+  o.openings = objs(o.openings).map((x, i) => ({id: plain(x.id) || "o" + i, label: plain(x.label) || "Abertura " + (i + 1), blurb: plain(x.blurb), text: plain(x.text)}));
   o.tags = Array.isArray(o.tags) ? parseTags(o.tags.join(",")) : []; o.world = typeof o.world === "string" ? o.world : "";
-  o.hist = (Array.isArray(o.hist) ? o.hist : []).filter(x => x && x.d && typeof x.d === "object").slice(0, HIST_MAX);
-  o.lore = (o.lore || []).map((e, i) => ({id: e.id || "l" + i, name: e.name || "Entrada " + (i + 1), keys: Array.isArray(e.keys) ? e.keys : [], content: e.content || "", always: !!e.always, order: Number(e.order) || 100, pos: e.pos === 1 ? 1 : 0}));
+  o.hist = (Array.isArray(o.hist) ? o.hist : []).filter(x => x && isObj(x.d)).slice(0, HIST_MAX);
+  o.lore = objs(o.lore).map((e, i) => ({id: plain(e.id) || "l" + i, name: plain(e.name) || "Entrada " + (i + 1), keys: Array.isArray(e.keys) ? e.keys.map(plain).filter(Boolean) : [], content: plain(e.content), always: !!e.always, order: Number(e.order) || 100, pos: e.pos === 1 ? 1 : 0}));
   return o;
+}
+/* o mesmo para uma história: conserta só o que está torto, sem mexer no que está certo */
+const ST_LISTS = {npcs: "name", places: "name", rep: "grupo", rumors: "fato", diary: "text", vocab: "w", slore: "name", sloreSug: "name", offscreen: "t"};
+function normStory(st){
+  const sp = isObj(st.setup) ? st.setup : {}; st.id = plain(st.id); st.charId = plain(st.charId); st.charName = plain(st.charName); st.title = plain(st.title); st.memory = plain(st.memory); st.notes = plain(st.notes);
+  st.setup = Object.assign({}, sp, {name: plain(sp.name) || "Jogador", pro: PRO[sp.pro] ? sp.pro : "ele", look: plain(sp.look), bio: plain(sp.bio), extra: plain(sp.extra)});
+  st.messages = objs(st.messages).filter(m => typeof m.text === "string" && (m.role === "user" || m.role === "assistant")); st.messages.forEach(m => { if (!m.id) m.id = rid(); if (m.alts && !(Array.isArray(m.alts) && m.alts.length && m.alts.every(x => typeof x === "string"))) { m.alts = [m.text]; m.ai = 0; } });
+  for (const [k, f] of Object.entries(ST_LISTS)) if (st[k] != null) { const l = objs(st[k]).filter(x => typeof x[f] === "string"); if (!Array.isArray(st[k]) || l.length !== st[k].length) st[k] = l; }
+  if (st.state != null && !isObj(st.state)) delete st.state; if (st.parent != null && !isObj(st.parent)) st.parent = null;
+  if (Array.isArray(st.slore)) st.slore.forEach(e => { e.keys = Array.isArray(e.keys) ? e.keys.map(plain).filter(Boolean) : []; e.content = plain(e.content); });
+  return st;
 }
 /* etiquetas, mundos (lore compartilhada) e versões da ficha */
 const TAG_MAX = 8, HIST_MAX = 6;
@@ -1338,11 +1385,12 @@ function allChars(){
 async function loadChars(){
   S.chars = new Map();
   BUILTINS.forEach(b => S.chars.set(b.id, Object.assign(normChar(b), {builtin:true})));
-  const keep = [], bad = [];
+  const keep = [], bad = [], torn = [];
   await Promise.all((S.index.chars || []).map(async m => {
-    try { const c = await S.store.getChar(m.id); if (c) { S.chars.set(c.id, normChar(c)); keep.push(m); } } catch { keep.push(m); bad.push(m); }
+    try { const c = await S.store.getChar(m.id); if (c) { const o = normChar(c); if (charBad(c)) { o.id = o.id || m.id; o.name = o.name.trim() || plain(m.name) || "Ficha sem nome"; torn.push(o.name); } S.chars.set(o.id, o); m.name = o.name; keep.push(m); } } catch { keep.push(m); bad.push(m); }
   }));
   S.index.chars = keep;
+  if (torn.length) toast((torn.length === 1 ? "A ficha “" + trunc(torn[0], 40) + "” está" : torn.length + " fichas estão") + " com defeito. O que dava para ler está aqui; confira em Editar.");
   /* falhou a leitura, não é que não existe: fica na lista e tenta de novo */
   if (bad.length) { toast("Não consegui abrir " + (bad.length === 1 ? "a ficha de " + bad[0].name : bad.length + " fichas") + " agora. Continuo tentando."); clearTimeout(S.charsT); S.charsT = setTimeout(async () => { if (S.view !== "library") { S.charsT = setTimeout(() => loadChars().then(() => { if (S.view === "library") renderLibrary(); }), 8000); return; } await loadChars(); if (S.view === "library") renderLibrary(); }, 6000); }
 }
@@ -1522,6 +1570,7 @@ function header(st, ch, loreHead){
 - Formato: narração e ações em *itálico entre asteriscos* (cada parágrafo de narração aberto e fechado com asterisco); falas entre aspas retas "assim"; sons e falas sem tradução podem aparecer entre [colchetes] curtos. Fala nunca vai dentro dos asteriscos. Risada, grito, suspiro e gemido de dor podem ser escritos dentro da fala, do jeito que soam ("Haha!", "Aaai!", "Hmm…", "N-não…").
 - Tamanho: ${LENGTHS[prefs.length].rule}
 - Nunca escreva falas, ações, pensamentos, sentimentos, decisões ou consentimento de ${n}. Termine num ponto em que ${n} possa agir ou responder.
+- O que ${n} escreve que faz é tentativa; o resultado e a reação dos outros são seus. O simples dá certo; o difícil ou disputado pode falhar, mesmo que ${n} o descreva como feito.
 - Cada resposta avança um passo da cena: não resolva a trama em um turno, deixe espaço para ${n}.
 - ROLEPLAY CRAFT (these rules are in English so any model follows them; still write the story itself in ${lang}):
   - Take initiative: keep ${c} and the side characters lively, engaged and active. They act without waiting for ${n}: start conversations, change their minds, make plans, cause trouble, drive the scene forward. Now and then bring in a fitting random event or a new side character to keep the world vivid.
@@ -1607,7 +1656,8 @@ function fmt(text, live){
 
 /* ---------- interface: base ---------- */
 let toastTimer = null;
-function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4600); }
+/* fica o tempo de ler (cerca de 15 letras por segundo, de 4 a 10 s); um toque fecha antes */
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; t.onclick = () => { t.hidden = true; }; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, Math.min(10000, Math.max(4000, String(msg).length * 67))); }
 function setStatus(msg){ const s = $("#status"); s.textContent = msg || ""; s.hidden = !msg; }
 function showBanner(msg){
   const t = $("#banner-text"); t.textContent = "";
@@ -1625,6 +1675,21 @@ function showBanner(msg){
 function lastAssistantIdx(){ const ms = S.story.messages; for (let i = ms.length - 1; i >= 0; i--) if (ms[i].role === "assistant") return i; return -1; }
 function nearBottom(){ const l = $("#log"); return l.scrollHeight - l.scrollTop - l.clientHeight < 110; }
 function toBottom(){ const l = $("#log"); l.scrollTop = l.scrollHeight; }
+/* a área da conversa encolheu (＋ aberto, teclado, texto de várias linhas): quem estava no fim continua vendo a última fala */
+function logHold(l){
+  let h = l.clientHeight;
+  new ResizeObserver(() => {
+    const n = l.clientHeight, end = h > 0 && l.scrollHeight - l.scrollTop - h < 40;
+    if (n > 0 && n < h && end) toBottom();
+    h = n;
+  }).observe(l);
+}
+/* o ⋯ abriu: rola só o que falta para os botões aparecerem, sem esconder o próprio ⋯ */
+function xrowShow(art, b){
+  const l = $("#log"), x = art.querySelector(".xrow"); if (!x) return;
+  const v = l.getBoundingClientRect(), d = x.getBoundingClientRect().bottom + 8 - v.bottom;
+  if (d > 0) l.scrollTop += Math.min(d, Math.max(0, b.getBoundingClientRect().top - v.top - 4));
+}
 function autosize(){ const t = $("#in"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, Math.round(window.innerHeight * 0.4)) + "px"; }
 const VIEWS = ["library", "editor", "setup", "chat"];
 function showView(name){
@@ -1810,8 +1875,8 @@ function showSetup(ch){
     LANG_OPTS.forEach(l => { const o = el("option", "", l.charAt(0).toUpperCase() + l.slice(1)); o.value = l; ls.append(o); });
     lw.append(ll, ls, el("p", "note", "Em que língua " + ch.name + " e a gente dele falam nesta história. Dá para trocar depois em 🗣️ Língua.")); f.append(lw); }
   f.append(el("h3", "", "Como jogar"));
-  const gsg = el("div", "seg"); gsg.id = "s-game"; f.append(gsg);
-  seg(gsg, [["off", "Conversa"], ["on", "🎮 Modo jogo"]], prefs.game ? "on" : "off", id => { prefs.game = id === "on"; savePrefs(); });
+  S.setupGame = GAME_NEW; const gsg = el("div", "seg"); gsg.id = "s-game"; f.append(gsg);
+  seg(gsg, [["off", "Conversa"], ["on", "🎮 Modo jogo"]], S.setupGame ? "on" : "off", id => { S.setupGame = id === "on"; });
   f.append(el("p", "note", "O Modo jogo mostra o personagem num cenário, com hora, vínculo, missões, escolhas em botão, capítulos e conquistas. Você continua podendo escrever o que quiser e dá para trocar no meio da história."));
   S.setupSim = prefs.sim === true;
   f.append(el("h3", "", "Simulação"));
@@ -1828,25 +1893,29 @@ function readSetup(){
   const opening = ($("#setup-form input[name=opening]:checked") || {}).value;
   return {name: $("#s-name").value.trim() || "Alex", pro: $("#s-pro").value, look: $("#s-look").value.trim(), bio: $("#s-bio").value.trim(), extra: $("#s-extra").value.trim(), opening};
 }
+/* história nova já vem no Modo jogo (os testes antigos, feitos para a conversa, ficam de fora) */
+const GAME_NEW = window.__MESA_GAME != null ? !!window.__MESA_GAME : !window.__MESA_TEST;
 function newStory(ch, setup, o = {}){
   const op = ch.openings.find(o => o.id === setup.opening) || ch.openings[0];
   const text = sub(op.text, setup.name, ch.name);
   return {id: rid(), charId: ch.id, charName: ch.name, title: setup.name + " · " + op.label, created: Date.now(), updated: Date.now(), setup,
-    messages: [{id: rid(), role:"assistant", text, alts:[text], ai:0, lore:[]}], memory:"", notes:"", archived:0, archiveChunks:0, sim: (o.sim != null ? o.sim : prefs.sim === true) ? newSim() : undefined};
+    messages: [{id: rid(), role:"assistant", text, alts:[text], ai:0, lore:[]}], memory:"", notes:"", archived:0, archiveChunks:0, sim: (o.sim != null ? o.sim : prefs.sim === true) ? newSim() : undefined, game: (o.game != null ? o.game : GAME_NEW) ? {on: true} : undefined};
 }
 function openStory(st){
   toolsOpen(false); gameClear(); S.sig = S.index.stories.some(x => x.id === st.id) ? storySig(st) : null;
-  if (st.game === undefined && prefs.game && st.messages.length <= 1) st.game = {on: true};
   /* quando você esteve aqui pela última vez, neste aparelho (abrir não muda mais a data da história) */
   let seen = {}; try { seen = JSON.parse(LS.get("rp.seen") || "{}") || {}; } catch {}
   const away = Date.now() - Math.max(st.updated || 0, seen[st.id] || 0); S.recap = null; seen[st.id] = Date.now();
   LS.set("rp.seen", JSON.stringify(Object.fromEntries(Object.entries(seen).sort((a, b) => b[1] - a[1]).slice(0, 60))));
-  S.story = st; S.char = S.chars.get(st.charId) || null; S.index.lastId = st.id; S.old = null; S.error = null; S.editing = null;
+  /* a imagem anexada espera na história em que foi anexada */
+  if (S.story) { draftSave(); PIMG.set(S.story.id, S.pendingImg); } S.pendingImg = PIMG.get(st.id) || null; renderAttach();
+  S.story = normStory(st); S.char = S.chars.get(st.charId) || null; S.index.lastId = st.id; arcDrop(); S.error = null; S.editing = null;
   ckLoad(st); VOC.rev = null; VOC.gs = null; VOC.gq = ""; VOC.scRes = null; VOC.sct = ""; VOC.scp = "";
   $("#in").value = ""; draftLoad(st);
   showView("chat"); renderLog(); $("#ideas").hidden = true; renderScene(); SIMX.open = null; renderSimBar(); updateVocabChip();
   if (simOn(st) && !st.sim.ready && hasAI() && st.messages.some(m => m.role === "assistant")) simInit();
   if (st.messages.length <= 1) $("#log").scrollTop = 0; else toBottom();
+  { const e = !gameOn(st) && (draftAll()[st.id] || {}).e, i = e ? st.messages.findIndex(m => ckKey(m) === Object.keys(e).pop()) : -1; if (i >= 0) { editShow(st, i).scrollIntoView({block: "center"}); toast("Você tinha uma edição sem salvar. Ela continua aqui."); } }
   if (!S.char) showBanner("O personagem desta história foi excluído ou não está neste aparelho. Se ele ainda existe, importe a ficha dele (Histórias → Escolher arquivo ou colar o .json) para continuar; até lá dá para ler e exportar."); else showBanner(hasAI() ? "" : noAIText());
   persist();
   if (gameOn(st)) gameOpen(st);
@@ -1884,16 +1953,10 @@ function doRoll(spec){
   toast("🎲 " + r.label + ": " + r.total + crit);
 }
 /* buscar na história e momentos marcados */
-const FIND = {q:"", sid:null, arc:null, onlyStar:false};
-async function findArc(st){
-  if (FIND.sid === st.id && FIND.arc) return FIND.arc;
-  let arc = S.old || null;
-  if (!arc) { arc = []; for (let n = 1; n <= (st.archiveChunks || 0); n++) { try { arc = arc.concat(await S.store.getArchive(st.id, n)); } catch {} } }
-  FIND.sid = st.id; FIND.arc = arc; return arc;
-}
+const FIND = {q:"", sid:null, onlyStar:false}, ARC_BAD = "Não consegui ler as mensagens antigas desta história agora. ";
 function renderFind(){
   const box = $("#find-box"); if (!box || !S.story) return; box.textContent = "";
-  const st = S.story; if (FIND.sid !== st.id) { FIND.q = ""; FIND.arc = null; FIND.sid = st.id; }
+  const st = S.story; if (FIND.sid !== st.id) { FIND.q = ""; FIND.sid = st.id; }
   const q = el("input"); q.type = "search"; q.id = "find-q"; q.className = "pin"; q.placeholder = "Buscar uma palavra ou frase na história"; q.value = FIND.q; q.autocomplete = "off"; q.setAttribute("aria-label", "Buscar na história");
   const tg = el("div", "tagrow"); const ob = el("button", "chip" + (FIND.onlyStar ? " on" : ""), "★ Só marcados"); ob.type = "button"; ob.setAttribute("aria-pressed", String(FIND.onlyStar)); tg.append(ob);
   const out = el("div"); out.id = "find-out";
@@ -1906,8 +1969,9 @@ function renderFind(){
       out.append(el("h4", "", "★ Momentos marcados"));
       if (!stars.length && !(st.archiveChunks)) { out.append(el("p", "hint", "Nenhum ainda. Toque em “☆ Marcar” embaixo de uma mensagem para guardar o momento aqui.")); return; }
     }
-    const arc = st.archiveChunks ? await findArc(st) : [];
+    let arc = [], bad = false; if (st.archiveChunks) { try { arc = await arcAll(st); } catch { bad = true; } }
     if (S.story !== st || sheetName !== "find") return;
+    if (bad) out.append(el("p", "hint", ARC_BAD + "Esta busca só olhou as recentes."));
     const pool = arc.map(m => ({m, old:true})).concat(st.messages.map((m, i) => ({m, i, old:false})));
     const hits = pool.filter(x => x.m && x.m.text && x.m.kind !== "cmd" && (!only && !term ? x.m.star : (!only || x.m.star) && (!term || vnorm(x.m.text).includes(term))));
     if (term || only) out.append(el("p", "empty", hits.length ? hits.length + (hits.length === 1 ? " resultado" : " resultados") : "Nada encontrado."));
@@ -1931,7 +1995,7 @@ function renderFind(){
 }
 async function jumpTo(mid, old){
   closeSheet();
-  if (old && !S.old) { S.old = await findArc(S.story); renderLog(); }
+  if (old && !S.old) { try { S.old = await arcAll(S.story); } catch { toast(ARC_BAD + "Tente de novo."); return; } renderLog(); }
   const n = $('#msgs [data-mid="' + CSS.escape(mid) + '"]'); if (!n) { toast("Não achei essa mensagem na tela."); return; }
   n.scrollIntoView({block: "center"}); n.classList.add("flash"); setTimeout(() => n.classList.remove("flash"), 1800);
 }
@@ -1961,16 +2025,17 @@ async function rewindTo(mid){
   const arcN = st.archiveChunks || 0;
   let list = st.messages, j = list.findIndex(m => m.id === mid), inArc = false, arc = null;
   if (j < 0) {
-    arc = []; for (let n = 1; n <= arcN; n++) { try { arc = arc.concat(await S.store.getArchive(st.id, n)); } catch {} }
+    try { arc = await arcAll(st); } catch { toast(ARC_BAD + "Nada foi mudado; tente de novo daqui a pouco."); return; }
+    if (S.story !== st || S.busy) return;
     j = arc.findIndex(m => m.id === mid); if (j < 0) { toast("Não achei essa mensagem."); return; }
     inArc = true; list = arc;
   }
   const cut = rewindCut(list, j);
   if (!inArc && cut < 1 && !arcN) { toast("Esse é o começo da história: para recomeçar, crie uma história nova."); return; }
   const removed = inArc ? arc.slice(cut).concat(st.messages) : st.messages.slice(cut);
-  const back = list[cut] && list[cut].role === "user" && list[cut].kind !== "cmd" ? list[cut].text : "";
+  const back = list[cut] && list[cut].role === "user" && list[cut].kind !== "cmd" ? list[cut] : null, typed = $("#in").value;
   /* para poder desfazer a volta */
-  const undo = {sid: st.id, st: JSON.parse(JSON.stringify(clean(st))), arc: inArc ? arc.slice() : null, ck: {pool: JSON.parse(JSON.stringify(CK.pool)), map: JSON.parse(JSON.stringify(CK.map))}};
+  const undo = {sid: st.id, typed, st: JSON.parse(JSON.stringify(clean(st))), arc: inArc ? arc.slice() : null, ck: {pool: JSON.parse(JSON.stringify(CK.pool)), map: JSON.parse(JSON.stringify(CK.map))}};
   CK.epoch++;
   let exact = false, memoryHit = false;
   if (!inArc) {
@@ -1989,13 +2054,14 @@ async function rewindTo(mid){
   }
   /* o que é decisão do jogador e não depende de ponto de volta */
   const total = (st.archived || 0) + st.messages.length;
+  if (!exact) st.keepAt = undefined;
   if (!exact) st.diary = (st.diary || []).filter(c => !c.to || c.to <= total);
   const gone = new Set(removed.map(m => m.id));
   if (!exact) st.vocab = (st.vocab || []).filter(v => v.manual || !v.at || !gone.has(String(v.at).split("_")[0]));
-  st.offscreen = (st.offscreen || []).filter(x => (x.at || 0) <= st.messages.length);
-  S.old = null; FIND.arc = null; FIND.sid = null; S.recap = null; S.error = null; S.editing = null;
+  st.offscreen = (st.offscreen || []).filter(x => (x.at || 0) <= total);
+  arcDrop(); S.recap = null; S.error = null; S.editing = null;
   S.rewind = {sid: st.id, n: removed.length, busy: !exact && hasAI(), undo};
-  const ta = $("#in"); if (back) { ta.value = back; autosize(); draftSave(); }
+  if (back) giveBack(back);
   persist(true); renderLog(); refreshDerived();
   if (exact) { ckMark(st); return; }
   if (!hasAI()) { S.rewind.note = "Sem modelo ativo, não deu para limpar a memória: use Memória → Cena agora → Recalcular do zero quando puder."; renderLog(); return; }
@@ -2051,8 +2117,8 @@ async function rewindUndo(){
   for (const k of Object.keys(st)) if (!(k in u.st)) delete st[k];
   Object.assign(st, JSON.parse(JSON.stringify(u.st)));
   CK.pool = u.ck.pool; CK.map = u.ck.map; CK.dirty = true;
-  S.rewind = null; S.old = null; FIND.arc = null; FIND.sid = null;
-  $("#in").value = ""; draftSave();
+  S.rewind = null; arcDrop();
+  $("#in").value = u.typed || ""; autosize(); draftSave();
   persist(true); renderLog(); refreshDerived(); toast("Pronto: a história voltou a ser como antes da volta no tempo.");
 }
 /* "Anteriormente…": só para o jogador, não entra na conversa */
@@ -2095,7 +2161,7 @@ function msgNode(m, i){
   if (m.star) who.append(el("span", "star", "★"));
   art.append(who);
   if (S.editing === i) {
-    const ta = el("textarea", "editor"); ta.value = m.text; ta.id = "editor"; art.append(ta);
+    const ta = el("textarea", "editor"), un = editOf(st, m); ta.value = un != null ? un : m.text; ta.id = "editor"; ta.addEventListener("input", () => editKeep(st, m, ta.value)); art.append(ta);
     const a = el("div", "acts");
     const ok = el("button", "", "Salvar"); ok.dataset.act = "save-edit"; ok.dataset.i = i;
     const no = el("button", "", "Cancelar"); no.dataset.act = "cancel-edit";
@@ -2163,7 +2229,10 @@ function makeLive(){
 function errNode(){
   const d = el("div", "err"); d.setAttribute("role", "alert");
   d.append(el("span", "", S.error.text));
-  { const b = el("button", "btn sm", "Tentar de novo"); b.dataset.act = "retry"; d.append(b); }
+  const go = MODEL_ERR.has(S.error.code), ac = el("div", "actions");
+  if (go) { const m = el("button", "btn sm", "Abrir Modelo"); m.dataset.act = "go-models"; ac.append(m); }
+  { const b = el("button", go ? "btn ghost sm" : "btn sm", "Tentar de novo"); b.dataset.act = "retry"; ac.append(b); }
+  d.append(ac);
   if (S.error.code === "rate_limited" && IN_CLAUDE && HOSTED_URL) {
     const box = el("div", "planb"); box.append(el("span", "", "Limite do Claude no fim? Continue no site com o seu modelo de API:"));
     const b = el("button", "btn sm", "1. Copiar tudo"); b.dataset.act = "planb"; box.append(b);
@@ -2177,6 +2246,8 @@ function renderLog(o = {}){
   const box = $("#msgs"); const stick = nearBottom();
   box.textContent = "";
   const st = S.story; if (!st) return;
+  /* o resumo tira mensagens do começo: a edição acompanha a mensagem, não a posição */
+  if (S.editing != null) { const k = st.messages.findIndex(m => ckKey(m) === S.editKey); S.editing = k < 0 ? null : k; }
   if (st.archiveChunks && !S.old) { const b = el("button", "chip", "Ver " + st.archived + " mensagens antigas (já resumidas na memória)"); b.dataset.act = "old"; b.style.alignSelf = "center"; box.append(b); }
   if (S.old) S.old.forEach(m => { const n = msgNode(Object.assign({}, m, {cut:false}), -1); n.classList.add("old"); const a = n.querySelector(".acts"); if (a) a.remove(); box.append(n); });
   st.messages.forEach((m, i) => {
@@ -2200,23 +2271,26 @@ function setBusy(b){
 const ERR_TEXT = {
   not_granted: "O app não tem permissão para usar o Claude. Recarregue a página e aceite o pedido.",
   sampling_disabled: "O Claude não está disponível nesta conta.",
-  rate_limited: "Muitas chamadas seguidas ou limite de uso atingido. Espere um pouco e tente de novo.",
+  rate_limited: "Chegou no limite por enquanto. Espere uns minutos e tente de novo.",
   session_expired: "A sessão expirou. Entre de novo no Claude e recarregue a página.",
-  refused: "O Claude recusou esta resposta. Mude a sua ação e tente de novo.",
-  empty_completion: "A resposta veio vazia. Tente de novo ou reformule a ação.",
-  prompt_too_large: "A conversa ficou grande demais. Abra Memória e use Resumir agora.",
+  refused: "O Claude não quis escrever esta cena. Tente de novo ou mude um pouco a ação.",
+  timeout: "O modelo ficou tempo demais sem responder, e eu desisti desta consulta. Tente de novo.",
+  empty_completion: "A resposta veio vazia. Tente de novo.",
+  prompt_too_large: "A conversa ficou grande demais para o modelo. Toque em Memória → Resumir agora.",
   upstream_error: "Falha de conexão no meio da resposta. Tente de novo.",
-  api_auth: "O provedor recusou a chave de API. Confira a chave e a URL em Modelo.",
-  api_notfound: "O provedor não achou o endereço ou o modelo. Confira a URL base e o nome do modelo em Modelo.",
-  api_credit: "Sem saldo ou cota neste provedor. Recarregue ou troque de modelo em Modelo.",
-  api_freelimit: "Acabou a cota grátis de hoje deste modelo. No OpenRouter, sem crédito comprado, os modelos :free dão 50 pedidos por dia (com 10 dólares de crédito, 1.000). Troque de modelo em Modelo ou tente amanhã.",
-  api_bad: "O provedor rejeitou o pedido. Confira o nome do modelo e os ajustes em Modelo.",
-  api_network: "Não consegui conectar ao provedor. Verifique a internet e a URL; servidores no seu PC precisam aceitar pedidos de páginas web (CORS).",
+  api_auth: "A chave não foi aceita. Abra Modelo e cole a chave de novo.",
+  api_notfound: "Esse modelo não existe mais ou mudou de nome. Abra Modelo e use Buscar modelos.",
+  api_credit: "Acabou o saldo nesse serviço. Escolha outro modelo ou ponha crédito no site dele.",
+  api_freelimit: "Acabou a cota grátis de hoje. Escolha outro modelo ou volte amanhã.",
+  api_bad: "O serviço não aceitou os ajustes deste modelo. Abra Modelo e toque em Testar conexão.",
+  api_network: "Sem conexão com o modelo. Confira a internet e tente de novo.",
   no_model: "Nenhum modelo em uso. Abra Modelo e adicione um.",
   image_rejected: "A imagem foi recusada (tamanho ou formato). Tente outra.",
   images_unavailable: "Este modelo ou esta tela não aceita imagens. Remova a imagem e mande só o texto."
 };
 const NO_RETRY = new Set(["not_granted", "sampling_disabled", "session_expired", "capability_disabled", "not_declared", "api_auth", "api_notfound", "api_credit", "api_bad", "no_model"]);
+/* erros que só se resolvem na tela Modelo: o botão leva para lá */
+const MODEL_ERR = new Set(["api_auth", "api_notfound", "api_credit", "api_freelimit", "api_bad", "no_model"]);
 function lastIsUser(){ const ms = S.story.messages; return ms.length && ms[ms.length - 1].role === "user"; }
 function finishAssistant(text, lore, o){
   const st = S.story, gm = gameOn(st) ? gameParse(text) : null; if (gm && /<jogo>/i.test(text)) o = Object.assign({}, o, {cut: false});
@@ -2291,13 +2365,36 @@ async function generate(kind, o = {}){
   if (!failed) readyNotice();
   if (!failed && changed) { afterReply(); simAfterReply(kind); ckMark(st); if (diaryDue(st)) setTimeout(() => { if (S.story === st && !S.busy) writeChapter(false); }, 6000); }
 }
-function draftSave(){
-  const st = S.story, v = $("#in").value;
-  if (st && v.trim()) LS.set("rp.draft", JSON.stringify({id: st.id, t: v.slice(0, 20000)})); else LS.del("rp.draft");
+/* um rascunho por história: {id: {t: texto da caixa, e: {mensagem: edição ainda não salva}}} */
+function draftAll(){ try { const j = JSON.parse(LS.get("rp.draft") || "{}") || {}; return typeof j.id === "string" && typeof j.t === "string" ? {[j.id]: {t: j.t}} : j; } catch { return {}; } }
+function draftPut(id, patch){
+  const all = draftAll(), x = Object.assign({}, all[id], patch); delete all[id];
+  for (const k of Object.keys(x)) if (!x[k]) delete x[k];
+  if (Object.keys(x).length) all[id] = x;
+  const l = Object.entries(all).slice(-20); if (l.length) LS.set("rp.draft", JSON.stringify(Object.fromEntries(l))); else LS.del("rp.draft");
+}
+function draftSave(){ clearTimeout(S.draftT); const v = $("#in").value; if (S.story) draftPut(S.story.id, {t: v.trim() ? v.slice(0, 20000) : ""}); }
+/* edição de mensagem aberta e não salva: fica guardada até Salvar ou Cancelar */
+const editOf = (st, m) => ((draftAll()[st.id] || {}).e || {})[ckKey(m)];
+function editKeep(st, m, t){
+  const live = new Set(st.messages.map(ckKey)), k = ckKey(m), e = Object.fromEntries(Object.entries((draftAll()[st.id] || {}).e || {}).filter(([x]) => x !== k && live.has(x)));
+  if (t != null && t !== m.text) e[k] = t; draftPut(st.id, {e: Object.keys(e).length ? e : null});
+}
+function editShow(st, i){
+  S.editing = i; S.editKey = ckKey(st.messages[i]); renderLog();
+  const t = $("#editor"); if (t) t.style.height = Math.min(t.scrollHeight + 4, 360) + "px"; return t;
 }
 function draftLoad(st){
   const ta = $("#in"); if (ta.value) return;
-  try { const d = JSON.parse(LS.get("rp.draft") || "null"); if (d && d.id === st.id && d.t) { ta.value = d.t; autosize(); } } catch {}
+  const d = draftAll()[st.id]; if (d && d.t) { ta.value = d.t; autosize(); }
+}
+/* devolve para a caixa uma mensagem desfeita, inteira: texto, imagem, segredo e direção. O que já estava digitado continua */
+function giveBack(m){
+  const st = S.story, ta = $("#in"), t = m.imgId && m.text === "[imagem]" ? "" : m.text, mine = ta.value.trim();
+  ta.value = mine && mine !== t.trim() ? [t, mine].filter(Boolean).join("\n") : t; autosize(); draftSave();
+  if (m.secret) { S.secret = st.id; renderSecret(); }
+  if (m.dir && !dirText()) { S.dir = {sid: st.id, t: m.dir}; renderDirPill(); }
+  if (m.imgId && !S.pendingImg) imgData(m.imgId).then(d => { if (d && S.story === st && !S.pendingImg) { S.pendingImg = d; renderAttach(); } });
 }
 async function send(text, label, o = {}){
   if (S.busy || !hasAI() || !S.char) return;
@@ -2305,20 +2402,24 @@ async function send(text, label, o = {}){
   const img = !label ? S.pendingImg : null;
   if (!text && img) text = "[imagem]";
   if (!text || !S.story) return;
-  if (!o.keep) { clearTimeout(S.draftT); LS.del("rp.draft"); } S.recap = null; S.rewind = null;
+  let imgId = null;
+  if (img) {
+    /* guardar a imagem pode demorar na nuvem: até lá o app fica ocupado, senão um segundo toque manda tudo de novo */
+    setBusy(true); const id = "g" + rid();
+    try { await enqueue(() => S.store.setImg(id, img)); IMGS.set(id, img); imgId = id; } catch {} finally { setBusy(false); }
+    if (!imgId && text === "[imagem]") { toast("Não consegui guardar a imagem agora. Ela continua anexada: tente de novo."); return; }
+    if (!imgId) toast("Não consegui guardar a imagem; vou mandar só o texto.");
+    S.pendingImg = null; renderAttach();
+  }
+  S.recap = null; S.rewind = null;
   toolsOpen(false); if (!label) $("#ideas").hidden = true;
   const m = {id: rid(), role:"user", text};
   if (label) { m.kind = "cmd"; m.label = label; if (o.fin) m.fin = true; } else achSend(S.story, text);
   const dt = dirText(); if (dt) { m.dir = dt; S.dir = null; renderDirPill(); }
   if (secretOn() && !label) { m.secret = true; S.secret = null; renderSecret(); achWin("segredo"); S.story.keepN = Math.max(S.story.keepN || 0, 2); }
-  if (img) {
-    const id = "g" + rid();
-    try { await enqueue(() => S.store.setImg(id, img)); IMGS.set(id, img); m.imgId = id; }
-    catch { toast("Não consegui guardar a imagem; vou mandar só o texto."); }
-    S.pendingImg = null; renderAttach();
-  }
+  if (imgId) m.imgId = imgId;
   S.story.messages.push(m);
-  if (!label && !o.keep) { $("#in").value = ""; autosize(); }
+  if (!label && !o.keep) { $("#in").value = ""; autosize(); draftSave(); }
   renderLog(); toBottom(); persist();
   generate("append");
 }
@@ -2334,10 +2435,10 @@ function chunkBySize(msgs, limit){
 function summaryPrompt(st, old, mem0){
   const memNow = mem0 !== undefined ? mem0 : st.memory;
   const n = st.setup.name, c = S.char ? S.char.name : (st.charName || "o narrador");
-  const log = old.map(m => (m.role === "assistant" ? c + " (narração)" : n) + ": " + m.text).join("\n\n");
+  const log = old.map(m => logHead(m, m.role === "assistant" ? c + " (narração)" : n) + m.text).join("\n\n");
   return `Você mantém a memória de um roleplay entre ${n} (jogador) e ${c} (narrador e demais personagens). Atualize a memória combinando a MEMÓRIA ATUAL com as MENSAGENS NOVAS abaixo, no mesmo idioma das mensagens.
 
-Escreva em tópicos curtos, no máximo 500 palavras, cobrindo: tempo decorrido e lugar atual; estado dos personagens (ferimentos, itens, roupas, humor); estado da relação e da confiança; fatos estabelecidos (nomes, lugares, combinados, promessas, conflitos abertos, objetos trocados); o que cada personagem sabe, o que só suspeita (e por qual pista) e o que não sabe (registre quem estava presente em cada conversa ou acontecimento importante, e quem ficou sabendo depois e por quem; o que alguém fez sozinho, escondido ou disfarçado continua desconhecido para os outros até uma cena mostrar como descobriram); barreiras de comunicação, se houver. Inclua só o que de fato aconteceu. Responda apenas com a memória atualizada; cada tópico começa com "- ".
+Escreva em tópicos curtos, no máximo 500 palavras, cobrindo: tempo decorrido e lugar atual; estado dos personagens (ferimentos, itens, roupas, humor); estado da relação e da confiança; fatos estabelecidos (nomes, lugares, combinados, promessas, conflitos abertos, objetos trocados); o que cada personagem sabe, o que só suspeita (e por qual pista) e o que não sabe (registre quem estava presente em cada conversa ou acontecimento importante, e quem ficou sabendo depois e por quem; o que alguém fez sozinho, escondido ou disfarçado continua desconhecido para os outros até uma cena mostrar como descobriram); barreiras de comunicação, se houver. O que está marcado [EM SEGREDO] só é sabido por quem estava presente e reconheceu; registre assim. Inclua só o que de fato aconteceu. Responda apenas com a memória atualizada; cada tópico começa com "- ".
 
 MEMÓRIA ATUAL:
 ${memNow || "(vazia)"}
@@ -2365,22 +2466,22 @@ async function compact(force){
   const cut = st.messages.length - keep;
   if (cut < 4) { if (force) toast("Ainda há pouca coisa para resumir."); return false; }
   const old = st.messages.slice(0, cut);
-  setStatus("Atualizando a memória da história…");
+  setStatus("Atualizando a memória da história…"); const ctl = S.ctl = new AbortController();
   try {
     let mem = st.memory;
-    for (const part of (api ? chunkBySize(old, Math.max(6000, Math.floor(maxBytes() * 0.5))) : [old])) { const go = () => ask(summaryPrompt(st, part, mem), {cache:false, modelTier:"default", maxTokens:1600}); const r = await go(); try { mem = goodSummary(r, mem); } catch { mem = goodSummary(await go(), mem); } }
+    for (const part of (api ? chunkBySize(old, Math.max(6000, Math.floor(maxBytes() * 0.5))) : [old])) { const go = () => ask(summaryPrompt(st, part, mem), {cache:false, modelTier:"default", maxTokens:1600, signal: ctl.signal}); const r = await go(); try { mem = goodSummary(r, mem); } catch { mem = goodSummary(await go(), mem); } }
     let n = st.archiveChunks;
     for (const ch of chunkBySize(old, 150000)) { n += 1; await S.store.setArchive(st.id, n, ch); }
     st.archiveChunks = n; st.archived += old.length;
     st.messages = st.messages.slice(cut); if ((st.memory || "").trim()) st.memPrev = st.memory; st.memory = mem; S.sumWait = null;
-    S.old = null; persist(true);
+    arcDrop(); persist(true);
     if (force) toast("Memória atualizada.");
     return true;
   } catch (e) {
     S.sumWait = {id: st.id, n: st.archived + st.messages.length + 8};
-    toast(e && e.code === "sum_bad" ? "O resumo veio ruim e foi descartado. Sua memória e as mensagens continuam como estavam." : "Não consegui atualizar a memória agora. Tente de novo em Memória.");
+    toast(e && e.code === "cancelled" ? "Resumo cancelado. Sua memória e as mensagens continuam como estavam." : e && e.code === "sum_bad" ? "O resumo veio ruim e foi descartado. Sua memória e as mensagens continuam como estavam." : "Não consegui atualizar a memória agora. Tente de novo em Memória.");
     return false;
-  } finally { setStatus(""); }
+  } finally { setStatus(""); if (S.ctl === ctl) S.ctl = null; }
 }
 
 /* ---------- editor de personagem ---------- */
@@ -2398,11 +2499,13 @@ function fieldEl(label, id, kind, value, o = {}){
 const edSig = () => { collectDraft(); return JSON.stringify(Object.assign({}, D, {isNew: 0, hist: 0})); };
 function edKeep(){ if (!D) return; try { collectDraft(); LS.set("rp.eddraft", JSON.stringify(Object.assign({}, D, {hist: []}))); } catch {} }
 function edDrop(){ clearTimeout(S.edT); LS.del("rp.eddraft"); }
+/* saiu ou abriu outra ficha: o que a IA ainda estava escrevendo era para a anterior. Quem espera resposta guarda S.edRun e confere na volta */
+function edStop(){ S.edRun = {}; if (S.ai.ctl) S.ai.ctl.abort(); S.ai = {busy:false, ctl:null}; QA.busy = TRY.busy = TRY.rbusy = false; }
 /* sair do editor com mudança não salva: pergunta antes */
 function edLeave(then){
-  if (!D || edSig() === S.edSig) { D = null; edDrop(); then(); return; }
+  if (!D || edSig() === S.edSig) { D = null; edStop(); edDrop(); then(); return; }
   const o = ioOpen("leave", "Sair sem salvar?", "Você mudou esta ficha e ainda não salvou.");
-  o.btn("Continuar editando", ioClose); o.btn("Descartar", () => { ioClose(); D = null; edDrop(); then(); }, "btn ghost sm danger"); o.btn("Salvar", () => { ioClose(); saveDraft(); }, "btn sm");
+  o.btn("Continuar editando", ioClose); o.btn("Descartar", () => { ioClose(); D = null; edStop(); edDrop(); then(); }, "btn ghost sm danger"); o.btn("Salvar", () => { ioClose(); saveDraft(); }, "btn sm");
 }
 function edRecover(){
   let d = null; try { d = JSON.parse(LS.get("rp.eddraft") || "null"); } catch {} if (!d || !d.id) return;
@@ -2412,7 +2515,7 @@ function edRecover(){
 function openEditor(ch){
   D = ch ? normChar(clean(ch)) : blankChar();
   D.isNew = !ch; if (D.isNew) { D.id = rid(); D.openings = [{id:"o" + rid(), label:"Abertura 1", blurb:"", text:""}]; }
-  S.undo = null; QA.list = []; TRY.msgs = []; TRY.review = null;
+  edStop(); S.undo = null; QA.list = []; TRY.msgs = []; TRY.review = null;
   renderEditor(true); showView("editor"); S.edSig = edSig();
   $("#ed-scroll").scrollTop = 0;
 }
@@ -2556,7 +2659,7 @@ async function saveDraft(){
   const ok = await enqueue(() => saveChar(out));
   btn.disabled = false;
   if (!ok) { toast("Não consegui salvar o personagem. Baixe o card (.json) para não perder o trabalho."); return; }
-  S.chars.set(out.id, out); D = null; edDrop(); toast("Personagem salvo."); showLibrary();
+  S.chars.set(out.id, out); D = null; edStop(); edDrop(); toast("Personagem salvo."); showLibrary();
 }
 
 /* ---------- assistente do Claude (criação) ---------- */
@@ -2661,16 +2764,16 @@ async function runAI(kind, imgData){
     if (!D.name || !(D.description || D.scenario)) { toast("Preencha o nome e a descrição (ou o cenário) antes."); return; }
     prompt = promptLore(D); apply = j => { const l = genLore(asList(j, "lore")); if (!l.length) throw new Error("json"); D.lore = D.lore.concat(l); }; label = "Escrevendo o lorebook";
   }
-  const before = clean(D); const ctl = new AbortController(); S.ai = {busy:true, ctl};
+  const before = clean(D); const ctl = new AbortController(), run = S.edRun; S.ai = {busy:true, ctl};
   document.querySelectorAll("[data-ai]").forEach(b => { b.disabled = true; });
   const t0 = Date.now(); let got = 0;
   aiStatus(label + "… 0 s", true);
-  const timer = setInterval(() => aiStatus(label + (got ? "… " + got + " caracteres" : "… " + Math.round((Date.now() - t0) / 1000) + " s"), true), 1000);
+  const timer = setInterval(() => S.edRun !== run ? clearInterval(timer) : aiStatus(label + (got ? "… " + got + " caracteres" : "… " + Math.round((Date.now() - t0) / 1000) + " s"), true), 1000);
   try {
     const aopts = {cache:false, signal: ctl.signal, modelTier:"default", maxTokens: kind === "full" ? 7000 : 4500, onText: ({text}) => { got = text.length; }};
     if (imgData) { const bl = dataUrlBlob(imgData); if (bl) aopts.images = [bl]; }
     const res = await ask(prompt, aopts);
-    clearInterval(timer);
+    clearInterval(timer); if (S.edRun !== run) return;
     let j; try { j = parseJSON(res.text); } catch { throw {code:"bad_json", truncated: res.truncated}; }
     try { apply(j); } catch { throw {code:"bad_json", truncated: res.truncated}; }
     S.undo = before; renderEditor();
@@ -2678,14 +2781,13 @@ async function runAI(kind, imgData){
     toast(kind === "full" ? "Ficha pronta. Revise e ajuste o que quiser antes de salvar." : "Adicionado. Revise antes de salvar.");
     $("#e-export").disabled = !D.name;
   } catch (e) {
-    clearInterval(timer);
+    clearInterval(timer); if (S.edRun !== run) return;
     const code = e && e.code;
     const msg = code === "cancelled" ? "Interrompido. Nada foi alterado." : code === "bad_json" ? "A IA devolveu a ficha num formato que não consegui ler" + (e.truncated ? " (a resposta veio cortada)" : "") + ". Tente de novo, talvez com uma ideia mais curta."
       : errText(e);
     aiStatus(msg, false);
   } finally {
-    S.ai = {busy:false, ctl:null};
-    document.querySelectorAll("[data-ai]").forEach(b => { b.disabled = false; });
+    if (S.edRun === run) { S.ai = {busy:false, ctl:null}; document.querySelectorAll("[data-ai]").forEach(b => { b.disabled = false; }); }
   }
 }
 
@@ -2877,7 +2979,7 @@ async function importSTChat(rows){
 }
 async function importBackupObj(j){
   await idle();
-  const st = j && j.story; if (!st || !Array.isArray(st.messages)) throw new Error("o backup não tem as mensagens da história");
+  const st = j && j.story; if (!st || !Array.isArray(st.messages)) throw new Error("o backup não tem as mensagens da história"); normStory(st);
   const now = Date.now();
   st.messages = st.messages.filter(m => m && typeof m.text === "string" && (m.role === "user" || m.role === "assistant")).map(m => Object.assign({id: rid()}, m, m.role === "assistant" ? {alts: Array.isArray(m.alts) && m.alts.length ? m.alts : [m.text], ai: Number.isInteger(m.ai) ? m.ai : 0, lore: Array.isArray(m.lore) ? m.lore : []} : {}));
   if (!st.messages.length) throw new Error("a história está vazia");
@@ -2892,11 +2994,15 @@ async function importBackupObj(j){
   for (const ch of chunkBySize(arc, 150000)) { n += 1; await S.store.setArchive(st.id, n, ch); }
   st.archiveChunks = n; st.archived = arc.length;
   if (j.ck && typeof j.ck.data === "string") { try { await S.store.setCk(st.id, {v:2, data: j.ck.data}); } catch {} }
-  closeSheet(); openStory(st); toast("Backup importado.");
+  /* a história primeiro; imagem que não couber não leva a história junto */
+  await enqueue(() => S.store.setStory(st)); let lost = 0;
+  for (const [id, d] of Object.entries(j.imgs && typeof j.imgs === "object" ? j.imgs : {})) if (okImg(d)) { try { if (!(await S.store.getImg(id))) await enqueue(() => S.store.setImg(id, d)); IMGS.set(id, d); } catch { lost++; } }
+  closeSheet(); openStory(st); toast("Backup importado." + (lost ? " " + lost + (lost === 1 ? " imagem não coube." : " imagens não couberam.") : ""));
 }
 async function backupJSON(){
   const st = S.story; const msgs = await fullMessages(); const arc = msgs.slice(0, msgs.length - st.messages.length);
-  const payload = {format:"mesa-rp-v1", story:st, archive:arc}; if (S.char && !S.char.builtin) payload.character = S.char;
+  const {imgs, lost} = await imgsOf([{story: st, archive: arc}]); storyOut.img = lost;
+  const payload = {format:"mesa-rp-v1", story:st, archive:arc, imgs}; if (S.char && !S.char.builtin) payload.character = S.char;
   try { const ck = await ckExport(st); if (ck && typeof ck.data === "string") payload.ck = ck; } catch {}
   return JSON.stringify(payload);
 }
@@ -2935,7 +3041,19 @@ async function openSheet(name, opt){
 }
 function memFill(){ $("#mem").value = S.memBase = S.story.memory || ""; $("#b-mem-prev").hidden = !S.story.memPrev; }
 function memSave(v){ const st = S.story; v = v.trim(); if (v === (st.memory || "").trim()) return; if ((st.memory || "").trim()) st.memPrev = st.memory; st.memory = v; persist(); }
-function saveNotes(){ clearTimeout(S.notesT); if (!S.story || !$("#notes")) return; if ($("#mem").value.trim() !== (S.memBase || "").trim()) { memSave($("#mem").value); S.memBase = $("#mem").value; } const v = $("#notes").value; if (v !== (S.story.notes || "")) { S.story.notes = v; persist(); } }
+/* a memória pode mudar por baixo (resumo, volta no tempo) enquanto o painel está aberto: o que você digitou entra na versão nova, em vez de trazer a velha de volta */
+function memSync(){
+  if (!S.story || sheetName !== "memory") return; const t = $("#mem"), base = (S.memBase || "").trim(), cur = (S.story.memory || "").trim(), mine = t.value.trim();
+  if (cur === base) return;
+  if (mine !== base && mine !== cur) {
+    const old = base.split("\n").map(x => x.trim()).filter(Boolean), has = new Set(old);
+    const add = mine.split("\n").map(x => x.trim()).filter(x => x && !has.has(x)).map(x => { const o = old.filter(y => x.startsWith(y)).sort((a, b) => b.length - a.length)[0]; return o ? "- " + x.slice(o.length).trim() : x; });
+    if (add.length) memSave([cur, ...add].join("\n"));
+    toast(add.length ? "A memória foi atualizada enquanto você escrevia. Juntei o que você acrescentou." : "A memória foi atualizada enquanto você editava. Ficou a versão nova.");
+  }
+  memFill();
+}
+function saveNotes(){ clearTimeout(S.notesT); if (!S.story || !$("#notes")) return; memSync(); if ($("#mem").value.trim() !== (S.memBase || "").trim()) { memSave($("#mem").value); S.memBase = $("#mem").value; } const v = $("#notes").value; if (v !== (S.story.notes || "")) { S.story.notes = v; persist(); } }
 function closeSheet(){
   if (sheetName === "memory") saveNotes();
   $("#sheet").hidden = true; sheetName = null; syncInert();
@@ -3035,6 +3153,7 @@ function renderStories(){
   roots.forEach(s => row(s, 0));
   const old = $("#trash"); if (old) old.remove(); ul.parentElement.append(trashEl());
   $("#store-note").textContent = S.store && S.store.kind === "db" && !S.localNote ? "Suas histórias e personagens ficam salvos na sua conta, neste app: abrindo o link dentro do Claude em qualquer aparelho, eles aparecem." : S.sample ? "Suas histórias e personagens estão salvos só neste navegador. Baixe backups de vez em quando." : (IN_CLAUDE ? "Você abriu uma cópia fora do Claude: o que for salvo aqui fica só neste navegador e pode se perder. Para jogar e guardar tudo na sua conta, abra o link do app dentro do Claude." : standNote());
+  if (S.store && S.store.kind === "local" && !S.cloud && LS_OK) $("#store-note").textContent += " Espaço usado neste navegador: " + Math.max(1, Math.round(roomUsed() * 100)) + "%.";
   const im = $("#imp-msg"); if (im) im.hidden = true;
   const ss = $("#st-stats"); if (ss) { ss.hidden = !S.story; if (S.story) ss.textContent = storyStats(S.story); }
   $("#b-diary").disabled = $("#b-exp-md").disabled = $("#b-exp-json").disabled = $("#b-copy").disabled = $("#b-copy-json").disabled = !S.story;
@@ -3047,7 +3166,10 @@ async function loadStory(id){
     const st = await S.store.getStory(id);
     if (!st) {
       const o = ioOpen("lost", "História sem dados", "Ela está na lista, mas as mensagens não estão guardadas aqui. Se você tem um backup, importe. Senão, dá para tirar da lista.");
-      o.btn("Fechar", ioClose); o.btn("Tirar da lista", async () => { ioClose(); S.index.stories = S.index.stories.filter(x => x.id !== id); try { await enqueue(() => S.store.setIndex(S.index)); } catch {} if (sheetName === "stories") renderStories(); if (S.view === "library") renderLibrary(); }, "btn sm"); return;
+      o.btn("Fechar", ioClose); o.btn("Tirar da lista", async () => { ioClose(); const m = S.index.stories.find(x => x.id === id);
+        /* na nuvem a lista é de todos os aparelhos: sem esta marca, ela voltaria na próxima gravação. Vale só até a versão que sumiu; se alguém tiver uma mais nova, ela volta */
+        if (m && (S.store.kind === "db" || S.cloud)) S.index.gone = (S.index.gone || []).filter(x => x.id !== id).concat([{id, kind: "story", at: m.updated || 1}]).slice(-300);
+        S.index.stories = S.index.stories.filter(x => x.id !== id); try { await enqueue(() => S.store.setIndex(S.index)); } catch {} if (sheetName === "stories") renderStories(); if (S.view === "library") renderLibrary(); }, "btn sm"); return;
     }
     if (S.store.kind === "db") cloudMark(st.id, st.updated);
     closeSheet(); openStory(st);
@@ -3134,9 +3256,22 @@ async function deleteStory(meta){
   toast("História excluída. Ela fica 30 dias na Lixeira, em Histórias.");
 }
 async function fullMessages(){
-  const st = S.story; let arc = [];
-  for (let n = 1; n <= st.archiveChunks; n++) { try { arc = arc.concat(await S.store.getArchive(st.id, n)); } catch {} }
+  const st = S.story, arc = await arcAll(st); fullMessages.short = Math.max(0, (st.archived || 0) - arc.length);
   return arc.concat(st.messages);
+}
+/* arquivo de uma história só: sai inteiro, ou não sai, ou diz o que falta */
+async function storyOut(make, give){
+  const st = S.story; if (!st) return; fullMessages.short = 0; storyOut.img = 0; let d;
+  try { d = await make(st); } catch { toast(ARC_BAD + "Nada foi gerado; tente de novo daqui a pouco."); return; }
+  const n = fullMessages.short, g = storyOut.img, ok = await give(d, n ? "-incompleto" : "");
+  if (ok !== false && (n || g)) toast("Pronto, mas INCOMPLETO: " + [n ? n + " mensagens antigas" : "", g ? g + (g === 1 ? " imagem" : " imagens") : ""].filter(Boolean).join(" e ") + " não existem mais neste aparelho.");
+  return ok !== false && !n;
+}
+/* imagens das cenas e dos lugares; lost = as que não deu para ler */
+async function imgsOf(list, imgs = {}){
+  let lost = 0; const ids = new Set(); for (const it of list) { it.story.messages.concat(it.archive).forEach(m => { if (m.imgId) ids.add(m.imgId); }); Object.values((it.story.game && it.story.game.bg) || {}).forEach(id => { if (id) ids.add(id); }); }
+  for (const id of ids) if (!imgs[id]) { const d = await imgData(id); if (d) imgs[id] = d; else lost++; }
+  return {imgs, lost};
 }
 async function transcript(){
   const st = S.story; const msgs = await fullMessages(); const cn = S.char ? S.char.name : (st.charName || "Narrador");
@@ -3146,9 +3281,11 @@ async function transcript(){
   return out.join("\n");
 }
 const partText = () => "Backup INCOMPLETO: " + (allJSON.bad === 1 ? "uma história não pôde ser lida" : allJSON.bad + " histórias não puderam ser lidas") + ". Tente de novo daqui a pouco.";
+const imgText = () => "Pronto, mas " + (allJSON.img === 1 ? "uma imagem não existe" : allJSON.img + " imagens não existem") + " mais neste aparelho e ficou de fora.".replace("ficou", allJSON.img === 1 ? "ficou" : "ficaram");
 async function saveAll(){
   const j = await allJSON(), bad = allJSON.bad, ok = await saveFile("mesa-de-rp-tudo-" + new Date().toISOString().slice(0, 10) + (bad ? "-incompleto" : "") + ".json", j);
   if (bad) { toast(partText()); return false; }
+  if (ok && allJSON.img) toast(imgText());
   if (ok || !$("#io").hidden) { bkMark(); return true; } return false;
 }
 async function allJSON(){
@@ -3168,9 +3305,7 @@ async function allJSON(){
   const personas = {};
   for (const c of S.chars.values()) { const p = LS.get("rp.persona." + c.id); if (p) personas[c.id] = p; }
   const me = LS.get("rp.me"), saved = LS.get("rp.saved");
-  const imgs = {};
-  for (const it of stories) for (const m of it.story.messages.concat(it.archive)) if (m.imgId && !imgs[m.imgId]) { const d = await imgData(m.imgId); if (d) imgs[m.imgId] = d; }
-  for (const it of stories) for (const id of Object.values((it.story.game && it.story.game.bg) || {})) if (id && !imgs[id]) { const d = await imgData(id); if (d) imgs[id] = d; }
+  const {imgs, lost} = await imgsOf(stories); allJSON.img = lost;
   for (const L of Object.values(S.index.looks || {})) for (const id of Object.values((L && L.expr) || {})) if (id && !imgs[id]) { const d = await imgData(id); if (d) imgs[id] = d; }
   return JSON.stringify({format:"mesa-rp-all-v1", exported: Date.now(), chars, stories, me: me || "", saved: saved || "", personas, imgs, gone: S.index.gone || [], looks: S.index.looks || {}, ach: S.index.ach || {}, ends: S.index.ends || []});
 }
@@ -3184,17 +3319,17 @@ async function importAllObj(j, o = {}){
   if (Array.isArray(j.ends)) { const cur = (S.index.ends || []).slice(), ids = new Set(cur.map(x => x.id)); j.ends.forEach(x => { if (x && x.id && typeof x.t === "string" && !ids.has(x.id)) cur.push({id: String(x.id), mid: x.mid, t: x.t.slice(0, 80), ch: str(x.ch, 60), cid: x.cid, sid: x.sid, at: Number(x.at) || Date.now()}); }); S.index.ends = cur.sort((a, b) => a.at - b.at).slice(-200); }
   if (typeof j.me === "string" && j.me && !LS.get("rp.me")) LS.set("rp.me", j.me);
   if (typeof j.saved === "string" && j.saved) { try { const l = JSON.parse(j.saved); if (Array.isArray(l)) l.forEach(p => { if (p && p.name && !savedPersonas().some(x => vnorm(x.name) === vnorm(p.name))) savePersona(p); }); } catch {} }
-  if (j.imgs && typeof j.imgs === "object") for (const [id, d] of Object.entries(j.imgs)) { if (typeof d === "string" && d.startsWith("data:image/")) { try { await enqueue(() => S.store.setImg(id, d)); IMGS.set(id, d); } catch {} } }
+  if (j.imgs && typeof j.imgs === "object") for (const [id, d] of Object.entries(j.imgs)) { if (okImg(d)) { try { await enqueue(() => S.store.setImg(id, d)); IMGS.set(id, d); } catch {} } }
   if (j.personas && typeof j.personas === "object") Object.entries(j.personas).forEach(([id, p]) => { if (typeof p === "string" && !LS.get("rp.persona." + id)) LS.set("rp.persona." + id, p); });
   for (const c0 of (Array.isArray(j.chars) ? j.chars : [])) {
-    if (!c0 || !c0.id || !c0.name) continue;
+    if (!c0 || !plain(c0.id) || c0.name == null) continue;
     const manual = !o.quiet;
     if (isGone(c0.id, c0.updated)) {
       /* importar à mão um personagem que foi excluído aqui: a pessoa quer ele de volta */
       if (!manual) continue;
       S.index.gone = (S.index.gone || []).filter(x => x.id !== c0.id); S.index.trash = trashOf().filter(x => x.id !== c0.id); c0.updated = Date.now();
     }
-    const c = normChar(c0); delete c.builtin; const cur = S.chars.get(c.id);
+    const c = normChar(c0); delete c.builtin; c.name = c.name.trim() ? c.name : "Ficha sem nome"; const cur = S.chars.get(c.id);
     if (cur && cur.builtin) continue;
     if (cur && (cur.updated || 0) >= (c.updated || 0)) {
       /* à mão: se a ficha do arquivo é diferente, ela entra e a atual vira uma versão anterior */
@@ -3207,7 +3342,7 @@ async function importAllObj(j, o = {}){
   }
   for (const it of (Array.isArray(j.stories) ? j.stories : [])) {
     const st = it && it.story;
-    if (!st || !st.id || !Array.isArray(st.messages) || !st.messages.length) continue;
+    if (!st || !plain(st.id) || !Array.isArray(st.messages) || !normStory(st).messages.length) continue;
     const meta = S.index.stories.find(x => x.id === st.id);
     if (!meta && isGone(st.id, st.updated)) {
       /* restaurar à mão uma história excluída aqui: a pessoa quer ela de volta */
@@ -3235,7 +3370,7 @@ async function importAllObj(j, o = {}){
       if (it.ck && typeof it.ck.data === "string") { const ckv = {v:2, data: it.ck.data}; try { await enqueue(() => S.store.setCk(st.id, ckv)); } catch {} }
       const m = {id: st.id, title: st.title, updated: st.updated, count: st.archived + st.messages.length, chunks: n, charId: st.charId, charName: st.charName, parent: st.parent ? st.parent.id : null, from: st.parent ? st.parent.from : ""};
       const i = S.index.stories.findIndex(x => x.id === st.id); if (i >= 0) S.index.stories[i] = m; else S.index.stories.push(m);
-      if (S.story && S.story.id === st.id) { S.story = st; S.sig = storySig(st); dirty = false; S.old = null; CK.dirty = false; ckLoad(st); if (S.view === "chat") { renderLog(); refreshDerived(); } }
+      if (S.story && S.story.id === st.id) { S.story = st; S.sig = storySig(st); dirty = false; arcDrop(); CK.dirty = false; ckLoad(st); if (S.view === "chat") { renderLog(); refreshDerived(); } }
       ns++;
     } catch { fail++; }
   }
@@ -3333,7 +3468,7 @@ function fileFallback(input, kind){
 }
 
 /* ---------- diagnóstico: o que o app sabe do ambiente e os erros da sessão ---------- */
-const APP_V = "2026.12.31";
+const APP_V = "2026.12.31.2";
 const ERRLOG = [];
 function errNote(kind, msg){
   msg = String(msg || "").slice(0, 300); if (!msg || /ResizeObserver loop/.test(msg)) return;
@@ -3495,8 +3630,8 @@ function bind(){
     const ch = S.setupChar; const setup = readSetup();
     LS.set("rp.persona." + ch.id, JSON.stringify({name:setup.name, pro:setup.pro, look:setup.look, bio:setup.bio, extra:setup.extra}));
     const prem = (($("#s-custom") || {}).value || "").trim(), lg = (($("#s-lang") || {}).value || "").trim();
-    if (prem && hasAI()) { customStart(ch, setup, prem, !!S.setupSim, lg); return; }
-    const st = newStory(ch, setup, {sim: !!S.setupSim});
+    if (prem && hasAI()) { customStart(ch, setup, prem, !!S.setupSim, lg, !!S.setupGame); return; }
+    const st = newStory(ch, setup, {sim: !!S.setupSim, game: !!S.setupGame});
     if (lg) { st.lang = lg; if (!isPT(lg)) st.trLang = lg; }
     openStory(st);
     if (lg && hasAI()) translateOpening(st, lg);
@@ -3510,13 +3645,13 @@ function bind(){
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#io").hidden) { e.stopPropagation(); ioClose(); } }, true);
   $("#f-import").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f); });
   $("#b-paste").addEventListener("click", async () => { const t = $("#paste").value; if (!t.trim()) { impMsg("Cole o conteúdo do backup no campo acima."); return; } if (await importText(t)) $("#paste").value = ""; });
-  $("#b-exp-md").addEventListener("click", async () => saveFile("mesa-de-rp-" + slug(S.char ? S.char.name : S.story.charName) + ".md", await transcript()));
-  $("#b-exp-json").addEventListener("click", async () => { const ok = await saveFile("mesa-de-rp-" + slug(S.story.charName) + "-backup.json", await backupJSON()); if (ok || !$("#io").hidden) bkMark(); });
-  $("#b-copy-json").addEventListener("click", async () => { copyText(await backupJSON()); bkMark(); });
+  $("#b-exp-md").addEventListener("click", () => storyOut(transcript, (d, x) => saveFile("mesa-de-rp-" + slug(S.char ? S.char.name : S.story.charName) + x + ".md", d)));
+  $("#b-exp-json").addEventListener("click", async () => { let ok = false; const all = await storyOut(backupJSON, async (d, x) => { ok = await saveFile("mesa-de-rp-" + slug(S.story.charName) + "-backup" + x + ".json", d); }); if (all && (ok || !$("#io").hidden)) bkMark(); });
+  $("#b-copy-json").addEventListener("click", async () => { if (await storyOut(backupJSON, copyText)) bkMark(); });
   $("#b-epub").addEventListener("click", () => { if (S.story) saveEpub(S.story); });
   $("#b-pdf").addEventListener("click", () => { if (S.story) savePdf(S.story); });
   $("#b-all-json").addEventListener("click", saveAll);
-  $("#b-all-copy").addEventListener("click", async () => { const j = await allJSON(); copyText(j); if (allJSON.bad) toast(partText()); else bkMark(); });
+  $("#b-all-copy").addEventListener("click", async () => { const j = await allJSON(); await copyText(j); if (allJSON.bad) toast(partText()); else { bkMark(); if (allJSON.img) toast(imgText()); } });
   if (!IN_CLAUDE && navigator.clipboard && navigator.clipboard.readText) {
     $("#b-clip").hidden = false;
     $("#b-clip").addEventListener("click", async () => {
@@ -3525,10 +3660,11 @@ function bind(){
       await importText(t);
     });
   }
-  $("#b-copy").addEventListener("click", async () => copyText(await transcript()));
+  $("#b-copy").addEventListener("click", () => storyOut(transcript, copyText));
   $("#b-dice").addEventListener("click", openDice);
   $("#b-find").addEventListener("click", () => openSheet("find"));
-  $("#b-mem-save").addEventListener("click", () => { memSave($("#mem").value); memFill(); toast("Memória salva."); });
+  $("#mem").addEventListener("focus", memSync);
+  $("#b-mem-save").addEventListener("click", () => { toast("Memória salva."); saveNotes(); memFill(); });
   $("#b-mem-prev").addEventListener("click", () => { const st = S.story, a = st.memory || ""; st.memory = st.memPrev || ""; st.memPrev = a; persist(); memFill(); toast("Memória trocada. Toque de novo para voltar."); });
   $("#b-mem-sum").addEventListener("click", async () => {
     if (S.busy) { toast("Espere a resposta terminar."); return; }
@@ -3543,11 +3679,12 @@ function bind(){
     const f = e.clipboardData && [...(e.clipboardData.files || [])].find(x => /^image\//.test(x.type));
     if (!f || !S.imgOK || !S.story) return;
     e.preventDefault();
-    try { S.pendingImg = await fileToJpeg(f); renderAttach(); toast("Imagem anexada à mensagem."); } catch { toast("Não consegui abrir essa imagem."); }
+    try { await attachImg(f); toast("Imagem anexada à mensagem."); } catch { toast("Não consegui abrir essa imagem."); }
   });
   ta.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(ta.value); }
   });
+  if (window.ResizeObserver) logHold($("#log"));
   $("#b-tools").addEventListener("click", () => toolsOpen(!$(".tray").classList.contains("open")));
   $("#notes").addEventListener("input", () => { clearTimeout(S.notesT); S.notesT = setTimeout(saveNotes, 600); });
   window.addEventListener("pagehide", () => { if (sheetName === "memory") saveNotes(); });
@@ -3563,7 +3700,15 @@ function bind(){
   const tm = $("#timemenu");
   TIME_JUMPS.forEach(([label, text]) => {
     const b = el("button", "", label); b.type = "button";
-    b.addEventListener("click", async () => { tm.hidden = true; $("#b-time").setAttribute("aria-expanded", "false"); if (S.story && !S.busy && prefs.offscreen !== false && hasAI()) { b.disabled = true; toast("🌍 O mundo anda…"); await offscreen(S.story, label.toLowerCase()); b.disabled = false; } sendCmd("⏩ " + label, text + " Narre a transição: o que mudou no corpo, no ambiente, nas pessoas e na relação entre os personagens. Não resolva nada importante sem uma ação minha." + simTimeHint(S.story)); });
+    b.addEventListener("click", async () => { tm.hidden = true; $("#b-time").setAttribute("aria-expanded", "false"); const st0 = S.story; if (S.busy) return;
+      if (st0 && prefs.offscreen !== false && hasAI()) {
+        /* ocupa a história enquanto pensa: Parar funciona e o salto não cai em outra */
+        const ctl = S.ctl = new AbortController(); setBusy(true); setStatus("🌍 O mundo anda…");
+        await offscreen(st0, label.toLowerCase(), false, ctl.signal); if (S.ctl === ctl) S.ctl = null; setBusy(false);
+        if (ctl.signal.aborted) { toast("Parei. O tempo não avançou."); return; }
+        if (!S.story || S.story.id !== st0.id) return;
+      }
+      sendCmd("⏩ " + label, text + " Narre a transição: o que mudou no corpo, no ambiente, nas pessoas e na relação entre os personagens. Não resolva nada importante sem uma ação minha." + simTimeHint(S.story)); });
     tm.append(b);
   });
   $("#b-time").addEventListener("click", () => { tm.hidden = !tm.hidden; $("#b-time").setAttribute("aria-expanded", String(!tm.hidden)); });
@@ -3581,15 +3726,15 @@ function bind(){
     if (act === "rewind-undo") { rewindUndo(); return; }
     if (act === "more") { const k = b.dataset.k; S.actsOpen = S.actsOpen === k ? null : k; const art = b.closest(".msg"); const open = S.actsOpen === k;
       document.querySelectorAll("#msgs .msg.open").forEach(x => { if (x !== art) { x.classList.remove("open"); const mb = x.querySelector(".acts .more"); if (mb) { mb.textContent = "⋯"; mb.setAttribute("aria-expanded", "false"); } } });
-      art.classList.toggle("open", open); b.textContent = open ? "✕" : "⋯"; b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-label", open ? "Fechar opções" : "Mais opções desta mensagem"); b.title = b.getAttribute("aria-label"); return; }
+      art.classList.toggle("open", open); b.textContent = open ? "✕" : "⋯"; b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-label", open ? "Fechar opções" : "Mais opções desta mensagem"); b.title = b.getAttribute("aria-label"); if (open) xrowShow(art, b); return; }
     if (act === "star") { const m = st.messages[i]; if (m) { m.star = !m.star; persist(); renderLog(); toast(m.star ? "★ Momento marcado. Veja em Buscar e marcados." : "Marcação removida."); } return; }
     if (act === "recap-x") { S.recap = null; renderLog(); return; }
-    if (act === "edit") { S.editing = i; renderLog(); const t = $("#editor"); if (t) { t.focus(); t.style.height = Math.min(t.scrollHeight + 4, 360) + "px"; } }
-    else if (act === "cancel-edit") { S.editing = null; renderLog(); }
+    if (act === "edit") { const o = S.editing != null && st.messages[S.editing]; if (o && editOf(st, o) != null) toast("A outra edição ficou guardada. Toque em Editar nela para continuar."); const t = editShow(st, i); if (t) t.focus(); }
+    else if (act === "cancel-edit") { const o = st.messages[S.editing]; S.editing = null; if (o) editKeep(st, o, null); renderLog(); }
     else if (act === "save-edit") {
       const v = $("#editor").value.trim(); let redo = false;
       if (v) { const m = st.messages[i]; redo = v !== m.text && m.role === "assistant" && i === lastAssistantIdx(); m.text = v; if (m.alts) m.alts[m.ai] = v; persist(); }
-      S.editing = null; renderLog();
+      editKeep(st, st.messages[i], null); S.editing = null; renderLog();
       if (redo) afterEdit(i);
     }
     else if (act === "swipe") { const m = st.messages[i]; m.ai = Math.max(0, Math.min(m.alts.length - 1, m.ai + Number(b.dataset.d))); m.text = m.alts[m.ai]; persist(); renderLog(); afterSwipe(i); }
@@ -3607,10 +3752,11 @@ function bind(){
       const prev = st.messages[idx - 1];
       st.messages.splice(prev && prev.role === "user" ? idx - 1 : idx);
       S.error = null;
-      if (prev && prev.role === "user" && prev.kind !== "cmd") { ta.value = prev.text; autosize(); ta.focus(); }
+      if (prev && prev.role === "user" && prev.kind !== "cmd") { giveBack(prev); ta.focus(); }
       persist(); renderLog(); refreshDerived();
-      if (!pre && had) toast("Resposta desfeita. Esta história ainda não tinha ponto de volta para o estado da cena aqui; se algo ficou errado, use Memória → Cena agora → Recalcular do zero.");
+      if (!pre && had) toast("Resposta apagada. Se a cena ficou errada: Memória → Cena agora → Recalcular do zero.");
     }
+    else if (act === "go-models") openSheet("models");
     else if (act === "retry") { S.error = null; generate(S.lastGen, S.lastGen === "regen" ? S.lastGenO || {} : {}); }
     else if (act === "planb") {
       const data = S.planB || await allJSON();
@@ -3621,7 +3767,7 @@ function bind(){
     else if (act === "tr-msg") translateMsg(i);
     else if (act === "old") {
       b.disabled = true; b.textContent = "Carregando…";
-      try { let arc = []; for (let n = 1; n <= st.archiveChunks; n++) arc = arc.concat(await S.store.getArchive(st.id, n)); S.old = arc; }
+      try { S.old = await arcAll(st); }
       catch { toast("Não consegui carregar as mensagens antigas."); }
       renderLog();
     }
@@ -4022,28 +4168,27 @@ function bondEl(st){
   return w;
 }
 /* ---------- começo personalizado ---------- */
-function customStart(ch, setup, premise, sim, lg){
+function customStart(ch, setup, premise, sim, lg, game){
   const st = {id: rid(), charId: ch.id, charName: ch.name, title: setup.name + " · " + trunc(premise.replace(/\s+/g, " "), 34), created: Date.now(), updated: Date.now(), setup: Object.assign({}, setup, {opening: null}),
-    messages: [], memory:"", notes:"", archived:0, archiveChunks:0, sim: sim ? newSim() : undefined};
+    messages: [], memory:"", notes:"", archived:0, archiveChunks:0, sim: sim ? newSim() : undefined, game: game ? {on: true} : undefined};
   if (lg) { st.lang = lg; if (!isPT(lg)) st.trLang = lg; }
   openStory(st);
   sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
 }
 /* ---------- novidades desta versão ---------- */
-const NEWS_V = "2026-12-31";
+const NEWS_V = "2026-12-31b";
 const NEWS = [
+  ["Modo jogo já ligado", "história nova começa no Modo jogo. Para começar em Conversa, troque em Como jogar, na tela de início. As histórias que você já tem não mudam."],
+  ["Você escreve a tentativa", "dizer que fez não garante que deu certo. O simples funciona; o difícil pode falhar. Vale também para as histórias que você já tem."],
+  ["Segredo é segredo", "o que você faz Em segredo agora chega marcado ao resumo, às anotações e ao Checar vazamentos."],
+  ["A história não trava mais", "se a IA parar de responder no meio de um resumo, o Parar funciona. Avançar tempo e a IA do editor não escrevem mais no lugar errado."],
+  ["Seu texto fica guardado", "cada história tem o próprio rascunho, com a imagem anexada. Apagar uma resposta devolve a mensagem inteira."],
+  ["A última fala aparece", "ela não some mais atrás da caixa de texto."],
+  ["Erros em português claro", "problema de chave, modelo ou saldo diz o que fazer e leva para Modelo."],
   ["Suas histórias mais seguras", "jogou a mesma história em dois aparelhos? As duas versões ficam guardadas. O backup traz de volta história excluída, a resposta não cai mais na história errada, e uma faixa avisa quando algo não está sendo salvo."],
   ["Nada do que você digita some", "a memória salva ao fechar, o editor pergunta antes de sair e guarda rascunho, e um resumo ruim da IA não troca mais a sua memória."],
   ["Idade antes de Maduro e Explícito", "o app pergunta uma vez a idade de cada personagem e da sua persona. Sem confirmar, a história fica em Contido. Se a ficha diz que alguém tem menos de 18, não libera."],
-  ["Modo jogo mais rápido de ler", "páginas maiores, botão Pular, reabrir continua de onde parou, e o radar só aparece quando a história tem mapa."],
-  ["🎮 Modo jogo", "toque no controle no topo da conversa. O personagem aparece num cenário que muda com o lugar, a hora e o clima, com HUD, radar (quando a história tem mapa) e a fala em caixa. Vale por história e dá para voltar à conversa normal quando quiser."],
-  ["Escolhas em botão", "três por cena, dentro da própria resposta (na abertura gasta uma consulta curta). Você pode editar uma antes de enviar ou escrever outra coisa."],
-  ["Missões na tela", "o objetivo atual fica à vista, o narrador pode oferecer missões novas, e o app avisa quando você cumpre ou perde uma."],
-  ["Calor", "de 0 a 5, o quanto alguém perigoso está atrás de você. Só sobe se alguém viu ou achou uma pista."],
-  ["Conquistas e finais", "23 conquistas e uma coleção de finais, na Pausa (⏸)."],
-  ["Som ambiente", "chuva, mar, rua, grilos, boate. Vem desligado; ligue no alto-falante."],
-  ["Foto fixa", "se você não quer que a foto troque com a expressão, escolha Sempre a mesma na Pausa ou em Rosto e voz. Vale por personagem."],
-  ["Conserto: expressões e lixeira", "as expressões do rosto e a lixeira se perdiam ao reabrir o app. Se as de algum personagem sumiram, importe um backup que tenha as imagens ou envie de novo em Rosto e voz."]];
+  ["Modo jogo mais rápido de ler", "páginas maiores, botão Pular, reabrir continua de onde parou, e o radar só aparece quando a história tem mapa."]];
 function newsEl(){
   if (LS.get("rp.news") === NEWS_V) return null;
   if (!S.index.stories.length && !allChars().mine.length) { LS.set("rp.news", NEWS_V); return null; }
@@ -4668,8 +4813,7 @@ function buildPdf(st){
   return out;
 }
 async function savePdf(st){
-  const b = buildPdf(st); if (!b) { toast("Ainda não há texto para o PDF."); return; }
-  await saveFile("historia-" + slug(st.title) + ".pdf", b);
+  await storyOut(async () => buildPdf(Object.assign({}, st, {messages: await fullMessages()})), (b, x) => { if (!b) { toast("Ainda não há texto para o PDF."); return false; } return saveFile("historia-" + slug(st.title) + x + ".pdf", b); });
 }
 
 /* ---------- começar com um toque ---------- */
@@ -4688,7 +4832,7 @@ function surpriseStart(ch){
   if (!hasAI()) { toast(IN_CLAUDE ? "O Claude precisa estar disponível para inventar a cena." : "Escolha um modelo em Modelo para usar o Me surpreenda."); return; }
   const setup = Object.assign(personaFor(ch), {opening: null});
   const st = {id: rid(), charId: ch.id, charName: ch.name, title: setup.name + " · Surpresa", created: Date.now(), updated: Date.now(), setup,
-    messages: [], memory:"", notes:"", archived:0, archiveChunks:0, sim: prefs.sim === true ? newSim() : undefined};
+    messages: [], memory:"", notes:"", archived:0, archiveChunks:0, sim: prefs.sim === true ? newSim() : undefined, game: GAME_NEW ? {on: true} : undefined};
   openStory(st);
   sendCmd("🎲 Me surpreenda", "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com uma cena de abertura original e inesperada, coerente com a ficha e o cenário, num lugar ou momento diferente do óbvio. Comece no meio da ação, com um detalhe sensorial concreto, situe " + setup.name + " na cena sem escrever ações, falas ou pensamentos por " + setup.name + ", e termine num gancho que peça uma reação.");
 }
@@ -4700,10 +4844,14 @@ function mergeTurns(turns){
 
 /* ---------- menos digitação ---------- */
 const AUX = {ideas:false, polish:false, keeping:false, undo:null, polished:null, imp:false, impUndo:null, impOut:null};
+/* quem fala, e a marca do que foi feito escondido (vai em todo pedido que copia a conversa) */
+const logHead = (m, who) => who + ": " + (m.secret && m.role === "user" ? "[EM SEGREDO] " : "");
 function recentLog(st, n, max){
   const c = S.char ? S.char.name : (st.charName || "Narrador"), u = st.setup.name;
-  const s = st.messages.slice(-n).filter(m => m.kind !== "cmd").map(m => (m.role === "assistant" ? c : u) + ": " + m.text).join("\n\n");
-  return s.length > max ? "…" + s.slice(-max) : s;
+  const out = []; let left = max;
+  /* do fim para o começo: a mensagem que não cabe inteira perde o início, nunca o nome nem a marca de segredo */
+  for (const m of st.messages.slice(-n).filter(m => m.kind !== "cmd").reverse()) { const h = logHead(m, m.role === "assistant" ? c : u), k = left - h.length; if (k < 40 && out.length) break; out.unshift(h + (m.text.length > k ? "…" + m.text.slice(-Math.max(1, k)) : m.text)); left = k - m.text.length - 2; if (left <= 0) break; }
+  return out.join("\n\n");
 }
 async function showIdeas(){
   const box = $("#ideas");
@@ -4776,7 +4924,7 @@ async function branchFrom(i){
   if (snap) ckApply(nst, snap, CK.pool);
   else {
     const later = new Set(st.messages.slice(i + 1).map(m => m.id));
-    nst.state = undefined; nst.sloreSug = []; nst.keepN = 0; nst.keepDue = false;
+    nst.state = undefined; nst.sloreSug = []; nst.keepN = 0; nst.keepDue = false; nst.keepAt = undefined;
     nst.vocab = vocabOf(nst).filter(v => v.manual || !later.has(v.at));
     if (nst.sim) { nst.sim.ready = false; nst.sim.items = []; nst.sim.notes = []; nst.sim.snap = null; }
   }
@@ -4786,7 +4934,7 @@ async function branchFrom(i){
   }
   openStory(nst); persist(true);
   if (!snap && hasAI() && S.char && nst.messages.some(m => m.role === "assistant")) keeper(false, {fresh:true});
-  toast("Ramo criado a partir dessa mensagem, com o estado da cena daquele ponto. A história original continua em Histórias.");
+  toast("História nova criada a partir daqui. A original está em Histórias.");
 }
 
 /* ---------- imagens ---------- */
@@ -4816,6 +4964,8 @@ async function fileToJpeg(file, max = 1024, q = 0.78){
   if (out.length > 230000) out = c.toDataURL("image/jpeg", 0.55);
   return out;
 }
+const PIMG = new Map();
+async function attachImg(f){ const st = S.story, d = await fileToJpeg(f); if (S.story === st) { S.pendingImg = d; renderAttach(); } else if (st) PIMG.set(st.id, d); }
 function renderAttach(){
   const a = $("#att"); if (!a) return; a.textContent = "";
   if (!S.pendingImg) { a.hidden = true; return; }
@@ -4827,7 +4977,7 @@ function bindImages(){
   $("#b-img").addEventListener("click", () => pickFile($("#f-scene"), "image/*"));
   $("#f-scene").addEventListener("change", async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    try { S.pendingImg = await fileToJpeg(f); renderAttach(); $("#in").focus(); } catch { toast("Não consegui abrir essa imagem."); }
+    try { await attachImg(f); $("#in").focus(); } catch { toast("Não consegui abrir essa imagem."); }
   });
   $("#att").addEventListener("click", e => { if (e.target.closest("[data-att]")) { S.pendingImg = null; renderAttach(); } });
   $("#f-charimg").addEventListener("change", async e => {
@@ -4878,18 +5028,18 @@ async function askQuestions(){
   if (!hasAI()) { toast("Escolha um modelo em Modelo primeiro."); return; }
   const idea = ($("#e-idea").value || "").trim();
   if (!idea) { toast("Escreva a ideia primeiro, mesmo que seja curta."); $("#e-idea").focus(); return; }
-  QA.busy = true; aiStatus("Pensando em perguntas…", false);
+  const run = S.edRun; QA.busy = true; aiStatus("Pensando em perguntas…", false);
   const prompt = `Um jogador quer criar um personagem de roleplay a partir desta ideia: "${idea}".
 Faça de 2 a 3 perguntas curtas e concretas cujas respostas mais mudariam a ficha (por exemplo: tom e gênero, onde e quando se passa, como o personagem trata o jogador no começo, o que o jogador quer viver). Não pergunte o que a ideia já responde. Para cada pergunta, dê 3 opções curtas e bem diferentes (até 6 palavras cada). Escreva no idioma da ideia.
 Responda SOMENTE com JSON: [{"q":"pergunta","opcoes":["...","...","..."]}]`;
   try {
     const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:600});
     const list = asList(parseJSON(r.text), "perguntas").filter(x => x && (x.q || x.pergunta)).slice(0, 3).map(x => ({q: str(x.q || x.pergunta, 200), opts: (Array.isArray(x.opcoes || x.options) ? (x.opcoes || x.options) : []).map(o => str(String(o), 60)).filter(Boolean).slice(0, 4)}));
-    if (!list.length) throw 0;
+    if (S.edRun !== run) return; if (!list.length) throw 0;
     collectDraft(); QA.list = list; QA.idea = idea; renderEditor(); aiStatus("", false);
     const qa = $("#ai-qa"); if (qa) qa.scrollIntoView({block:"nearest"});
-  } catch { aiStatus("Não consegui gerar perguntas agora. Você pode montar direto.", false); }
-  finally { QA.busy = false; }
+  } catch { if (S.edRun === run) aiStatus("Não consegui gerar perguntas agora. Você pode montar direto.", false); }
+  finally { if (S.edRun === run) QA.busy = false; }
 }
 function renderQA(box){
   box.textContent = "";
@@ -5170,7 +5320,7 @@ function bindBmt(){
 
 /* ---------- bloqueio do app (só fora do Claude) ---------- */
 const LOCK_OK = !IN_CLAUDE && !!(window.crypto && crypto.subtle);
-const LK = {locked:false, hiddenAt:0, exempt:0, last:Date.now(), form:null, msg:"", busy:false};
+const LK = {locked:false, until:0, exempt:0, last:Date.now(), form:null, msg:"", busy:false};
 function lockCfg(){ try { return JSON.parse(LS.get("rp.lock") || "null"); } catch { return null; } }
 function lockOn(){ return LOCK_OK && !!lockCfg(); }
 const b64 = u8 => btoa(String.fromCharCode(...new Uint8Array(u8)));
@@ -5366,13 +5516,12 @@ function bindLock(){
     if (!lockOn() || LK.locked) return;
     const c = lockCfg(); if ((c.mode || "leave") !== "leave") return;
     if (document.visibilityState === "hidden") {
-      if (Date.now() < LK.exempt) return;
-      LK.hiddenAt = Date.now();
-      if (!c.grace) lockNow(); else document.documentElement.classList.add("veil");
+      /* link, download e arquivo ganham um prazo para voltar; não uma saída livre */
+      LK.until = Math.max(Date.now() + (c.grace || 0) * 1000, LK.exempt);
+      if (LK.until <= Date.now()) lockNow(); else document.documentElement.classList.add("veil");
     } else {
-      document.documentElement.classList.remove("veil");
-      if (LK.hiddenAt && c.grace && Date.now() - LK.hiddenAt >= c.grace * 1000) lockNow();
-      LK.hiddenAt = 0; LK.exempt = 0;
+      if (LK.until && Date.now() >= LK.until) lockNow();
+      document.documentElement.classList.remove("veil"); LK.until = 0; LK.exempt = 0;
     }
   });
   window.addEventListener("focus", () => { if (!LK.locked) LK.exempt = 0; });
@@ -5408,17 +5557,39 @@ function allLoreNames(st){
   const ch = S.char || {lore:[]};
   return [...(ch.lore || []), ...worldLore(ch), ...(st.slore || []), ...(st.sloreSug || [])].map(e => (e.name || "").toLowerCase().trim()).concat((st.sloreSkip || []).map(x => String(x).toLowerCase().trim())).filter(Boolean);
 }
+/* o que o anotador ainda não leu: desde a última leitura que deu certo até o teto; o que sobra fica para a próxima.
+   st.keepAt = {n: quantas mensagens da história já foram lidas, k: qual foi a última}. "but" deixa de fora as últimas (a simulação já as manda) */
+const READ_MAX = 16000;
+async function unread(st, but = 0){
+  const total = msgTotal(st), end = total - but, arcN = total - st.messages.length, cap = S.sample ? READ_MAX : Math.min(READ_MAX, Math.floor(maxBytes() * .45)), last = Math.max(0, total - 8);
+  let at = st.keepAt ? st.keepAt.n : last, base = arcN, all = st.messages;
+  if (at < arcN) { const arc = await arcAll(st); all = arc.concat(all); base = total - all.length; }
+  const m0 = all[at - 1 - base]; if (at > total || (m0 && st.keepAt && ckKey(m0) !== st.keepAt.k)) at = last;
+  const c = S.char ? S.char.name : (st.charName || "Narrador"), u = st.setup.name, out = []; let left = cap, to = Math.max(at, base);
+  const line = m => { const h = logHead(m, m.role === "assistant" ? c : u); return h.length + m.text.length > cap ? h + m.text.slice(0, cap / 2) + "\n[…]\n" + m.text.slice(-(cap / 2 - h.length - 10)) : h + m.text; };
+  for (; to < end; to++) { const m = all[to - base]; if (m.kind === "cmd") continue; const t = line(m); if (out.length && t.length + 2 > left) break; out.push(t); left -= t.length + 2; }
+  /* sobrou lugar: as já lidas logo antes dão o contexto */
+  for (let i = Math.min(at, end) - 1; to === end && i >= Math.max(base, last); i--) { const m = all[i - base]; if (m.kind === "cmd") continue; const t = line(m); if (t.length + 2 > left) break; out.unshift(t); left -= t.length + 2; }
+  const n = to === end ? total : to, mk = all[n - 1 - base];
+  return {log: out.join("\n\n"), more: n < total, mark: {n, k: mk ? ckKey(mk) : ""}};
+}
+/* deu certo: anota até onde leu; se ficou coisa de fora, lê o resto já na próxima resposta */
+function unreadDone(st, rd){ st.keepAt = rd.mark; if (rd.more) st.keepN = 99; }
 async function keeper(force, o = {}){
   const st = S.story; if (!st || !S.char || !hasAI() || AUX.keeping) return false;
   if (!st.messages.some(m => m.role === "assistant")) return false;
   const n = st.setup.name, c = S.char.name, fresh = !!o.fresh;
-  const tok = ckTok(st), vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null, gs = goalSpec(st), bs = bondSpec(st), cs = clockSpec(st), ss = secretSpec(st), es = extraSpec(st);
+  const tok = ckTok(st); AUX.keeping = true; let rd;
+  try { rd = await unread(st); } catch { AUX.keeping = false; AUX.kf = (AUX.kf || 0) + 1; st.keepN = 0; if (force) toast(ARC_BAD + "Tente de novo."); return false; }
+  if (!ckValid(tok, st)) { AUX.keeping = false; return false; }
+  if (fresh) { rd = {log: recentLog(st, 40, 24000), mark: {n: msgTotal(st), k: ckKey(st.messages[st.messages.length - 1])}}; }
+  const vs = vocabOn() ? vocabSpec(st) : null, ns = npcOn() ? npcSpec(st) : null, gs = goalSpec(st), bs = bondSpec(st), cs = clockSpec(st), ss = secretSpec(st), es = extraSpec(st);
   const prompt = `Você é o anotador de continuidade de um roleplay entre ${n} (jogador) e ${c} (${S.char.role === "narrator" ? "narrador que interpreta o mundo e todos os NPCs" : "personagem interpretado pelo narrador, junto com o mundo"}). ${fresh ? "Monte o ESTADO DA CENA do zero, só a partir da memória e das mensagens abaixo (anotações antigas foram descartadas porque podiam ter coisas de um caminho que o jogador desfez)" : "Atualize o ESTADO DA CENA a partir do estado atual e das mensagens recentes"}, e aponte fatos novos que merecem virar lore.
 
 ${fresh ? "" : "ESTADO ATUAL (JSON): " + JSON.stringify(st.state || {}) + "\n"}LORE JÁ EXISTENTE (nomes): ${allLoreNames(st).slice(0, 60).join("; ") || "(nenhuma)"}
 ${st.memory ? "MEMÓRIA DA HISTÓRIA:\n" + trunc(st.memory, fresh ? 5000 : 2500) + "\n" : ""}
 MENSAGENS RECENTES:
-${fresh ? recentLog(st, 40, 24000) : recentLog(st, 8, 10000)}
+${rd.log}
 
 Responda SOMENTE com um objeto JSON neste formato:
 {"estado":{"lugar":"onde a cena está agora","hora":"momento do dia, dia da história ou tempo decorrido","presentes":"quem está na cena","corpo":"ferimentos, cansaço, fome e roupas relevantes de cada um","itens":"objetos importantes e quem está com eles","relacao":"${S.char.role === "narrator" ? "como estão as relações de " + n + " com os NPCs importantes" : "estado da relação e da confiança entre " + c + " e " + n}","pendencias":"promessas, perigos e questões em aberto","saber":"quem sabe o quê: fatos importantes que só alguns conhecem, com quem estava presente, quem só SUSPEITA (e por qual pista que a pessoa viu) e quem NÃO sabe (ex.: Marta não sabe da conversa no cais; ninguém sabe que o mascarado era Bruno)"},"lore":[{"name":"título curto","keys":["2 a 5 palavras-chave"],"content":"20 a 60 palavras com o fato estabelecido"}]${vs ? vs.json : ""}${ns ? ns.json : ""}${gs ? gs.json : ""}${bs ? bs.json : ""}${cs ? cs.json : ""}${ss.json}${es.json}}
@@ -5430,8 +5601,8 @@ Cada campo do estado com no máximo 20 palavras (\"saber\" até 50, uma linha po
     if (!ckValid(tok, st)) return false;
     if (!j || typeof j !== "object" || Array.isArray(j)) throw {code: "bad_json"};
     AUX.kf = 0; if (fresh) st.sloreSug = [];
-    applyKeeperJSON(st, j, fresh);
-    if (vs) { const li = lastAssistantIdx(); applyVocab(st, j && j.vocab, li >= 0 ? st.messages[li].id : null, st.messages.slice(fresh ? -40 : -8).map(m => m.text).join("\n")); }
+    applyKeeperJSON(st, j, fresh); unreadDone(st, rd);
+    if (vs) { const li = lastAssistantIdx(); applyVocab(st, j && j.vocab, li >= 0 ? st.messages[li].id : null, rd.log); }
     persist(); ckMark(st, tok.key);
     if (sheetName === "memory") memRefresh();
     if (force) toast(Date.now() - KN.at < 2000 ? KN.msg + " · Estado atualizado." : "Estado da cena atualizado.");
@@ -5476,6 +5647,7 @@ function afterReply(){
 function cleanExtras(st){
   if (st.clima && !(st.clima.tipo && WX[st.clima.tipo])) delete st.clima;
   if (st.game !== undefined) { const g = st.game && typeof st.game === "object" && !Array.isArray(st.game) ? st.game : {}; st.game = {on: !!g.on, at: typeof g.at === "string" ? g.at.slice(0, 60) : "", ch: g.ch !== false, rd: typeof g.rd === "string" ? g.rd.slice(0, 80) : "", kd: g.kd && typeof g.kd === "object" && !Array.isArray(g.kd) ? Object.fromEntries(Object.entries(g.kd).filter(([, v]) => SCN[v])) : {}, hot: !!g.hot, bg: g.bg && typeof g.bg === "object" && !Array.isArray(g.bg) ? g.bg : {}, pl: (Array.isArray(g.pl) ? g.pl : []).filter(x => x && typeof x.n === "string" && x.n).map(x => ({n: x.n.slice(0, 60), k: SCN[x.k] ? x.k : ""})).slice(-40)}; }
+  if (st.keepAt && !(Number.isInteger(st.keepAt.n) && st.keepAt.n >= 0 && typeof st.keepAt.k === "string")) delete st.keepAt;
   if (st.heat != null) st.heat = clamp(Math.round(Number(st.heat)) || 0, 0, HEAT_MAX);
   if (st.real && !REAL_LV[st.real]) delete st.real;
   if (st.adult && !ADULT_LV[st.adult]) delete st.adult;
@@ -5924,7 +6096,8 @@ async function simStep(kind){
   const before = JSON.stringify({clock: sim.clock, player: sim.player, npc: sim.npc, items: sim.items});
   const n = st.setup.name, c = S.char.name, npc = hasNpc(st);
   const prevUser = st.messages.slice(0, li).reverse().find(m => m.role === "user");
-  const due = !!st.keepDue && prefs.keeper !== false;
+  let due = !!st.keepDue && prefs.keeper !== false, rd = null;
+  if (due) { try { rd = await unread(st, st.messages.length - (prevUser ? st.messages.indexOf(prevUser) : li)); } catch { due = false; } if (!ckValid(tok, st)) return; }
   const both = (prevUser ? prevUser.text : "") + " " + reply.text;
   const vs = vocabOn() ? vocabSpec(st) : null;
   if (!due && kind !== "regen" && !(vs && VOCAB_HINT.test(both)) && (prevUser ? prevUser.text.length : 0) < 160 && reply.text.length < 900 && !SIM_WORDS.test(both)) {
@@ -5941,11 +6114,11 @@ ${npc ? statsLine(c, sim.npc) + "\n" : ""}${invText(sim, n)}
 IDs dos itens: ${sim.items.map(x => x.id + "=" + x.name).join("; ") || "(nenhum)"}
 
 AÇÃO DE ${n.toUpperCase()}:
-${prevUser ? trunc(prevUser.text, 2500) : "(nenhuma)"}
+${prevUser ? (prevUser.secret ? "[EM SEGREDO] " : "") + trunc(prevUser.text, 2500) : "(nenhuma)"}
 
 NARRAÇÃO:
 ${trunc(reply.text, 6000)}
-
+${rd && rd.log ? "\nMENSAGENS ANTERIORES AINDA NÃO ANOTADAS (servem só para estado, lore, pessoas, segredos e as outras anotações; tempo, efeitos e inventário saem só da última troca, acima):\n" + rd.log + "\n" : ""}
 Responda SOMENTE com um objeto JSON:
 {"minutos": tempo que passou na história durante esta narração (número; uma conversa curta = 2 a 10; "passam-se algumas horas" = 180; "um dia" = 1440),
  "sono": {"${n}": minutos dormindo dentro desse tempo${npc ? `, "${c}": minutos dormindo` : ""}},
@@ -5960,7 +6133,7 @@ Operações de inventário (só para ${n}, e só se a ação ou a narração mos
     if (!j || typeof j !== "object" || Array.isArray(j)) return;
     if (!ckValid(tok, st)) return;
     sim.snap = {msgId: reply.id, before};
-    if (due) applyKeeperJSON(st, j);
+    if (due) { applyKeeperJSON(st, j); unreadDone(st, rd); }
     const minutes = clamp(Number(j.minutos) || 0, 0, 60 * 24 * 60);
     const sono = j.sono || {}; const eff = j.efeitos || {};
     const pick = (o, name, alt) => o[name] || o[alt] || o[name.toLowerCase()] || null;
@@ -6238,7 +6411,7 @@ const CK_PARTS = {
   simS: st => st.sim && st.sim.ready ? {clock: st.sim.clock, player: st.sim.player, npc: st.sim.npc, notes: st.sim.notes || []} : null,
   simI: st => st.sim && st.sim.ready ? st.sim.items || [] : null
 };
-function ckSnap(st, pool){ const r = {keepN: st.keepN || 0, keepDue: !!st.keepDue}; for (const [k, f] of Object.entries(CK_PARTS)) r[k] = ckIntern(pool, f(st)); return r; }
+function ckSnap(st, pool){ const r = {keepN: st.keepN || 0, keepDue: !!st.keepDue, keepAt: st.keepAt || null}; for (const [k, f] of Object.entries(CK_PARTS)) r[k] = ckIntern(pool, f(st)); return r; }
 function ckApply(st, snap, pool){
   pool = pool || CK.pool; CK.epoch++;
   const state = ckGet(pool, snap.state, null);
@@ -6249,7 +6422,7 @@ function ckApply(st, snap, pool){
   st.sloreSug = ckGet(pool, snap.sug, []).filter(e => e && !have.has(nm(e)) && !skip.has(nm(e)));
   const vn = ckGet(pool, snap.vocabN, {}) || {};
   st.vocab = ckGet(pool, snap.vocab, []).map(v => Object.assign({}, v, {n: vn[v.id] || v.n || 1}));
-  st.keepN = snap.keepN || 0; st.keepDue = !!snap.keepDue;
+  st.keepN = snap.keepN || 0; st.keepDue = !!snap.keepDue; st.keepAt = snap.keepAt ? Object.assign({}, snap.keepAt) : undefined;
   st.npcs = ckGet(pool, snap.npcs, []); st.rumors = ckGet(pool, snap.rumors, []); st.diary = ckGet(pool, snap.diary, []);
   if (snap.places !== undefined) st.places = ckGet(pool, snap.places, []);
   if (snap.rep !== undefined) st.rep = ckGet(pool, snap.rep, []);
@@ -6321,7 +6494,9 @@ async function ckSave(st){
   await CK.ready; if (CK.sid !== st.id) return;
   ckPrune(CK, st.messages, st.archiveChunks > 0); CK.dirty = false;
   try { await S.store.setCk(st.id, ckData()); }
-  catch {
+  catch (e) {
+    /* os desta história valem mais que os de uma parada */
+    while (e && e.code === "local_full" && freeCkSpace(st.id, true)) { try { await S.store.setCk(st.id, ckData()); return; } catch {} }
     const keys = Object.keys(CK.map); keys.slice(0, Math.floor(keys.length / 2)).forEach(k => delete CK.map[k]);
     ckPrune(CK, st.messages, true);
     try { await S.store.setCk(st.id, ckData()); } catch {}
@@ -7006,6 +7181,14 @@ ${rum}
 Boatos: devolva a lista inteira (no máximo 6) só com fatos que podem correr de boca em boca e importam; um fato por boato. Se quem fez estava disfarçado, escondido ou anônimo, o fato NÃO diz quem foi (ex.: "um mascarado roubou o carro de Mase"); quem foi é segredo. Momentos íntimos e conversas a sós não são boatos (são segredos). "sabem" = só quem viu ou ouviu nas mensagens; um grupo inteiro (aldeia, vizinhos, polícia, público) só entra se o grupo todo presenciou; quem ficou sabendo depois, em cena, passa de "pode_chegar" para "sabem"; tire os que já não importam; se não houver, [].`};
 }
 function withNpc(ks, st){ if (!ks || !npcOn()) return ks; const ns = npcSpec(st); return {json: ks.json + ns.json, rules: ks.rules + "\n" + ns.rules}; }
+/* "Dona Rosa" e "Dona Marta" não são a mesma pessoa: o tratamento não conta como nome */
+const TITULOS = Object.fromEntries("dona=senhora sra=senhora senhora seu=senhor sr=senhor senhor doutor dr=doutor doutora dra=doutora tio tia vo avo pai mae padre madre frei freira pastor irmao irma sargento cabo soldado tenente capitao capita major coronel general delegado delegada inspetor inspetora detetive agente professor prof=professor professora mestre mestra chefe rei rainha principe princesa lorde lady dom don mr=senhor mister=senhor mrs=senhora miss mama mzee".split(" ").map(x => { const [a, b] = x.split("="); return [a, b || a]; }));
+function nameParts(name){
+  const w = String(name || "").trim().split(/\s+/), k = w.map(x => vnorm(x).replace(/[.,]/g, "")); let i = 0; while (i < w.length - 1 && TITULOS[k[i]]) i++;
+  return {all: k.join(" "), t: k.slice(0, i).map(x => TITULOS[x]).join(" "), core: k.slice(i).join(" "), first: w[i] || ""};
+}
+/* mesma pessoa: um nome é o começo do outro ("Rosa" e "Dona Rosa Lima"), sem tratamentos que se contradizem */
+function samePerson(a, b){ const pre = (x, y) => (y + " ").startsWith(x + " ") || (x + " ").startsWith(y + " "); return pre(a.all, b.all) || (pre(a.core, b.core) && (!a.t || !b.t || a.t === b.t)); }
 function applyNpcs(st, list){
   if (!Array.isArray(list) || !list.length) return;
   const bad = new Set([vnorm(st.setup.name), vnorm(st.charName), ...castChars(st).map(x => vnorm(x.name))]);
@@ -7013,12 +7196,12 @@ function applyNpcs(st, list){
   for (const x of list.slice(0, 4)) {
     if (!x || typeof x !== "object") continue;
     const name = str(x.nome || x.name, 50); const k = vnorm(name); if (!k || bad.has(k)) continue;
-    const first = k.split(" ")[0];
-    let i = npcs.findIndex(q => vnorm(q.name) === k);
-    if (i < 0 && first.length > 2) i = npcs.findIndex(q => vnorm(q.name).split(" ")[0] === first);
+    const me = nameParts(name); let i = npcs.findIndex(q => vnorm(q.name) === k);
+    /* serve para duas fichas? melhor uma ficha a mais do que duas pessoas misturadas */
+    if (i < 0) { const l = npcs.filter(q => samePerson(nameParts(q.name), me)); if (l.length === 1) i = npcs.indexOf(l[0]); }
     if (i < 0) { if (npcs.length >= 40) continue; npcs.push({id: "p" + rid(), name}); i = npcs.length - 1; }
     const p = Object.assign({}, npcs[i]);
-    if (name.length > p.name.length && vnorm(name).startsWith(vnorm(p.name))) p.name = name;
+    if (me.core.length > nameParts(p.name).core.length || (name.length > p.name.length && vnorm(name).startsWith(vnorm(p.name)))) p.name = name;
     for (const [f] of NPC_F) { if (f === "notas") continue; const v = str(x[f], f === "sabe" ? 400 : 250); if (v && v !== "—" && v !== "-") p[f] = v; }
     p.upd = Date.now(); npcs[i] = p;
   }
@@ -7083,26 +7266,26 @@ function climaEl(st){
 }
 /* o mundo anda sem você */
 const OFF_RX = /\b(durm|dormi|dorme|dormir|cochil|viaj|semanas? depois|dias? depois|no dia seguinte|na manh[ãa] seguinte|meses depois|horas depois|anos depois)/i;
-async function offscreen(st, span, manual){
+/* quantas mensagens a história já teve, contando as que o resumo arquivou */
+const msgTotal = st => (st.archived || 0) + st.messages.length;
+async function offscreen(st, span, manual, signal){
   if (!hasAI() || !S.char || (prefs.offscreen === false && !manual)) return false;
-  if (!manual && st.offAt != null && st.messages.length - st.offAt < 3) return false;
-  st.offAt = st.messages.length;
+  const at = msgTotal(st), ago = at - st.offAt; if (!manual && st.offAt != null && ago >= 0 && ago < 3) return false;
+  st.offAt = at;
   const n = st.setup.name, tok = ckTok(st);
-  const recent = st.messages.slice(-4).map(m => (m.role === "assistant" ? (S.char.name) : n) + ": " + m.text).join("\n\n");
   const prompt = `Você mantém vivo o mundo de um roleplay. O tempo passou: ${span}. Diga o que aconteceu FORA DE CENA, longe de ${n}, nesse intervalo: rotinas que seguiram, combinados da agenda que chegaram, boatos que correram, consequências de coisas que ${n} fez, mudanças nos lugares. Só o plausível e coerente com o que está abaixo; nada que dependa de ${n} estar presente; nada grandioso sem motivo; nada que contradiga os fatos fixos. Ninguém descobre segredos fora de cena sem um caminho concreto já mostrado (o que foi feito disfarçado ou anônimo continua sem autor conhecido; investigações podem empacar ou seguir pista errada). No máximo 3 fatos, cada um com até 30 palavras, no passado.
 ${[pinsBlock(st), npcBlock(st), placesBlock(st), agendaBlock(st), repBlock(st), rumorBlock(st), secretsBlock(st)].filter(Boolean).join("\n\n") || "(o mundo ainda tem pouca coisa anotada)"}
 ${st.memory ? "MEMÓRIA: " + trunc(st.memory, 1500) : ""}
 ÚLTIMAS MENSAGENS:
-${trunc(recent, 4000)}
+${recentLog(st, 4, 4000)}
 
 Responda SOMENTE com um objeto JSON: {"fatos":["..."]} (lista vazia se nada relevante aconteceu).`;
   try {
-    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:450});
+    const r = await ask(prompt, {cache:false, modelTier:"quick", maxTokens:450, signal});
     const j = parseJSON(r.text);
     if (!ckValid(tok, st)) return false;
     const f = (j && Array.isArray(j.fatos) ? j.fatos : []).map(x => str(String(x || ""), 260)).filter(Boolean).slice(0, 3);
     if (!f.length) { if (manual) toast("Nada de importante aconteceu longe de " + n + "."); return false; }
-    const at = st.messages.length;
     st.offscreen = (st.offscreen || []).concat(f.map(t => ({id: "o" + rid(), t, at}))).slice(-8);
     persist(); ckMark(st, tok.key);
     toast("🌍 Enquanto isso, o mundo andou (" + f.length + (f.length === 1 ? " fato" : " fatos") + " em Memória).");
@@ -7110,7 +7293,7 @@ Responda SOMENTE com um objeto JSON: {"fatos":["..."]} (lista vazia se nada rele
   } catch { if (manual) toast("Não consegui agora."); return false; }
 }
 function offBlock(st){
-  const l = (st.offscreen || []).filter(x => st.messages.length - (x.at || 0) <= 30); if (!l.length) return "";
+  const l = (st.offscreen || []).filter(x => msgTotal(st) - (x.at || 0) <= 30); if (!l.length) return "";
   return "ENQUANTO ISSO (aconteceu fora de cena; " + st.setup.name + " não sabe de nada disso até ver, ouvir ou alguém contar; mostre as consequências quando fizer sentido, aos poucos, sem despejar tudo)\n" + l.map(x => "- " + x.t).join("\n");
 }
 function offEl(st){
@@ -7204,7 +7387,7 @@ function npcBlock(st){
   const list = st.npcs || []; if (!list.length) return "";
   const n = st.setup.name;
   const hotText = st.messages.slice(-6).map(m => m.text).join("\n") + "\n" + ((st.state && st.state.presentes) || "") + "\n" + (st.rumors || []).map(r => (r.sabem || []).concat(r.pode || []).join(" ")).join(" ");
-  const hot = list.filter(p => vhas(hotText, p.name) || vhas(hotText, p.name.split(" ")[0])).slice(0, 8);
+  const hot = list.filter(p => vhas(hotText, p.name) || vhas(hotText, nameParts(p.name).first)).slice(0, 8);
   const rest = list.filter(p => !hot.includes(p));
   const line = p => "- " + p.name + ": " + [p.aparencia, p.jeito && "jeito: " + p.jeito, p.rotina && "rotina: " + p.rotina, p.sabe && "sabe: " + p.sabe, p.acha && "acha de " + n + ": " + p.acha, p.notas].filter(Boolean).join("; ");
   const out = ["PESSOAS DA HISTÓRIA (fichas de continuidade: mantenha aparência, jeito de falar, rotina e o que cada um sabe)"].concat(hot.map(line));
@@ -7329,7 +7512,7 @@ async function writeChapter(force){
   const tok = ckTok(st); DIA.busy = true; if (sheetName === "diary") renderDiary();
   try {
     const all = await fullMessages();
-    const part = all.slice(last, total).filter(m => m.kind !== "cmd");
+    const part = all.slice(Math.max(0, all.length - (total - last))).filter(m => m.kind !== "cmd");
     const c = S.char ? S.char.name : st.charName, n = st.setup.name, prev = (st.diary || []).slice(-1)[0], num = (st.diary || []).length + 1;
     const log = part.map(m => (m.role === "assistant" ? c : n) + ": " + m.text).join("\n\n");
     const prompt = `Você é o cronista de um roleplay entre ${n} (jogador) e ${c}. Escreva o capítulo ${num} do diário desta história, contando o que aconteceu nas mensagens abaixo.
@@ -7399,8 +7582,7 @@ function buildEpub(st){
   return zipStore(files);
 }
 async function saveEpub(st){
-  const z = buildEpub(st); if (!z) { toast("Ainda não há texto para virar livro."); return; }
-  await saveFile("livro-" + slug(st.title) + ".epub", z);
+  await storyOut(async () => buildEpub((st.diary || []).length ? st : Object.assign({}, st, {messages: await fullMessages()})), (z, x) => { if (!z) { toast("Ainda não há texto para virar livro."); return false; } return saveFile("livro-" + slug(st.title) + x + ".epub", z); });
 }
 function diaryMd(st){
   const c = S.char ? S.char.name : st.charName;
@@ -7642,27 +7824,27 @@ async function trySend(){
   collectDraft(); const ch = normChar(clean(D)); if (!ch.name) ch.name = "Personagem";
   const pn = (ch.persona && ch.persona.name) || "Alex";
   if (!TRY.msgs.length && ch.openings[0] && ch.openings[0].text) TRY.msgs.push({role:"assistant", text: sub(ch.openings[0].text, pn, ch.name)});
-  TRY.msgs.push({role:"user", text: t}); ta.value = ""; TRY.busy = true; tryRender();
+  const run = S.edRun; TRY.msgs.push({role:"user", text: t}); ta.value = ""; TRY.busy = true; tryRender();
   const st = {id:"try", charName: ch.name, setup: Object.assign({}, GENERIC_PERSONA, ch.persona), messages: TRY.msgs.map((m, k) => ({id:"t" + k, role: m.role, text: m.text})), memory:"", notes:"", slore:[], cast:[], archived:0};
   try {
     const built = buildTurns(st, ch, st.messages.length);
     const r = await ask(built.turns, {cache:false, modelTier: prefs.mode, maxTokens: 900});
-    TRY.msgs.push({role:"assistant", text: r.text.trim()});
-  } catch (e) { TRY.msgs.pop(); toast("O teste não respondeu: " + errText(e)); }
-  finally { TRY.busy = false; tryRender(); }
+    if (S.edRun === run) TRY.msgs.push({role:"assistant", text: r.text.trim()});
+  } catch (e) { if (S.edRun === run) { TRY.msgs.pop(); toast("O teste não respondeu: " + errText(e)); } }
+  finally { if (S.edRun === run) { TRY.busy = false; tryRender(); } }
 }
 async function tryReview(){
   if (TRY.rbusy || !hasAI() || !D) return; collectDraft();
-  TRY.rbusy = true; tryRender();
+  const run = S.edRun; TRY.rbusy = true; tryRender();
   const prompt = `Você revisa fichas de personagens de roleplay para que uma IA consiga interpretá-los bem. Leia a ficha e aponte de 3 a 6 problemas concretos: partes vagas demais, contradições entre campos (idade, nomes, parentesco, lugar, época, quem conhece quem), o mesmo nome para pessoas diferentes, aberturas que não batem com o cenário, trechos que levam a IA a escrever pelo jogador ou a resolver tudo rápido, aberturas que decidem pelo jogador, lore duplicada ou que contradiz a descrição, falta de motivação ou de voz própria. Para cada um, diga onde está e uma correção curta e prática. Se a ficha estiver boa, aponte só o que ainda melhoraria. Escreva em português.
 
 FICHA (JSON):
 ${trunc(sheetText(normChar(clean(D))), 24000)}
 
 Responda SOMENTE com um array JSON: [{"onde":"campo","problema":"até 30 palavras","sugestao":"até 40 palavras"}]`;
-  try { const r = await ask(prompt, {cache:false, modelTier:"default", maxTokens:1200}); TRY.review = asList(parseJSON(r.text), "x").filter(x => x && x.problema).slice(0, 6); if (!TRY.review.length) toast("A IA não achou problemas claros."); }
-  catch { toast("Não consegui revisar agora."); }
-  finally { TRY.rbusy = false; tryRender(); }
+  try { const r = await ask(prompt, {cache:false, modelTier:"default", maxTokens:1200}); if (S.edRun !== run) return; TRY.review = asList(parseJSON(r.text), "x").filter(x => x && x.problema).slice(0, 6); if (!TRY.review.length) toast("A IA não achou problemas claros."); }
+  catch { if (S.edRun === run) toast("Não consegui revisar agora."); }
+  finally { if (S.edRun === run) { TRY.rbusy = false; tryRender(); } }
 }
 function bindTry(){
   $("#ed-body").addEventListener("click", e => {
@@ -7706,10 +7888,24 @@ function usageText(){
   if (u.date !== new Date().toLocaleDateString("sv")) u = {main: 0, extra: 0};
   return "Hoje, neste aparelho: " + (u.main || 0) + (u.main === 1 ? " resposta" : " respostas") + " da história e " + (u.extra || 0) + (u.extra === 1 ? " consulta extra" : " consultas extras") + " (ideias, melhorar texto, memória, estado da cena, ficha, criação de personagem).";
 }
+/* quanto uma consulta extra pode ficar sem mandar nada; modelo no próprio computador pensa mais devagar */
+const ASKW = {ms: 120000, local: 600000};
+function askWait(){ const m = !S.sample && activeModel(); return m && ["ollama", "lmstudio"].includes(m.preset) ? ASKW.local : ASKW.ms; }
 function ask(input, opts){
   const o = Object.assign({}, opts || {}); const main = !!o.main; delete o.main;
   bumpUsage(main ? "main" : "extra");
-  return S.sample ? S.sample(input, o) : apiAsk(input, o);
+  const run = () => S.sample ? S.sample(input, o) : apiAsk(input, o); if (main) return run();
+  /* consulta extra que fica muda não pode travar o app: desiste e segue o caminho de falha de quem pediu */
+  const ctl = new AbortController(), out = o.signal, say = o.onText, t0 = Date.now(), ms = askWait(); let t = null;
+  return new Promise((res, rej) => {
+    const end = (f, v) => { clearTimeout(t); if (out) out.removeEventListener("abort", stop); f(v); };
+    const cut = code => { ctl.abort(); end(rej, {code, text: ""}); }, stop = () => cut("cancelled");
+    const beat = () => { clearTimeout(t); if (Date.now() - t0 > ms * 5) cut("timeout"); else t = setTimeout(() => cut("timeout"), ms); };
+    if (out && out.aborted) { stop(); return; }
+    if (out) out.addEventListener("abort", stop);
+    o.signal = ctl.signal; o.onText = x => { if (ctl.signal.aborted) return; beat(); if (say) say(x); }; if (!S.sample) o.onData = () => { if (!ctl.signal.aborted) beat(); };
+    beat(); Promise.resolve().then(run).then(v => end(res, v), e => end(rej, e));
+  });
 }
 function modelLabel(){ if (S.sample) return "Claude"; const m = !IN_CLAUDE && activeModel(); return m ? (m.name || m.model) : "nenhum"; }
 const kfmt = n => n >= 1000 ? (Math.round(n / 100) / 10) + "K" : String(n);
@@ -7736,9 +7932,14 @@ function refreshAI(){
   updateComposer();
   if (S.view === "library" || (S.view === "chat" && S.char)) showBanner(hasAI() ? "" : noAIText());
 }
-function errText(e){
-  const code = e && e.code; let t = ERR_TEXT[code] || ERR_TEXT.upstream_error;
-  if (!S.sample && e && typeof e.message === "string" && e.message && /^(api_(?!freelimit)|rate_limited|prompt_too_large|upstream_error)/.test(code || "")) t += " Detalhe: " + trunc(e.message.replace(/\s+/g, " "), 180);
+/* o detalhe técnico (em inglês, vindo do serviço) fica no Diagnóstico, sem pedaço de chave; na tela, só o que fazer. A tela Modelo pede o detalhe */
+function errText(e, more){
+  const code = e && e.code; let t = ERR_TEXT[code] || ERR_TEXT.upstream_error; const m = activeModel();
+  if (code === "api_network" && !S.sample && m && /\/\/(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(m.base || "")) t += " Se o modelo roda no seu PC, ligue o CORS do servidor.";
+  if (!S.sample && e && typeof e.message === "string" && e.message && /^(api_|rate_limited|prompt_too_large|upstream_error)/.test(code || "")) {
+    const d = trunc(e.message.replace(/\s+/g, " ").replace(/\b(sk|gsk|pk|key|AIza)[-_]?[\w*.-]{8,}/gi, "[chave]"), 180);
+    errNote(code, d); if (more) t += " Detalhe: " + d;
+  }
   return t;
 }
 function stripThink(t){
@@ -7809,7 +8010,7 @@ async function apiAsk(input, o = {}, model){
       const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
       const line = l => { l = l.trim(); if (!l.startsWith("data:")) return; const d = l.slice(5).trim(); if (!d || d === "[DONE]") return; let j; try { j = JSON.parse(d); } catch { return; } take(j); };
       for (;;) {
-        const {done, value} = await reader.read(); if (done) break;
+        const {done, value} = await reader.read(); if (done) break; if (o.onData) o.onData();
         buf += dec.decode(value, {stream:true}); let i;
         while ((i = buf.indexOf("\n")) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); }
       }
@@ -7849,6 +8050,15 @@ function standaloneHTML(){
 
 /* painel Modelos */
 function blankModel(){ return {id: rid(), preset:"openrouter", name:"", base: PRESETS[0].base, key:"", model:"", ctx:16000, maxTokens:"", temp:0.9, topP:""}; }
+/* a chave é de um provedor só: mudou o endereço, ela sai do campo (e volta se o endereço voltar) */
+const KEY_OUT = "O endereço mudou, então tirei a chave: ela é do provedor anterior. Cole a chave deste.";
+const keyOrigin = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.origin : ""; } catch { return ""; } };
+function keySwap(f){
+  const now = keyOrigin(f.base); if (!now || now === M.keyAt) return f;
+  if (M.keyAt) { const had = f.key; M.keys[M.keyAt] = had; f.key = M.keys[now] || ""; M.keyOut = !!had && !f.key; const i = $("#m-key"); if (i) i.value = f.key; if (M.keyOut) M.status = KEY_OUT; }
+  M.keyAt = now; return f;
+}
+function keyForm(f, edit){ M.form = f; M.isEdit = edit; M.found = []; M.meta = {}; M.status = ""; M.showKey = false; M.keyOut = false; M.keys = {}; M.keyAt = keyOrigin(f.base); }
 function readModelForm(){
   const f = Object.assign({}, M.form); const v = id => { const n = $("#" + id); return n ? n.value : ""; };
   f.preset = v("m-preset") || f.preset; f.name = v("m-name").trim(); f.base = apiBase(v("m-base")); f.key = v("m-key").trim(); f.model = v("m-model").trim();
@@ -7856,7 +8066,7 @@ function readModelForm(){
   const mx = parseInt(v("m-max"), 10); f.maxTokens = mx > 0 ? mx : "";
   const t = parseFloat(v("m-temp").replace(",", ".")); f.temp = Number.isFinite(t) ? Math.max(0, Math.min(2, t)) : "";
   const tp = parseFloat(v("m-top").replace(",", ".")); f.topP = Number.isFinite(tp) && tp > 0 && tp <= 1 ? tp : "";
-  return f;
+  return keySwap(f);
 }
 function renderModels(){
   const box = $("#models-box"); box.textContent = "";
@@ -7973,8 +8183,14 @@ function bindModels(){
     if (t.id === "m-preset") {
       const f = readModelForm(); const p = PRESETS.find(x => x.id === t.value) || PRESETS[0];
       if (!f.base || PRESETS.some(x => x.base && x.base === f.base)) f.base = p.base;
-      f.preset = p.id; M.form = f; M.found = []; M.meta = {}; M.status = ""; renderModels();
-    } else if (t.id === "m-free") { M.form = readModelForm(); M.free = t.checked; renderModels(); }
+      M.status = ""; f.preset = p.id; M.form = keySwap(f); M.found = []; M.meta = {}; renderModels();
+    } else if (t.id === "m-base") {
+      /* o recado troca de texto, mas não some: sumir mexe os botões de lugar e o toque em Cancelar cai no vazio */
+      const old = M.status; M.form = readModelForm(); if (old === KEY_OUT && M.form.key) M.status = "Voltei a chave deste provedor.";
+      const s = $("#m-status"); if (M.status && s) { s.textContent = M.status; s.hidden = false; }
+    }
+    else if (t.id === "m-key") M.keyOut = false;
+    else if (t.id === "m-free") { M.form = readModelForm(); M.free = t.checked; renderModels(); }
     else if (t.id === "m-model") {
       const c = M.meta[t.value.trim()];
       if (c && $("#m-ctx")) { $("#m-ctx").value = String(Math.min(c, 32000)); M.status = "Contexto ajustado para " + kfmt(Math.min(c, 32000)) + " (o modelo aceita até " + kfmt(c) + "; mais contexto deixa cada resposta mais lenta e cara)."; const s = $("#m-status"); s.textContent = M.status; s.hidden = false; }
@@ -7986,8 +8202,8 @@ function bindModels(){
     const act = b.dataset.act, id = b.dataset.id;
     const say = msg => { M.status = msg; const s = $("#m-status"); if (s) { s.textContent = msg; s.hidden = !msg; } };
     if (act === "m-app") { const h = standaloneHTML(); if (!h) { toast("Não consegui montar a cópia."); return; } saveFile("Mesa_de_RP_API.html", h); }
-    else if (act === "m-new") { M.form = blankModel(); M.isEdit = false; M.found = []; M.meta = {}; M.status = ""; M.showKey = false; renderModels(); }
-    else if (act === "m-edit") { const m = MD.list.find(x => x.id === id); if (!m) return; M.form = Object.assign({}, m); M.isEdit = true; M.found = []; M.meta = {}; M.status = ""; M.showKey = false; renderModels(); }
+    else if (act === "m-new") { keyForm(blankModel(), false); renderModels(); }
+    else if (act === "m-edit") { const m = MD.list.find(x => x.id === id); if (!m) return; keyForm(Object.assign({}, m), true); renderModels(); }
     else if (act === "m-cancel") { M.form = null; M.status = ""; renderModels(); }
     else if (act === "m-key-toggle") { M.form = readModelForm(); M.showKey = !M.showKey; renderModels(); }
     else if (act === "m-use") { MD.active = id; saveModels(); refreshAI(); renderModels(); toast("Modelo trocado."); }
@@ -7997,7 +8213,7 @@ function bindModels(){
       saveModels(); refreshAI(); renderModels(); toast("Modelo excluído.");
     }
     else if (act === "m-save") {
-      const f = readModelForm(); M.form = f; const pb = modelProblem(f); if (pb) { say(pb); return; }
+      const f = readModelForm(); M.form = f; if (M.keyOut) { M.keyOut = false; say(KEY_OUT); return; } const pb = modelProblem(f); if (pb) { say(pb); return; }
       if (!f.name) f.name = f.model;
       const i = MD.list.findIndex(x => x.id === f.id); if (i >= 0) MD.list[i] = f; else MD.list.push(f);
       if (!MD.active || !activeModel()) MD.active = f.id;
@@ -8009,14 +8225,14 @@ function bindModels(){
       if (!/^https?:\/\//i.test(f.base)) { say("Preencha a URL base primeiro."); return; }
       M.busy = true; b.disabled = true; say("Buscando modelos…");
       try { const r = await apiListModels(f); M.found = r.ids; M.meta = r.meta; M.status = r.ids.length ? "" : "O provedor não devolveu nenhum modelo. Digite o nome à mão."; }
-      catch (err) { M.status = "Não consegui listar os modelos: " + errText(err) + " Você ainda pode digitar o nome à mão."; }
+      catch (err) { M.status = "Não consegui listar os modelos: " + errText(err, true) + " Você ainda pode digitar o nome à mão."; }
       M.busy = false; renderModels();
     }
     else if (act === "m-test") {
-      const f = readModelForm(); M.form = f; const pb = modelProblem(f, true); if (pb) { say(pb); return; }
+      const f = readModelForm(); M.form = f; if (M.keyOut) { M.keyOut = false; say(KEY_OUT); return; } const pb = modelProblem(f, true); if (pb) { say(pb); return; }
       M.busy = true; b.disabled = true; say("Testando… (modelos gratuitos podem demorar alguns segundos)");
       try { const r = await apiAsk("Responda apenas com a palavra: ok", {maxTokens:64, minTokens:16}, f); M.status = "Conexão funcionando. O modelo respondeu: “" + trunc(r.text.replace(/\s+/g, " "), 60) + "”."; }
-      catch (err) { M.status = err && err.code === "empty_completion" ? "Conectou, mas a resposta veio vazia. Se for um modelo que “pensa”, ponha 2000 ou mais em Máx. da resposta." : "Falhou. " + errText(err); }
+      catch (err) { M.status = err && err.code === "empty_completion" ? "Conectou, mas a resposta veio vazia. Se for um modelo que “pensa”, ponha 2000 ou mais em Máx. da resposta." : "Falhou. " + errText(err, true); }
       M.busy = false; renderModels();
     }
   });
@@ -8327,7 +8543,7 @@ function gameStage(st){
 }
 /* de quem é esta página: do elenco só quando a narração fala dele e não do principal; nome citado dentro da fala não conta */
 function gameWho(st, page){
-  const ch = S.char, nar = String(page || "").replace(/"[^"]*"|“[^”]*”/g, " "), has = c => new RegExp("(^|[^\\p{L}])" + c.name.split(" ")[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu").test(nar);
+  const ch = S.char, nar = String(page || "").replace(/"[^"]*"|“[^”]*”/g, " "), has = c => new RegExp("(^|[^\\p{L}])" + nameParts(c.name).first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu").test(nar);
   return (nar.trim() && !has(ch) && castChars(st).find(has)) || ch;
 }
 function gamePortrait(st, page){
@@ -8465,7 +8681,7 @@ function gameLive(text, wait){
 }
 function gameHist(on){ GM.hist = !!on; gameSync(); if (on) { renderLog(); toBottom(); } else gameRender(); const b = $("#g-log"); if (b) b.focus({preventScroll: true}); }
 function gameToggle(st, on){
-  if (!st) return; st.game = Object.assign({}, st.game, {on: !!on}); prefs.game = !!on; savePrefs(); gameClear(); persist(true); renderLog(); updateHeader(); renderScene();
+  if (!st) return; st.game = Object.assign({}, st.game, {on: !!on}); gameClear(); persist(true); renderLog(); updateHeader(); renderScene();
   if (on) { gameOpen(st); } else { gameSync(); toBottom(); toast("Conversa normal. O 🎮 no topo volta para o Modo jogo."); }
 }
 
@@ -8637,23 +8853,25 @@ async function boot(){
   S.sample = sample; S.downloads = downloads;
   let uid = null; try { uid = user ? await user.id() : null; } catch {}
   S.store = db && uid ? steady(mkDbStore(db, uid)) : mkLocalStore();
-  const loadIx = async () => { const ix = (await S.store.getIndex()) || {}; /* guarda tudo o que o índice traz (expressões, lixeira, conquistas); antes só estes três campos sobreviviam ao reabrir */ return Object.assign({}, ix, {lastId: ix.lastId || null, stories: ix.stories || [], chars: ix.chars || []}); };
+  const loadIx = async () => { const ix = (await S.store.getIndex()) || {}; /* guarda tudo o que o índice traz (expressões, lixeira, conquistas); antes só estes três campos sobreviviam ao reabrir */ const l = k => objs(ix[k]).filter(x => x.id); return Object.assign({}, ix, {lastId: ix.lastId || null, stories: l("stories").map(x => Object.assign(x, {title: plain(x.title), charName: plain(x.charName)}, x.last != null ? {last: plain(x.last)} : {})), chars: l("chars")}); };
   try { S.index = await loadIx(); }
   catch { if (S.store.kind === "db") await fallbackToLocal(); try { S.index = await loadIx(); } catch { S.index = {lastId:null, stories:[], chars:[]}; } }
   if (S.store.kind === "db" && pendList().length) { try { const lix = Object.assign({stories: []}, await mkLocalStore().getIndex()); S.index = await pendPush(S.store, lix); } catch { try { await fallbackToLocal(); S.index = await loadIx(); } catch {} } }
   await loadChars();
   setTimeout(() => { trashPurge(false).catch(() => {}); }, 4000);
-  showLibrary(); refreshAI(); detectImages(); edRecover();
+  showLibrary(); refreshAI(); detectImages(); edRecover(); roomCheck(true);
+  /* pede ao navegador para não apagar estes dados sozinho quando o aparelho ficar sem espaço (no máximo uma vez por semana) */
+  if (!IN_CLAUDE && S.index.stories.length && navigator.storage && navigator.storage.persist && Date.now() - Number(LS.get("rp.persist") || 0) > 7 * 864e5) { LS.set("rp.persist", String(Date.now())); navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); }
   if (S.lookNews && !S.simNews) setTimeout(() => toast("Visual novo: Noite. Letra, cor e tema mudam em Ajustes → Aparência da leitura."), 1500);
   if (S.simNews) setTimeout(() => toast("Novidade: a simulação agora vem desligada nas histórias novas. Para usar, ligue na tela de início ou em Memória → Desta história → Ficha."), 1500);
   if (SYNC_OK && syncCfg() && syncCfg().auto !== false) setTimeout(() => { SY.lastPullTry = Date.now(); syncNow(false); }, 1200);
   if (!IN_CLAUDE && location.hash === "#importar") { try { history.replaceState(null, "", location.pathname + location.search); } catch {} openSheet("stories"); impMsg("Toque em “Colar e importar” para trazer o que você copiou na versão do Claude."); }
-  if (!IN_CLAUDE && !LS_OK) toast("Este navegador não está guardando dados desta página: o que você fizer some ao fechar. Veja as dicas em Modelo.");
+  if (!IN_CLAUDE && !LS_OK) saveBar("");
 }
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
 if (window.__MESA_TEST && !window.__MESA_REAL_UI) document.documentElement.classList.add("t-all");
-if (window.__MESA_TEST) window.__mesa = {get S(){ return S; }, get GM(){ return GM; }, fixReply, afterEdit, goalEdit, gameToggle, gameParse, gamePages, gameSpec, gameApply, gamePlace, gameMin, gameWx, sceneSvg, SCN, ACH, achWin, achCheck, todOf, gamePush, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }, buildPdf, applyExtra, charFromBase, renderSelBar, compareVersions, drawMap, openSheet, loadStory, deleteStory, syncNow, syncConnect, compact, memRefresh, memTab, adultOf, adultBlock, minorsOf, agesOf, ageIn, ageDialog, goodSummary, saveCopy, mergeIndex};
+if (window.__MESA_TEST) window.__mesa = {toast, showSetup, get S(){ return S; }, get GM(){ return GM; }, fixReply, afterEdit, goalEdit, gameToggle, gameParse, gamePages, gameSpec, gameApply, gamePlace, gameMin, gameWx, sceneSvg, SCN, ACH, achWin, achCheck, todOf, gamePush, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }, buildPdf, applyExtra, charFromBase, renderSelBar, compareVersions, drawMap, openSheet, loadStory, deleteStory, syncNow, syncConnect, compact, memRefresh, memTab, ASKW, ask, keeper, unread, recentLog, importBackupObj, arcDrop, closeSheet, adultOf, adultBlock, minorsOf, agesOf, ageIn, ageDialog, goodSummary, saveCopy, mergeIndex};
 })();
 </script>
 

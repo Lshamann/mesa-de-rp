@@ -176,4 +176,18 @@ with sync_playwright() as p:
     pg.evaluate("async () => { const S = window.__mesa.S; S.index.looks = {tau: {expr: {feliz: 'g1'}, upd: 1}}; S.index.trash = [{kind: 'story', id: 'zz', name: 'x', at: Date.now()}]; S.index.ach = {start: {at: 5, c: 'Tau'}}; await S.store.setIndex(S.index); }")
     pg.reload(); pg.wait_for_timeout(900)
     ok(pg.evaluate("() => { const i = window.__mesa.S.index; return !!(i.looks && i.looks.tau && i.trash && i.trash.length === 1 && i.ach && i.ach.start); }"), 'reabrir o app mantém expressões, lixeira e conquistas')
+    # história nova já vem no Modo jogo; o botão da história não muda o padrão, e a tela de início deixa trocar
+    cx = b.new_context(viewport={'width': 412, 'height': 915}, has_touch=True, is_mobile=True); pg = cx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script("window.__MESA_TEST = 1; window.__MESA_REAL_UI = 1; window.__MESA_GAME = 1;"); pg.add_init_script(MOCK)
+    pg.route(URL, lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=html)); pg.goto(URL); pg.wait_for_timeout(900)
+    on = lambda: pg.evaluate("() => { const st = window.__mesa.S.story; return !!(st.game && st.game.on); }")
+    pg.click('#lib [data-act=quick][data-id=tau]'); pg.wait_for_timeout(900); ok(on() and vis(pg, '#gstage'), 'começo rápido abre no Modo jogo')
+    pg.evaluate("() => window.__mesa.gameToggle(window.__mesa.S.story, false)"); pg.wait_for_timeout(700); old = pg.evaluate("() => window.__mesa.S.story.id")
+    def setup(conv):
+        pg.evaluate("() => window.__mesa.showSetup(window.__mesa.S.chars.get('tau'))"); pg.wait_for_timeout(400); sel = pg.evaluate("() => (document.querySelector('#s-game [aria-pressed=true], #s-game [aria-checked=true], #s-game .on') || {}).textContent || ''")
+        if conv: pg.click('#s-game button:has-text("Conversa")')
+        pg.click('#setup-form button[type=submit]'); pg.wait_for_timeout(900); return sel
+    s1 = setup(False); ok('jogo' in s1 and on(), 'depois de sair do jogo numa história, a próxima ainda vem ligada (%s)' % s1)
+    setup(True); ok(not on() and vis(pg, '#log'), 'escolher Conversa no início vale'); s2 = setup(False); ok('jogo' in s2 and on(), 'e só para aquela história')
+    pg.evaluate("id => window.__mesa.loadStory(id)", old); pg.wait_for_timeout(700); ok(not on(), 'história antiga em Conversa continua em Conversa')
     print('errors', errs); ok(not errs, 'sem erros de página')

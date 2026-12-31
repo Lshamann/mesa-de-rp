@@ -10,6 +10,7 @@ SK = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content=
 html = SK + open(APP, encoding='utf-8').read() + '</body></html>'
 MOCK = r"""
 (() => {
+  if (window.__MESA_GAME == null) window.__MESA_GAME = 0; /* os testes da conversa começam na conversa; test_jogo liga o padrão de verdade */
   window.__calls = []; window.__saved = [];
   const store = window.__db = new Map();
   const mkDoc = path => ({ path,
