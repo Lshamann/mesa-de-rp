@@ -6,7 +6,7 @@ R=$(pwd)
 TEST_CHAR=$R/fonte/testes/fixtures/personagem_teste.json sh fonte/build.sh > /dev/null || exit 1
 fail=0
 echo "== nomes"; python3 fonte/nomes.py --test || fail=1
-for t in test_pro test_pins test_chars test_srs test_misc test_batch2 test_places test_realism test_reimport test_ht test_rewind test_adult test_refs test_refs2 test_refs3 test_secrets test_lang test_eco test_sync test_popfit test_more test_ux test_jogo test_perda test_back test_full test_front test_site; do
+for t in test_pro test_pins test_chars test_srs test_misc test_batch2 test_places test_realism test_reimport test_ht test_rewind test_adult test_refs test_refs2 test_refs3 test_secrets test_lang test_eco test_conectar test_sync test_popfit test_more test_ux test_jogo test_perda test_back test_full test_front test_site; do
   echo "== $t"
   out=$(timeout 600 python3 fonte/testes/$t.py 2>&1); echo "$out" | grep -v "^PASS" | tail -12
   p=$(echo "$out" | grep -c "^PASS"); f=$(echo "$out" | grep -c "^FAIL \|Traceback\|FAILS: \[.\+\]")

@@ -81,7 +81,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#io') && !document.querySelector('#io').hidden && document.querySelector('#io-acts button') && document.querySelector('#io-acts button').click()")
     pg.evaluate("() => { const M = window.__mesa; M.openSheetFor && 0; }")
     pg.evaluate("document.querySelector('#b-models').click()"); pg.wait_for_timeout(400)
-    pg.click('[data-act=m-new]'); pg.wait_for_timeout(200)
+    pg.click('[data-act=m-new]'); pg.wait_for_timeout(200); pg.click('#m-adv summary'); pg.wait_for_timeout(200)
     pg.fill('#m-key', 'k'); pg.fill('#m-base', 'https://fake.api/v1')
     pg.click('[data-act=m-fetch]'); pg.wait_for_timeout(800)
     ok(pg.query_selector('#m-found') is None, 'sem datalist nativo')

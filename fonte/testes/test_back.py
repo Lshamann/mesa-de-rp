@@ -116,7 +116,7 @@ def t_chave(b):
     clk('m-edit'); pg.fill('#m-base', 'https://openrouter.ai/api/v2'); pg.press('#m-base', 'Tab'); ok(pg.input_value('#m-key') == 'k-SEGREDA', 'mudar só o caminho no mesmo servidor mantém a chave')
     pg.fill('#m-base', 'http://openrouter.ai/api/v1'); pg.press('#m-base', 'Tab'); ok(pg.input_value('#m-key') == '', 'trocar https por http também tira a chave'); clk('m-cancel')
     clk('m-edit'); pg.select_option('#m-preset', 'custom'); pg.fill('#m-base', 'https://outro.test/v1'); pg.press('#m-base', 'Tab'); pg.fill('#m-key', 'k-NOVA'); clk('m-save'); r = ev(pg, "return JSON.parse(localStorage.getItem('rp.models')).list[0]"); ok(r['key'] == 'k-NOVA' and r['base'] == 'https://outro.test/v1', 'com a chave nova, salva de primeira')
-    clk('m-new'); pg.select_option('#m-preset', 'custom'); pg.fill('#m-base', ''); pg.fill('#m-key', 'k-ANTES'); pg.fill('#m-base', 'https://outro.test/v1'); pg.press('#m-base', 'Tab'); ok(pg.input_value('#m-key') == 'k-ANTES' or 'tirei' in pg.inner_text('#m-status'), 'chave colada antes do endereço: fica, ou sai com aviso'); pg.context.close()
+    clk('m-new'); pg.click('#m-adv summary'); pg.select_option('#m-preset', 'custom'); pg.fill('#m-base', ''); pg.fill('#m-key', 'k-ANTES'); pg.fill('#m-base', 'https://outro.test/v1'); pg.press('#m-base', 'Tab'); ok(pg.input_value('#m-key') == 'k-ANTES' or 'tirei' in pg.inner_text('#m-status'), 'chave colada antes do endereço: fica, ou sai com aviso'); pg.context.close()
 
 SIM = {'ready': True, 'on': True, 'clock': {'day': 1, 'min': 600}, 'items': [], 'notes': [], 'player': {k: 80 for k in ('fome', 'sede', 'energia', 'higiene', 'bexiga', 'saude')}, 'npc': None}
 def t_segredo(b):

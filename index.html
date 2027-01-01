@@ -616,6 +616,13 @@ details.grp>.grpb{display:flex;flex-direction:column;gap:22px;padding:4px 16px 1
 .g-box{flex:none;position:relative;background:var(--bg);padding-top:12px}
 .g-name{margin:0;padding:0 max(16px,calc((100vw - 760px)/2));font:700 19px/1.2 var(--f-title);font-synthesis:none;letter-spacing:.02em;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-box.me .g-name{color:var(--fg)}
+.g-hd{display:flex;align-items:baseline}
+.g-hd .g-name{flex:1 1 auto;min-width:0}
+.g-by{flex:0 1 auto;min-width:0;max-width:52%;padding-right:max(16px,calc((100vw - 760px)/2));font:500 12.5px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#b-setai{flex:1;min-height:46px}
+.qk .field+.actions,.qk .opts+.hint{margin-top:10px}
+.qk h5{margin:8px 0 0;font:600 15px/1.35 var(--f-body);color:var(--fg)}
+.qk .qk-go{width:100%}
 .g-text{height:var(--g-th,176px);overflow-y:auto;overscroll-behavior:contain;padding:6px max(16px,calc((100vw - 760px)/2)) 4px;font:400 calc(var(--read-fs,17px) * .97)/1.5 var(--read-ff,var(--f-body));cursor:pointer}
 .g-box.solta .g-text{height:auto;max-height:var(--g-th,176px)}
 .g-text p{margin:0 0 9px}.g-text p:last-child{margin:0}
@@ -1222,6 +1229,7 @@ pre.inspect{font-size:13px}
         <div class="dirpill" id="secpill" hidden><span>A próxima ação é em segredo: só sabe quem vir e reconhecer você.</span><button class="txt" type="button" id="sec-x">Tirar</button></div>
         <div class="send-row">
           <textarea id="in" rows="1" placeholder="O que você faz ou diz?" aria-label="Sua ação ou fala"></textarea>
+          <button class="btn" type="button" id="b-setai" hidden>Configurar modelo para responder</button>
           <button class="btn" type="button" id="b-send">Enviar</button>
           <button class="btn ghost" type="button" id="b-stop" hidden>Parar</button>
         </div>
@@ -2065,7 +2073,8 @@ function toast(msg){ const t = $("#toast"); toastPos(t); t.textContent = msg; t.
 function setStatus(msg){ const s = $("#status"); s.textContent = msg || ""; s.hidden = !msg; }
 function showBanner(msg){
   const t = $("#banner-text"); t.textContent = "";
-  if (msg === NO_MODEL && S.noModelHidden) msg = "";
+  /* "Agora não" vale para sempre; na conversa, quem avisa é o botão no lugar da caixa de texto */
+  if (msg === NO_MODEL && (LS.get("rp.nomodel") || S.noModelHidden || S.view === "chat")) msg = "";
   if (msg) {
     t.append(el("span", "", msg));
     if (msg === NO_MODEL) {
@@ -2122,6 +2131,8 @@ function markSvg(){
 }
 function updateComposer(){
   const ok = !!(hasAI() && S.char);
+  /* sem modelo, o campo apagado era um beco: no lugar dele fica o botão que resolve */
+  const noai = !IN_CLAUDE && !!S.char && !hasAI(); $("#b-setai").hidden = !noai; $("#in").hidden = noai; $("#b-send").hidden = noai || S.busy;
   $("#b-send").disabled = !ok; $("#in").disabled = !ok || S.busy;
   $("#b-dice").disabled = !ok; $("#b-cont").disabled = !ok || S.busy; $("#b-tr").disabled = !ok || TRX.inBusy; $("#b-ideas").disabled = !ok || S.busy || AUX.ideas; $("#b-polish").disabled = !ok || AUX.polish; $("#b-time").disabled = !ok || S.busy;
   $("#b-ask").disabled = !ok; $("#b-secret").disabled = !ok; $("#b-lang").disabled = !S.story || !S.char; $("#b-lang").parentElement.hidden = !(S.char && (langOn(S.char) || storyLang(S.story))); $("#b-imp").disabled = !ok || S.busy || AUX.imp; $("#b-dir").disabled = !ok; $("#b-twist").disabled = !ok || S.busy;
@@ -2210,7 +2221,7 @@ function renderMenu(box){
     const s = rows("Quem senta à mesa", actBtn("txt", "Ver todos, " + cast.length, "lib-all")), sh = el("div", "shelf"); sh.id = "g-shelf"; cast.slice(0, 12).forEach(c => sh.append(charCard(c))); s.append(sh); box.append(s);
   }
   if (byDate.length > 1) { const s = rows("Outras histórias", actBtn("txt", "Ver todas", "lib-stories")); byDate.slice(1, 4).forEach(m => { const w = metaCena(m.id), c = S.chars.get(m.charId); s.append(row(shortTitle(m.title) || m.charName || "História", [c ? c.name : m.charName, w.n, whenOf(m.updated)].filter(Boolean).join(", "), "resume", m.id)); }); box.append(s); }
-  const mk = rows("Criar e trazer"); mk.append(row("Criar personagem", "Você dá a ideia, a IA monta a ficha", "new", "", "M12 5v14M5 12h14"), row("Importar", "Personagem, backup ou conversa do SillyTavern", "import"), row("Mundos", worlds.length ? worlds.length + (worlds.length === 1 ? " mundo" : " mundos") + ", com lore dividida entre personagens" : "Lore dividida entre vários personagens", "lib-worlds"));
+  const mk = rows("Criar e trazer"); if (!IN_CLAUDE && !hasAI() && (LS.get("rp.nomodel") || S.noModelHidden)) mk.append(row("Conectar um modelo de IA", "Cole uma chave e jogue; tem opção grátis", "lib-models")); mk.append(row("Criar personagem", "Você dá a ideia, a IA monta a ficha", "new", "", "M12 5v14M5 12h14"), row("Importar", "Personagem, backup ou conversa do SillyTavern", "import"), row("Mundos", worlds.length ? worlds.length + (worlds.length === 1 ? " mundo" : " mundos") + ", com lore dividida entre personagens" : "Lore dividida entre vários personagens", "lib-worlds"));
   if (examples.length && (mine.length || last)) mk.append(row("Exemplos", trunc(examples.map(c => c.name).join(", "), 60) + ", para jogar ou duplicar", "lib-ex"));
   if (!IN_CLAUDE) {
     mk.append(row("Importar do Chub", "Pelo link do personagem", "chub")); const cb = el("div", "field"), l = el("label", "", "Link do personagem no Chub"), i = el("input"), g = actBtn("btn sm", "Importar", "chub-go"); cb.id = "chub-box"; cb.hidden = true; l.htmlFor = "chub-url"; i.type = "text"; i.id = "chub-url"; i.placeholder = "https://chub.ai/characters/autor/nome"; i.autocomplete = "off"; g.style.alignSelf = "flex-start"; cb.append(l, i, g); mk.append(cb);
@@ -2598,6 +2609,7 @@ function msgNode(m, i){
   }
   if (isTau && m.tr && !m.trHide) { const tb = el("div", "trbox"); tb.innerHTML = fmt(m.tr); tb.prepend(el("p", "thn", "Tradução")); art.insertBefore(tb, art.querySelector(".acts")); }
   if (isTau && m.th && m.thAi === (m.ai || 0) && !m.thHide) { const tb = el("div", "thbox"); tb.append(el("p", "thn", "Pensamentos · só você vê; o narrador não lê isto")); m.th.forEach(x => { const p = el("p"); p.append(el("b", "", x.n + ": "), el("em", "", x.t)); tb.append(p); }); art.append(tb); }
+  { const by = byText(m); if (by) art.append(el("div", "dirtag by", by)); }
   if (isTau && prefs.lore && m.lore && m.lore.length && S.char) {
     const pool = loreAll(st, S.char); const names = m.lore.map(id => (pool.find(e => e.id === id) || {}).name).filter(Boolean);
     if (names.length) { const tg = el("div", "tag clip", "Lore: " + names.map(x => sub(x, st.setup.name, S.char.name)).join(" · ")); tg.title = "Toque para ver tudo"; tg.onclick = () => tg.classList.toggle("clip"); art.append(tg); }
@@ -2676,14 +2688,19 @@ const ERR_TEXT = {
   api_freelimit: "Acabou a cota grátis de hoje. Escolha outro modelo ou volte amanhã.",
   api_bad: "O serviço não aceitou os ajustes deste modelo. Abra Modelo e toque em Testar conexão.",
   api_network: "Sem conexão com o modelo. Confira a internet e tente de novo.",
+  api_moderated: "O serviço barrou esta cena na moderação dele. Mude um pouco a ação ou escolha outro modelo.",
+  api_policy: "A privacidade da sua conta no OpenRouter está bloqueando estes modelos. Abra openrouter.ai/settings/privacy, libere os modelos grátis e tente de novo.",
   no_model: "Nenhum modelo em uso. Abra Modelo e adicione um.",
   image_rejected: "A imagem foi recusada (tamanho ou formato). Tente outra.",
   images_unavailable: "Este modelo ou esta tela não aceita imagens. Remova a imagem e mande só o texto."
 };
 const NO_RETRY = new Set(["not_granted", "sampling_disabled", "session_expired", "capability_disabled", "not_declared", "api_auth", "api_notfound", "api_credit", "api_bad", "no_model"]);
 /* erros que só se resolvem na tela Modelo: o botão leva para lá */
-const MODEL_ERR = new Set(["api_auth", "api_notfound", "api_credit", "api_freelimit", "api_bad", "no_model"]);
+const MODEL_ERR = new Set(["api_auth", "api_notfound", "api_credit", "api_freelimit", "api_bad", "api_policy", "api_moderated", "no_model"]);
 function lastIsUser(){ const ms = S.story.messages; return ms.length && ms[ms.length - 1].role === "user"; }
+/* qual modelo escreveu cada versão da resposta: m.bv[versão] = {n: nome, r: 1 se foi reserva} */
+function setBy(m, by){ if (m && by && by.n) m.bv = Object.assign({}, m.bv, {[m.ai || 0]: by}); }
+function byText(m, short){ const b = m && m.role === "assistant" && m.bv && m.bv[m.ai || 0]; return b && typeof b.n === "string" && b.n ? (short ? "" : "respondeu: ") + trunc(b.n, 60) + (b.r ? " (reserva)" : "") : ""; }
 function finishAssistant(text, lore, o){
   const st = S.story, gm = gameOn(st) ? gameParse(text) : null; if (gm && /<jogo>/i.test(text)) o = Object.assign({}, o, {cut: false});
   if (gm && !/<jogo>/i.test(text)) text = text.replace(/\s*(?:```\w*\s*)?\{\s*"(?:lugar|escolhas)"\s*:[\s\S]*$/, "");
@@ -2696,6 +2713,7 @@ function finishAssistant(text, lore, o){
   } else {
     st.messages.push({id: rid(), role:"assistant", text, alts:[text], ai:0, lore: lore.map(e => e.id), cut: !!o.cut});
   }
+  setBy(st.messages[lastAssistantIdx()], o.by);
   if (gm) { const k = lastAssistantIdx(), u = st.messages.slice(0, k).reverse().find(m => m.role === "user"); gameApply(st, st.messages[k], gm, {fin: !!(u && u.fin)}); }
 }
 async function generate(kind, o = {}){
@@ -2729,16 +2747,16 @@ async function generate(kind, o = {}){
     if (built.imgId) { const blob = await imgBlob(built.imgId); if (blob) gopts.images = [blob]; }
     const res = await ask(built.turns, gopts);
     if (!stripPlan(res.text).trim()) throw {code: "empty_completion"};
-    if (S.story !== st) { if (kind !== "regen") { const t = stripPlan(res.text).trim(); st.messages.push({id: rid(), role: "assistant", text: t, alts: [t], ai: 0, lore: []}); st.updated = Date.now(); await enqueue(() => S.store.setStory(st)); } setBusy(false); return; }
-    finishAssistant(res.text, built.lore, {regen: kind === "regen", cut: res.truncated});
+    if (S.story !== st) { if (kind !== "regen") { const t = stripPlan(res.text).trim(); st.messages.push({id: rid(), role: "assistant", text: t, alts: [t], ai: 0, lore: []}); setBy(st.messages[st.messages.length - 1], res.by); st.updated = Date.now(); await enqueue(() => S.store.setStory(st)); } setBusy(false); return; }
+    finishAssistant(res.text, built.lore, {regen: kind === "regen", cut: res.truncated, by: res.by});
   } catch (e) {
     const code = e && e.code; const t = (e && e.text) || partial;
     if (code === "cancelled") {
-      if (t && stripPlan(t).trim()) finishAssistant(t, built.lore, {regen: kind === "regen", cut:true});
+      if (t && stripPlan(t).trim()) finishAssistant(t, built.lore, {regen: kind === "regen", cut:true, by: e.by});
     } else {
       failed = true;
       let regen = kind === "regen";
-      if (t && stripPlan(t).trim() && code !== "refused") { finishAssistant(t, built.lore, {regen, cut:true}); regen = true; }
+      if (t && stripPlan(t).trim() && code !== "refused") { finishAssistant(t, built.lore, {regen, cut:true, by: e.by}); regen = true; }
       S.lastGen = regen ? "regen" : "append";
       S.error = {text: errText(e), retry: !NO_RETRY.has(code), code};
       if (code === "rate_limited" && IN_CLAUDE && HOSTED_URL) { S.planB = null; allJSON().then(t => { S.planB = t; }).catch(() => {}); }
@@ -3924,7 +3942,7 @@ function fileFallback(input, kind){
 }
 
 /* ---------- diagnóstico: o que o app sabe do ambiente e os erros da sessão ---------- */
-const APP_V = "2026.12.31.3";
+const APP_V = "2026.12.31.4";
 const ERRLOG = [];
 function errNote(kind, msg){
   msg = String(msg || "").slice(0, 300); if (!msg || /ResizeObserver loop/.test(msg)) return;
@@ -3998,7 +4016,8 @@ function bind(){
   $("#b-settings").addEventListener("click", () => openSheet("settings"));
   $("#b-models").addEventListener("click", () => openSheet("models")); $("#b-models").hidden = IN_CLAUDE; $("#b-models2").addEventListener("click", () => openSheet("models"));
   bindFeatures(); bindExtras(); bindSim(); bindImages(); bindTranslate(); bindBmt(); bindLock(); bindVocab(); bindSync(); bindPeople(); bindDiary(); bindLook(); bindTry();
-  $("#banner").addEventListener("click", e => { const b = e.target.closest("[data-bact]"); if (!b) return; if (b.dataset.bact === "models") openSheet("models"); else { S.noModelHidden = true; showBanner(""); } });
+  $("#banner").addEventListener("click", e => { const b = e.target.closest("[data-bact]"); if (!b) return; if (b.dataset.bact === "models") openSheet("models"); else { S.noModelHidden = true; LS.set("rp.nomodel", "1"); showBanner(""); if (S.view === "library") renderLibrary(); } });
+  $("#b-setai").addEventListener("click", () => openSheet("models"));
   $("#b-model").addEventListener("click", () => openSheet("models"));
   bindModels();
   $("#b-close").addEventListener("click", closeSheet);
@@ -4040,6 +4059,7 @@ function bind(){
     else if (act === "lib-ex") libGo("examples");
     else if (act === "lib-back") libGo("");
     else if (act === "lib-stories") openSheet("stories");
+    else if (act === "lib-models") openSheet("models");
     else if (act === "news-ok") { LS.set("rp.news", NEWS_V); renderLibrary(); }
     else if (act === "bk-later") { LS.set("rp.bksnooze", String(Date.now() + 3 * 864e5)); renderLibrary(); toast("Eu lembro de novo em 3 dias."); }
     else if (act === "resume") loadStory(id);
@@ -4304,7 +4324,7 @@ Responda só com a resposta corrigida, completa, sem comentários.`;
     if (!out || out === m.text) { toast("A correção não mudou nada."); return; }
     const oldKey = ckKey(m);
     if (m.gv && m.gv[m.ai || 0]) m.gv = Object.assign({}, m.gv, {[(m.alts || [m.text]).length]: Object.assign({}, m.gv[m.ai || 0])});
-    m.alts = m.alts || [m.text]; m.alts.push(out); m.ai = m.alts.length - 1; m.text = out; m.cut = !!r.truncated;
+    m.alts = m.alts || [m.text]; m.alts.push(out); m.ai = m.alts.length - 1; m.text = out; m.cut = !!r.truncated; setBy(m, r.by);
     if (CK.sid === st.id && CK.map[oldKey]) { CK.map[ckKey(m)] = Object.assign({}, CK.map[oldKey]); CK.dirty = true; }
     persist(); toast("Corrigido. A versão anterior continua em ‹.");
   } catch (e) { if (!(e && e.code === "cancelled")) toast("Não consegui corrigir agora. " + errText(e)); }
@@ -4648,8 +4668,10 @@ function customStart(ch, setup, premise, sim, lg, game){
   sendCmd("✍️ Começo pedido: " + trunc(premise, 80), "Instrução de direção (escreva dentro da história, não fora do personagem): comece esta história com a situação que o jogador pediu: «" + premise + "». Respeite exatamente o que foi pedido (lugar, época, quem está, o que está acontecendo e a relação entre os personagens) e complete o resto com coerência com a ficha. Comece no meio da cena, com um detalhe sensorial concreto; situe " + setup.name + " na cena sem escrever falas, ações ou pensamentos por " + setup.name + " além do que o pedido já diz; termine num gancho que peça uma reação.");
 }
 /* ---------- novidades desta versão ---------- */
-const NEWS_V = "2026-12-31c";
+const NEWS_V = "2026-12-31d";
 const NEWS = [
+  ["Conectar é colar a chave", "em Modelo, escolha o provedor, cole a chave, escolha Grátis, Bom e barato ou Qualidade e toque em Conectar e jogar. O formulário antigo está em Avançado, e o que você já tinha continua valendo."],
+  ["Modelos de reserva", "no OpenRouter, se o modelo principal falhar, outro responde no mesmo envio. Cada resposta mostra quem escreveu. No Grátis, só entram modelos grátis."],
   ["O app inteiro com cara de jogo", "menu, palco, Pausa, Memória, Ajustes e todas as outras telas no mesmo visual escuro. O Modo jogo já vem ligado em história nova."],
   ["Toque no rosto", "no palco, o rosto abre e fecha o vínculo: Confiança, Afeto e Tensão."],
   ["Foto maior na cena", "envie de novo a foto de cada personagem para ela ficar nítida na tela cheia: ⋯ do personagem, Editar, Trocar imagem. Se o rosto sair torto, use Pausa, Ajustar o rosto."],
@@ -8337,7 +8359,8 @@ const PRESETS = [
   {id:"custom", label:"Outro (compatível com OpenAI)", base:"", nokey:true, help:"Qualquer serviço com API no formato da OpenAI (/v1/chat/completions): Featherless, Together, KoboldCpp, text-generation-webui e outros."}
 ];
 const MD = {list:[], active:null};
-const M = {form:null, isEdit:false, found:[], meta:{}, free:false, status:"", busy:false, showKey:false};
+const M = {form:null, isEdit:false, found:[], meta:{}, free:false, status:"", busy:false, showKey:false, add:false, adv:false};
+const Q = {prov:"openrouter", mode:"gratis", keys:{}, status:"", busy:false, show:false}; /* caminho simples; a chave digitada fica só na memória até conectar */
 function loadModels(){
   try { const j = JSON.parse(LS.get("rp.models") || "null"); if (j && Array.isArray(j.list)) { MD.list = j.list.filter(m => m && m.id && m.base && m.model); MD.active = j.active || null; } } catch {}
 }
@@ -8380,7 +8403,7 @@ const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
 function respTokens(m){ return (Number(m.maxTokens) > 0 ? Number(m.maxTokens) : ({curta:500, media:900, longa:1500})[prefs.length] || 900) + (prefs.plan ? 220 : 0) + (gameOn(S.story) ? 380 : 0); }
 function maxBytes(){
   const m = !S.sample && activeModel(); if (!m) return MAX_BYTES;
-  const ctx = Number(m.ctx) || 16000;
+  const ctx = ctxOf(m);
   return Math.max(6000, Math.floor((ctx - respTokens(m) - 300) * 3));
 }
 const HOSTED_URL = "https://lshamann.github.io/mesa-de-rp/";
@@ -8390,6 +8413,7 @@ if (!IN_CLAUDE) {
   window.addEventListener("appinstalled", () => { installEvt = null; if (S.view === "library") renderLibrary(); });
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch {} }
 }
+const FREE_OUT = "Acabou a cota grátis de hoje na sua conta do OpenRouter. Trocar de modelo grátis não resolve: espere até amanhã, escolha outro modo em Modelo ou use outro provedor.";
 const NO_MODEL = "Nenhum modelo de IA configurado.";
 function noAIText(){ return IN_CLAUDE ? NO_CLAUDE : NO_MODEL; }
 const standNote = () => "Esta é a cópia com API: histórias, personagens, modelos e chaves ficam só neste navegador, neste aparelho. Baixe backups de vez em quando (a chave de API nunca entra nos backups)." +
@@ -8397,11 +8421,15 @@ const standNote = () => "Esta é a cópia com API: histórias, personagens, mode
 function refreshAI(){
   const b = $("#b-model"); if (b) b.textContent = "Modelo: " + trunc(modelLabel(), 24);
   updateComposer();
+  /* o modelo chegou (ou saiu) com a cena aberta: escolhas e botões acompanham */
+  if (S.error && MODEL_ERR.has(S.error.code)) S.error = null;
+  if (S.view === "chat" && S.story && !S.busy && S.editing == null) renderLog(); else if (S.view === "library" && S.store) renderLibrary();
   if (S.view === "library" || (S.view === "chat" && S.char)) showBanner(hasAI() ? "" : noAIText());
 }
 /* o detalhe técnico (em inglês, vindo do serviço) fica no Diagnóstico, sem pedaço de chave; na tela, só o que fazer. A tela Modelo pede o detalhe */
 function errText(e, more){
   const code = e && e.code; let t = ERR_TEXT[code] || ERR_TEXT.upstream_error; const m = activeModel();
+  if (code === "api_freelimit" && !S.sample && m && m.preset === "openrouter") t = FREE_OUT;
   if (code === "api_network" && !S.sample && m && /\/\/(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(m.base || "")) t += " Se o modelo roda no seu PC, ligue o CORS do servidor.";
   if (!S.sample && e && typeof e.message === "string" && e.message && /^(api_|rate_limited|prompt_too_large|upstream_error)/.test(code || "")) {
     const d = trunc(e.message.replace(/\s+/g, " ").replace(/\b(sk|gsk|pk|key|AIza)[-_]?[\w*.-]{8,}/gi, "[chave]"), 180);
@@ -8429,20 +8457,61 @@ function apiHttpError(status, body){
   catch { msg = String(body || "").slice(0, 200); }
   msg = String(msg || "").slice(0, 300);
   let code = "upstream_error";
-  if (status === 401 || status === 403) code = "api_auth";
-  else if (status === 404) code = "api_notfound";
-  else if (status === 402) code = "api_credit";
+  if (status === 403 && /moderat|flagged/i.test(msg)) code = "api_moderated";
+  else if (status === 402 || (status === 403 && /limit exceeded|credit/i.test(msg))) code = "api_credit";
+  else if (status === 401 || status === 403 || (status === 400 && /api[ _]key/i.test(msg))) code = "api_auth";
+  else if (status === 404 && /data policy|privacy/i.test(msg)) code = "api_policy";
+  else if (status === 404 || (status === 400 && /not a valid model/i.test(msg))) code = "api_notfound";
   else if (status === 429) code = /free-models-per-day|per[- ]day|daily|quota/i.test(msg) ? "api_freelimit" : "rate_limited";
   else if (status === 400 || status === 413 || status === 422) code = /context|token|too long|too large|maximum.*length/i.test(msg) ? "prompt_too_large" : "api_bad";
   return {code, message: msg || ("HTTP " + status), status};
+}
+/* ---------- modos do OpenRouter: um modelo principal e reservas em ordem ----------
+   Lista curta, escrita à mão. Só entra modelo jogado no app (ficha, segredos, bloco do Modo jogo, português). O OpenRouter aceita até 3 por pedido. */
+const OR_MODES = {
+  gratis: {n: "Grátis", d: "Só modelos gratuitos. Tem limite de pedidos por dia.", list: [["z-ai/glm-5.3:free","GLM 5.3 grátis"],["google/gemma-4-31b-it:free","Gemma 4 31B grátis"],["nvidia/nemotron-3.5-super-vl:free","Nemotron 3.5 Super grátis"]]},
+  barato: {n: "Bom e barato", d: "Escreve melhor e custa pouco por resposta.", pay: true, list: [["deepseek/deepseek-v4.1-flash-1017","DeepSeek V4.1 Flash"],["z-ai/glm-5.3-flash","GLM 5.3 Flash"]]},
+  qualidade: {n: "Qualidade", d: "Os melhores para roleplay. É o que mais gasta.", pay: true, list: [["anthropic/claude-sonnet-5.6","Claude Sonnet 5.6"],["z-ai/glm-5.4","GLM 5.4"]]}
+};
+/* provedores do caminho simples. pre: começo da chave, para não mandar a chave de um para o outro */
+const QUICK = {
+  openrouter: {n: "OpenRouter", d: "Recomendado. Uma chave só, vários modelos, opção grátis e reserva automática.", key: "openrouter.ai/keys", pre: /^sk-or-/},
+  gemini: {n: "Google Gemini", d: "Um modelo só, sem reserva automática. Costuma ter cota grátis por dia.", key: "aistudio.google.com/apikey", pre: /^AIza/, list: [["gemini-flash-latest","Gemini Flash"]]},
+  groq: {n: "Groq", d: "Muito rápido. Um modelo só, sem reserva automática. Costuma ter cota grátis.", key: "console.groq.com/keys", pre: /^gsk_/, list: [["openai/gpt-oss-120b","GPT-OSS 120B"]]}
+};
+const isFree = id => /:free\s*$/i.test(id || "");
+const niceModel = id => { const x = Object.values(OR_MODES).concat(Object.values(QUICK)).flatMap(o => o.list || []).find(y => y[0] === id); return x ? x[1] : String(id || "").replace(/^.*\//, "").replace(/:free$/i, " grátis"); };
+/* a fila do pedido. No modo Grátis, o que não for :free nunca sai daqui, venha de onde vier */
+function routeOf(m){
+  const l = [m.model].concat(m.preset === "openrouter" && Array.isArray(m.alts) ? m.alts : []).map(x => String(x || "").trim()).filter(Boolean);
+  return [...new Set(m.mode === "gratis" || isFree(l[0]) && l.length > 1 ? l.filter(isFree) : l)].slice(0, 3);
+}
+/* o menor contexto da fila manda, para a reserva não estourar quando assumir */
+function ctxOf(m){ const c = m.ctxs || {}; return Math.min(Number(m.ctx) || 16000, ...routeOf(m).map(id => Number(c[id]) || Infinity)); }
+/* quem respondeu, pelo nome que o serviço devolve (às vezes com a data no fim) */
+function byOf(m, who){
+  const l = routeOf(m), b = x => x.toLowerCase().replace(/:free$/, ""), w = b(String(who || "")); if (l.length < 2 || !w) return {n: niceModel(l[0])};
+  const hit = l.filter(x => w === b(x) || w.startsWith(b(x) + "-") || w.startsWith(b(x) + ":")).sort((x, y) => y.length - x.length)[0];
+  return !hit ? {n: niceModel(who), r: 1} : hit === l[0] ? {n: niceModel(hit)} : {n: niceModel(hit), r: 1};
+}
+/* cruza a lista escrita à mão com o catálogo de agora */
+function modePick(list, cat, free){
+  const ids = list.map(x => x[0]).filter(id => cat.ids.includes(id) && (!free || isFree(id))).slice(0, 3), ctxs = {}; ids.forEach(id => { if (cat.meta[id]) ctxs[id] = cat.meta[id]; });
+  return ids.length ? {model: ids[0], alts: ids.slice(1), ctxs, ctx: Math.min(32000, ...Object.values(ctxs))} : null;
+}
+async function modeSync(m){
+  const md = OR_MODES[m.mode]; if (!md) return false; const was = routeOf(m).join();
+  try { const p = modePick(md.list, await apiListModels(m), m.mode === "gratis"); if (!p) return false; Object.assign(m, p); } catch { return false; }
+  saveModels(); return routeOf(m).join() !== was;
 }
 function apiBase(u){ return String(u || "").trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, ""); }
 function apiHeaders(m){ const h = {"Content-Type":"application/json"}; if (m.key) h.Authorization = "Bearer " + m.key.trim(); return h; }
 async function apiAsk(input, o = {}, model){
   const m = model || activeModel(); if (!m) throw {code:"no_model"};
+  if (m.mode === "gratis" && !routeOf(m).length) throw {code:"api_notfound"};
   const messages = toMessages(input);
   const est = Math.ceil(messages.reduce((a, x) => a + bytes(x.content), 0) / 3);
-  const ctx = Number(m.ctx) || 16000;
+  const ctx = ctxOf(m);
   let max = o.maxTokens || respTokens(m);
   max = Math.max(o.minTokens || 300, Math.min(max, ctx - est - 200));
   if (o.images && o.images.length) {
@@ -8451,6 +8520,8 @@ async function apiAsk(input, o = {}, model){
     last.content = [{type:"text", text: last.content}].concat(urls.filter(Boolean).map(u => ({type:"image_url", image_url:{url: u}})));
   }
   const body = {model: m.model.trim(), messages, stream: true};
+  /* reservas em ordem: se o principal falhar, o próprio OpenRouter tenta o próximo neste mesmo pedido */
+  const line = routeOf(m); if (line.length > 1) { body.model = line[0]; body.models = line; }
   const newOpenAI = m.preset === "openai" && /^(o\d|gpt-5)/i.test(m.model);
   if (newOpenAI) body.max_completion_tokens = max; else body.max_tokens = max;
   const temp = parseFloat(String(m.temp).replace(",", "."));
@@ -8460,11 +8531,15 @@ async function apiAsk(input, o = {}, model){
   let res; reqBump(m);
   try { res = await fetch(apiBase(m.base) + "/chat/completions", {method:"POST", headers: apiHeaders(m), body: JSON.stringify(body), signal: o.signal}); }
   catch (e) { if (e && e.name === "AbortError") throw {code:"cancelled", text:""}; throw {code:"api_network", message: String((e && e.message) || e)}; }
-  if (!res.ok) { let t = ""; try { t = await res.text(); } catch {} throw apiHttpError(res.status, t); }
-  let text = "", finish = "";
+  if (!res.ok) { let t = ""; try { t = await res.text(); } catch {} const err = apiHttpError(res.status, t);
+    /* um modelo da lista saiu do ar: confere o catálogo de novo e refaz o pedido uma vez */
+    if (err.code === "api_notfound" && m.mode && !o.synced && await modeSync(m)) return apiAsk(input, Object.assign({}, o, {synced: true}), m);
+    throw err; }
+  let text = "", finish = "", who = "";
   const emit = () => { if (o.onText) { const v = stripThink(text); if (v.trim()) o.onText({text: v, delta: ""}); } };
   const take = j => {
-    if (j && j.error) throw {code:"upstream_error", message: String(j.error.message || JSON.stringify(j.error)).slice(0, 300)};
+    if (j && j.error) throw Number(j.error.code) >= 400 ? apiHttpError(Number(j.error.code), JSON.stringify(j)) : {code:"upstream_error", message: String(j.error.message || JSON.stringify(j.error)).slice(0, 300)};
+    if (j && typeof j.model === "string" && j.model) who = j.model;
     const ch = j && j.choices && j.choices[0]; if (!ch) return;
     const piece = (ch.delta && ch.delta.content) || (ch.message && ch.message.content) || (typeof ch.text === "string" ? ch.text : "");
     if (typeof piece === "string" && piece) { text += piece; emit(); }
@@ -8475,27 +8550,28 @@ async function apiAsk(input, o = {}, model){
     if (/application\/json/i.test(ct) || !res.body) take(JSON.parse(await res.text()));
     else {
       const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
-      const line = l => { l = l.trim(); if (!l.startsWith("data:")) return; const d = l.slice(5).trim(); if (!d || d === "[DONE]") return; let j; try { j = JSON.parse(d); } catch { return; } take(j); };
+      const sse = l => { l = l.trim(); if (!l.startsWith("data:")) return; const d = l.slice(5).trim(); if (!d || d === "[DONE]") return; let j; try { j = JSON.parse(d); } catch { return; } take(j); };
       for (;;) {
         const {done, value} = await reader.read(); if (done) break; if (o.onData) o.onData();
         buf += dec.decode(value, {stream:true}); let i;
-        while ((i = buf.indexOf("\n")) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); }
+        while ((i = buf.indexOf("\n")) >= 0) { sse(buf.slice(0, i)); buf = buf.slice(i + 1); }
       }
-      line(buf);
+      sse(buf);
     }
   } catch (e) {
     const partial = stripThink(text);
-    if (e && e.name === "AbortError") throw {code:"cancelled", text: partial};
-    if (e && e.code) throw Object.assign(e, {text: partial});
-    throw {code:"upstream_error", text: partial, message: String((e && e.message) || e)};
+    const by = byOf(m, who);
+    if (e && e.name === "AbortError") throw {code:"cancelled", text: partial, by};
+    if (e && e.code) throw Object.assign(e, {text: partial, by});
+    throw {code:"upstream_error", text: partial, by, message: String((e && e.message) || e)};
   }
   text = stripThink(text).trim();
   if (!text) throw {code:"empty_completion"};
-  return {text, truncated: finish === "length"};
+  return {text, truncated: finish === "length", by: byOf(m, who)};
 }
-async function apiListModels(m){
+async function apiListModels(m, signal){
   let res;
-  try { res = await fetch(apiBase(m.base) + "/models", {headers: m.key ? {Authorization: "Bearer " + m.key.trim()} : {}}); }
+  try { res = await fetch(apiBase(m.base) + "/models", {signal, headers: m.key ? {Authorization: "Bearer " + m.key.trim()} : {}}); }
   catch (e) { throw {code:"api_network", message: String((e && e.message) || e)}; }
   if (!res.ok) { let t = ""; try { t = await res.text(); } catch {} throw apiHttpError(res.status, t); }
   const j = await res.json(); const arr = Array.isArray(j) ? j : (j.data || j.models || []);
@@ -8533,7 +8609,74 @@ function readModelForm(){
   const mx = parseInt(v("m-max"), 10); f.maxTokens = mx > 0 ? mx : "";
   const t = parseFloat(v("m-temp").replace(",", ".")); f.temp = Number.isFinite(t) ? Math.max(0, Math.min(2, t)) : "";
   const tp = parseFloat(v("m-top").replace(",", ".")); f.topP = Number.isFinite(tp) && tp > 0 && tp <= 1 ? tp : "";
+  /* trocou provedor, endereço ou modelo à mão: vira um modelo só, sem as reservas do modo */
+  if (f.mode && (f.preset !== M.form.preset || f.base !== apiBase(M.form.base) || f.model !== M.form.model)) { if (f.name === quickName(f.preset, f.mode)) { f.name = ""; const i = $("#m-name"); if (i) i.value = ""; } delete f.mode; delete f.alts; delete f.ctxs; }
   return keySwap(f);
+}
+const quickName = (prov, mode) => QUICK[prov] ? QUICK[prov].n + (prov === "openrouter" && OR_MODES[mode] ? " · " + OR_MODES[mode].n : "") : "";
+const advKeep = () => { if (M.form && $("#m-base")) M.form = readModelForm(); };
+/* chave deste provedor que já está salva neste aparelho: só serve para o mesmo endereço */
+function quickSaved(prov){ const at = keyOrigin(PRESETS.find(x => x.id === prov).base), m = [activeModel()].concat(MD.list).find(x => x && x.key && keyOrigin(x.base) === at); return m ? m.key : ""; }
+function quickRadios(name, items, cur){
+  const w = el("div", "opts"); w.setAttribute("role", "radiogroup"); w.setAttribute("aria-label", name === "qk-prov" ? "Provedor" : "Modo");
+  items.forEach(([v, t, d, x]) => { const l = el("label", "opt"), i = el("input"), c = el("span", "card"); i.type = "radio"; i.name = name; i.value = v; i.checked = v === cur; i.disabled = Q.busy; c.append(el("b", "", t), el("span", "", d)); if (x) c.append(el("span", "", x)); l.append(i, c); w.append(l); });
+  return w;
+}
+function renderConnect(box){
+  const s = el("div", "sect qk"), p = QUICK[Q.prov], or = Q.prov === "openrouter", saved = quickSaved(Q.prov);
+  s.append(el("h4", "", "Conectar um modelo"), el("p", "hint", "O modelo é a IA que narra a história. Para usar, você cria uma chave no site do provedor e cola aqui."));
+  s.append(el("h5", "", "1. Escolha o provedor"), quickRadios("qk-prov", Object.entries(QUICK).map(([k, x]) => [k, x.n, x.d]), Q.prov));
+  s.append(el("h5", "", "2. Cole a chave"));
+  const kw = fieldEl("Chave do " + p.n, "qk-key", "input", Q.keys[Q.prov] || "", {max: 500, ph: saved ? "usar a chave salva ••••" + saved.slice(-4) : "cole sua chave aqui"}), ki = kw.querySelector("input");
+  ki.type = Q.show ? "text" : "password"; ki.autocomplete = "off"; ki.spellcheck = false; ki.setAttribute("autocapitalize", "off"); ki.disabled = Q.busy;
+  const ka = el("div", "actions"), kt = el("button", "btn ghost sm", Q.show ? "Esconder chave" : "Mostrar chave"), kl = el("a", "btn ghost sm", "Criar chave"); kt.type = "button"; kt.dataset.act = "qk-show"; kl.href = "https://" + p.key; kl.target = "_blank"; kl.rel = "noopener"; kl.style.cssText = "display:inline-flex;align-items:center;text-decoration:none"; ka.append(kl, kt);
+  kw.append(el("p", "help", "Você cria a sua em " + p.key + ". Ela fica só neste navegador, nunca entra em backup e só vai para o " + p.n + "."), ka); s.append(kw);
+  if (or) {
+    s.append(el("h5", "", "3. Escolha o modo"), quickRadios("qk-mode", Object.entries(OR_MODES).map(([k, x]) => [k, x.n, x.d, x.list.map(y => y[1]).join(", depois ")]), Q.mode));
+    s.append(el("p", "hint", OR_MODES[Q.mode].pay ? "Este modo é pago: cada resposta gasta crédito da sua conta no OpenRouter, e o teste ao conectar também." : "Só usa modelos grátis, inclusive nas reservas. Nunca passa para um modelo pago."));
+    s.append(el("p", "hint", "O primeiro da lista narra. Os outros só entram se ele falhar, e a resposta mostra quem escreveu."));
+  } else s.append(el("p", "hint", "Modelo sugerido: " + p.list[0][1] + ". A cota e o preço dependem da sua conta no " + p.n + "."));
+  const go = el("button", "btn qk-go", Q.busy ? "Conectando…" : "Conectar e jogar"); go.type = "button"; go.dataset.act = "qk-go"; go.disabled = Q.busy;
+  const st = el("p", "hint"); st.id = "qk-status"; st.setAttribute("role", "status"); st.style.color = "var(--fg)"; st.textContent = Q.status; st.hidden = !Q.status; s.append(st, go);
+  box.append(s);
+  if (!M.form) keyForm(blankModel(), false);
+  const d = el("details", "adv"); d.id = "m-adv"; d.open = M.adv; d.append(el("summary", "", "Avançado")); d.addEventListener("toggle", () => { M.adv = d.open; });
+  const b = el("div"); b.style.cssText = "display:grid;gap:18px"; b.append(el("p", "hint", "Outros provedores, modelo escolhido à mão, endereço, contexto e temperatura.")); renderModelForm(b); d.append(b); box.append(d);
+  if (MD.list.length) { const ac = el("div", "actions"), v = el("button", "btn ghost", "Voltar para seus modelos"); v.type = "button"; v.dataset.act = "m-cancel"; v.disabled = Q.busy; ac.append(v); box.append(ac); }
+}
+const quickSay = t => { Q.status = t; const s = $("#qk-status"); if (s) { s.textContent = t; s.hidden = !t; } };
+function quickErr(e){
+  const p = QUICK[Q.prov], keep = " O que você colou continua aqui.", c = e && e.code; errText(e);
+  if (c === "api_auth") return "O " + p.n + " não aceitou esta chave. Confira em " + p.key + " se ela está ativa e se você copiou inteira." + keep;
+  if (c === "api_credit") return "Sua conta no " + p.n + " está sem crédito para este modo. Ponha crédito no site deles" + (Q.prov === "openrouter" ? " ou escolha Grátis." : ".") + keep;
+  if (c === "api_freelimit") return Q.prov === "openrouter" ? "A chave funciona, mas a cota grátis de hoje acabou nesta conta. Trocar de modelo grátis não resolve: espere até amanhã, escolha outro modo ou outro provedor." + keep : "A chave funciona, mas a cota de hoje acabou nesta conta. Espere até amanhã ou escolha outro provedor." + keep;
+  if (c === "rate_limited") return "A chave funciona, mas o serviço está cheio agora. Espere um minuto e toque de novo." + keep;
+  if (c === "api_network" || c === "cancelled") return "Não consegui falar com o " + p.n + ". Confira a internet e toque de novo." + keep;
+  if (c === "qk_none") return "Os modelos sugeridos não estão disponíveis agora nesta conta. " + (Q.prov === "openrouter" ? "Escolha outro modo, ou escolha um modelo à mão em Avançado." : "Escolha um modelo à mão em Avançado.") + keep;
+  return (ERR_TEXT[c] || "O " + p.n + " respondeu com erro. Espere um pouco e toque de novo.") + keep;
+}
+async function quickConnect(){
+  if (Q.busy) return; const prov = Q.prov, p = QUICK[prov], or = prov === "openrouter", mode = or ? Q.mode : "", typed = String(Q.keys[prov] || "").trim().replace(/^bearer\s+/i, "").replace(/^["']|["']$/g, ""), key = typed || quickSaved(prov);
+  if (!key) { quickSay("Falta colar a chave. Você cria a sua em " + p.key + "."); const i = $("#qk-key"); if (i) i.focus(); return; }
+  if (/[^\x21-\x7e]/.test(key)) { quickSay("Esta chave tem espaço ou letra que não existe em chave. Copie de novo, inteira, e cole aqui."); return; }
+  const other = !p.pre.test(key) && Object.values(QUICK).find(x => x.pre.test(key)); if (other) { quickSay("Esta chave parece ser do " + other.n + ". Não mandei para o " + p.n + ": escolha o provedor certo ou cole outra chave."); return; }
+  advKeep(); Q.busy = true; Q.status = "Conferindo a chave e os modelos…"; renderModels();
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000), first = !hasAI(); let m = null;
+  try {
+    const base = PRESETS.find(x => x.id === prov).base, pick = modePick(or ? OR_MODES[mode].list : p.list, await apiListModels({base, key}, ctl.signal), mode === "gratis"); if (!pick) throw {code: "qk_none"};
+    m = Object.assign(blankModel(), pick, {preset: prov, base, key, name: quickName(prov, mode)}); if (or) m.mode = mode; else delete m.alts;
+    quickSay("Testando uma resposta… Modelo grátis pode demorar um pouco.");
+    try { await apiAsk("Responda apenas com a palavra: ok", {maxTokens: 400, signal: ctl.signal}, m); } catch (e) { if (!e || e.code !== "empty_completion") throw e; }
+  } catch (e) { m = null; Q.status = quickErr(e); }
+  clearTimeout(t); Q.busy = false;
+  if (!m) { advKeep(); renderModels(); const x = $("#qk-status"); if (x) x.scrollIntoView({block: "center"}); return; }
+  /* conectar de novo o mesmo modo atualiza o que já existe, em vez de encher a lista */
+  const i = MD.list.findIndex(x => x.name === m.name && x.preset === m.preset && (x.mode || "") === mode); if (i >= 0) { m.id = MD.list[i].id; MD.list[i] = m; } else MD.list.push(m);
+  MD.active = m.id; saveModels(); Q.keys = {}; Q.status = ""; Q.show = false; M.form = null; M.add = M.adv = false;
+  const here = sheetName === "models"; if (here) { renderModels(); closeSheet(); } refreshAI();
+  const k = routeOf(m).length - 1; toast("Conectado: " + niceModel(m.model) + (k > 0 ? ", com " + k + (k === 1 ? " reserva." : " reservas.") : "."));
+  if (!here) return;
+  if (S.view === "library" && first) { const b = document.querySelector("#lib .mhero .btn"); if (b) b.click(); } else if (S.view === "chat" && !gameOn(S.story)) $("#in").focus({preventScroll: true});
 }
 function renderModels(){
   const box = $("#models-box"); box.textContent = "";
@@ -8548,10 +8691,11 @@ function renderModels(){
     box.append(b);
     return;
   }
-  if (M.form) { renderModelForm(box); return; }
+  if (M.form && M.isEdit) { renderModelForm(box); return; }
+  if (M.add || !MD.list.length) { renderConnect(box); const sn = el("p", "hint", standNote()); sn.style.marginTop = "18px"; box.append(sn); return; }
   const cur = activeModel();
   const a = el("div"); a.append(el("h4", "", "Em uso"));
-  a.append(el("p", "empty", cur ? (cur.name || cur.model) + " · " + hostOf(cur.base) + " · contexto " + kfmt(cur.ctx) : "Nenhum modelo ainda. Adicione um abaixo para começar a jogar."));
+  a.append(el("p", "empty", cur ? (cur.name || cur.model) + " · " + hostOf(cur.base) + " · contexto " + kfmt(ctxOf(cur)) : "Nenhum modelo ainda. Adicione um abaixo para começar a jogar."));
   box.append(a);
   const l = el("div"); l.append(el("h4", "", "Seus modelos"));
   const ul = el("ul", "slist");
@@ -8559,6 +8703,7 @@ function renderModels(){
   MD.list.forEach(m => {
     const li = el("li", m.id === MD.active ? "cur" : "");
     const h = el("div", "h"); h.append(el("b", "", m.name || m.model)); li.append(h);
+    if (routeOf(m).length > 1) li.append(el("small", "", "Reservas, nesta ordem: " + routeOf(m).slice(1).map(niceModel).join(", ")));
     li.append(el("small", "", m.model + " · " + hostOf(m.base) + " · contexto " + kfmt(m.ctx) + " · " + (m.key ? "chave ••••" + m.key.slice(-4) : "sem chave")));
     const ac = el("div", "acts2");
     if (m.id !== MD.active) { const u = el("button", "btn sm", "Usar"); u.type = "button"; u.dataset.act = "m-use"; u.dataset.id = m.id; ac.append(u); }
@@ -8567,7 +8712,7 @@ function renderModels(){
     li.append(ac); ul.append(li);
   });
   l.append(ul);
-  const ac = el("div", "actions"); ac.style.marginTop = "10px"; const n = el("button", "btn", "Adicionar modelo"); n.type = "button"; n.dataset.act = "m-new"; ac.append(n); l.append(ac);
+  const ac = el("div", "actions"); ac.style.marginTop = "10px"; const n = el("button", "btn", "Adicionar modelo ou modo"); n.type = "button"; n.dataset.act = "m-new"; ac.append(n); l.append(ac);
   box.append(l);
   const i = el("div"); i.append(el("h4", "", "Bom saber"));
   i.append(el("p", "hint", "Funciona com qualquer provedor no formato da OpenAI. Opções que costumam ter uso gratuito (os limites mudam, confira no site): OpenRouter com modelos :free, Google AI Studio (Gemini) e Groq. Ollama e LM Studio são grátis e rodam no seu computador."));
@@ -8578,7 +8723,8 @@ function renderModels(){
 function renderModelForm(box){
   const f = M.form; const p = PRESETS.find(x => x.id === f.preset) || PRESETS[PRESETS.length - 1];
   const s = el("div", "sect");
-  s.append(el("h4", "", M.isEdit ? "Editar modelo" : "Novo modelo"));
+  s.append(el("h4", "", M.isEdit ? "Editar modelo (avançado)" : "Novo modelo à mão"));
+  if (f.mode && OR_MODES[f.mode]) s.append(el("p", "hint", "Modo " + OR_MODES[f.mode].n + ", com reservas: " + (routeOf(f).slice(1).map(niceModel).join(", ") || "nenhuma") + ". Se você trocar o provedor, o endereço ou o modelo, ele vira um modelo só, sem reservas."));
   s.append(fieldEl("Provedor", "m-preset", "select", f.preset, {options: PRESETS.map(x => [x.id, x.label]), help: p.help}));
   const tech = (w, ph) => { const i = w.querySelector("input"); i.autocomplete = "off"; i.spellcheck = false; i.setAttribute("autocapitalize", "off"); if (ph) i.placeholder = ph; return w; };
   s.append(tech(fieldEl("URL base", "m-base", "input", f.base, {max:300, help:"Endereço da API. O app acrescenta /chat/completions no final."}), "https://…/v1"));
@@ -8641,12 +8787,13 @@ function pickModel(id){
 function bindModels(){
   const box = $("#models-box");
   box.addEventListener("focusin", e => { if (e.target.id === "m-model") modelPick(true); });
-  box.addEventListener("input", e => { if (e.target.id === "m-model") modelPick(true); });
+  box.addEventListener("input", e => { if (e.target.id === "m-model") modelPick(true); if (e.target.id === "qk-key") Q.keys[Q.prov] = e.target.value; });
   box.addEventListener("focusout", e => { if (e.target.id === "m-model") setTimeout(() => { const a = document.activeElement; if (!(a && a.closest && a.closest("#m-pick"))) modelPick(false); }, 200); });
   box.addEventListener("pointerdown", e => { if (e.target.closest("#m-pick [data-pick]")) e.preventDefault(); });
-  box.addEventListener("keydown", e => { if (e.target.id === "m-model" && e.key === "Escape") modelPick(false); });
+  box.addEventListener("keydown", e => { if (e.target.id === "m-model" && e.key === "Escape") modelPick(false); if (e.target.id === "qk-key" && e.key === "Enter") { e.preventDefault(); quickConnect(); } });
   box.addEventListener("change", e => {
     const t = e.target;
+    if (t.name === "qk-prov" || t.name === "qk-mode") { advKeep(); Q[t.name === "qk-prov" ? "prov" : "mode"] = t.value; Q.status = ""; renderModels(); const f = box.querySelector('input[name="' + t.name + '"]:checked'); if (f) f.focus({preventScroll: true}); return; }
     if (t.id === "m-preset") {
       const f = readModelForm(); const p = PRESETS.find(x => x.id === t.value) || PRESETS[0];
       if (!f.base || PRESETS.some(x => x.base && x.base === f.base)) f.base = p.base;
@@ -8669,9 +8816,11 @@ function bindModels(){
     const act = b.dataset.act, id = b.dataset.id;
     const say = msg => { M.status = msg; const s = $("#m-status"); if (s) { s.textContent = msg; s.hidden = !msg; } };
     if (act === "m-app") { const h = standaloneHTML(); if (!h) { toast("Não consegui montar a cópia."); return; } saveFile("Mesa_de_RP_API.html", h); }
-    else if (act === "m-new") { keyForm(blankModel(), false); renderModels(); }
+    else if (act === "qk-go") quickConnect();
+    else if (act === "qk-show") { advKeep(); Q.show = !Q.show; renderModels(); }
+    else if (act === "m-new") { keyForm(blankModel(), false); M.add = true; M.adv = false; Q.status = ""; renderModels(); $("#sh-models").scrollTop = 0; }
     else if (act === "m-edit") { const m = MD.list.find(x => x.id === id); if (!m) return; keyForm(Object.assign({}, m), true); renderModels(); }
-    else if (act === "m-cancel") { M.form = null; M.status = ""; renderModels(); }
+    else if (act === "m-cancel") { M.form = null; M.status = ""; M.add = M.adv = false; renderModels(); }
     else if (act === "m-key-toggle") { M.form = readModelForm(); M.showKey = !M.showKey; renderModels(); }
     else if (act === "m-use") { MD.active = id; saveModels(); refreshAI(); renderModels(); toast("Modelo trocado."); }
     else if (act === "m-del") {
@@ -8684,7 +8833,7 @@ function bindModels(){
       if (!f.name) f.name = f.model;
       const i = MD.list.findIndex(x => x.id === f.id); if (i >= 0) MD.list[i] = f; else MD.list.push(f);
       if (!MD.active || !activeModel()) MD.active = f.id;
-      saveModels(); M.form = null; M.status = ""; refreshAI(); renderModels();
+      saveModels(); M.form = null; M.status = ""; M.add = M.adv = false; refreshAI(); renderModels();
       toast(MD.active === f.id ? "Modelo salvo e em uso." : "Modelo salvo. Toque em Usar para trocar.");
     }
     else if (act === "m-fetch") {
@@ -9143,7 +9292,8 @@ function gameRender(o = {}){
 }
 function gameBox(st, box, type){
   const p = GM.pages[GM.page] || "", last = GM.page >= GM.pages.length - 1, live = GM.live; box.classList.remove("me"); box.classList.toggle("solta", !live);
-  box.append(el("div", "g-name", S.char ? gameWho(st, p).name : st.charName || "Narrador"));
+  const hd = el("div", "g-hd"), by = live ? "" : byText(gameNow(st).m, true); hd.append(el("div", "g-name", S.char ? gameWho(st, p).name : st.charName || "Narrador"));
+  if (by) { const b = el("div", "g-by", by); b.title = byText(gameNow(st).m); hd.append(b); } box.append(hd);
   const t = el("div", "g-text"); t.innerHTML = fmt(p, live); markVocab(t, st); GM.shown = p; t.tabIndex = -1;
   if (!live) { const sr = $("#g-sr"), x = t.textContent; if (sr && sr.textContent !== x) sr.textContent = x; }
   t.addEventListener("click", e => { const vw = e.target.closest(".vw"); if (vw) { vocabTap(vw.textContent); return; } if (String(getSelection ? getSelection() : "").trim()) return; gameNext(); }); box.append(t);
@@ -9426,7 +9576,7 @@ async function boot(){
 boot();
 // Gancho só para os testes automáticos: aparece apenas se a página definir window.__MESA_TEST antes de carregar.
 if (window.__MESA_TEST && !window.__MESA_REAL_UI) document.documentElement.classList.add("t-all");
-if (window.__MESA_TEST) window.__mesa = {fotoCena, storyWhere, whereOf, backupJSON, trashRestore, fotoCenaSet, fotoOf, fotoOut, fileToPortrait, lookOf, setLook, cardJSON, importText, saveDraft, mergeLooks, toast, IN_CLAUDE, cenaFoto, cenaFotoSet, metaCena, faceDialog, showSetup, get S(){ return S; }, get GM(){ return GM; }, fixReply, afterEdit, goalEdit, gameToggle, gameParse, gamePages, gameSpec, gameApply, gamePlace, gameMin, gameWx, sceneSvg, SCN, ACH, achWin, achCheck, todOf, gamePush, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }, buildPdf, applyExtra, charFromBase, renderSelBar, compareVersions, drawMap, openSheet, loadStory, deleteStory, syncNow, syncConnect, compact, memRefresh, memTab, ASKW, ask, keeper, unread, recentLog, importBackupObj, arcDrop, closeSheet, adultOf, adultBlock, minorsOf, agesOf, ageIn, ageDialog, goodSummary, saveCopy, mergeIndex};
+if (window.__MESA_TEST) window.__mesa = {fotoCena, storyWhere, whereOf, backupJSON, trashRestore, fotoCenaSet, fotoOf, fotoOut, fileToPortrait, lookOf, setLook, cardJSON, importText, saveDraft, mergeLooks, toast, IN_CLAUDE, cenaFoto, cenaFotoSet, metaCena, faceDialog, showSetup, get S(){ return S; }, get GM(){ return GM; }, fixReply, afterEdit, goalEdit, gameToggle, gameParse, gamePages, gameSpec, gameApply, gamePlace, gameMin, gameWx, sceneSvg, SCN, ACH, achWin, achCheck, todOf, gamePush, get prefs(){ return prefs; }, buildTurns, newSim, cleanExtras, persist, saveChar, renderLibrary, normChar, blankChar, loreAll, buildEpub, bkInfo, bkMark, applyTheme, openStory, rollDice, trashPurge, makeRecap, renderLog, applyKeeperJSON, offscreen, weatherFor, renderMemExtra, guessLang, rewindTo, ckMark, rewindUndo, stripPlan, dirExpand, goalsBlock, repeatedPhrases, allJSON, importAllObj, secretsBlock, applySecrets, leakCheck, langBlock, trLang, ecoOn, reqBump, afterReply, apiHttpError, pollinationsURL, openEditor, get D(){ return D; }, buildPdf, applyExtra, charFromBase, renderSelBar, compareVersions, drawMap, openSheet, loadStory, deleteStory, syncNow, syncConnect, compact, memRefresh, memTab, ASKW, ask, apiAsk, maxBytes, routeOf, byOf, OR_MODES, keeper, unread, recentLog, importBackupObj, arcDrop, closeSheet, adultOf, adultBlock, minorsOf, agesOf, ageIn, ageDialog, goodSummary, saveCopy, mergeIndex};
 })();
 </script>
 
