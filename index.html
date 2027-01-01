@@ -8643,7 +8643,7 @@ function renderConnect(box){
   const st = el("p", "hint"); st.id = "qk-status"; st.setAttribute("role", "status"); st.style.color = "var(--fg)"; st.textContent = Q.status; st.hidden = !Q.status; s.append(st, go);
   box.append(s);
   if (!M.form) keyForm(blankModel(), false);
-  const d = el("details", "adv"); d.id = "m-adv"; d.open = M.adv; d.append(el("summary", "", "Avançado")); d.addEventListener("toggle", () => { M.adv = d.open; });
+  const d = el("details", "adv"); d.id = "m-adv"; d.open = M.adv; const sm = el("summary", "", "Avançado"); d.append(sm); /* no clique, e não no "toggle": ele chega atrasado, e um redesenho no meio fechava a seção */ sm.addEventListener("click", () => { M.adv = !d.open; });
   const b = el("div"); b.style.cssText = "display:grid;gap:18px"; b.append(el("p", "hint", "Outros provedores, modelo escolhido à mão, endereço, contexto e temperatura.")); renderModelForm(b); d.append(b); box.append(d);
   if (MD.list.length) { const ac = el("div", "actions"), v = el("button", "btn ghost", "Voltar para seus modelos"); v.type = "button"; v.dataset.act = "m-cancel"; v.disabled = Q.busy; ac.append(v); box.append(ac); }
 }
