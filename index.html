@@ -8401,10 +8401,11 @@ function modelLabel(){ if (S.sample) return "Claude"; const m = !IN_CLAUDE && ac
 const kfmt = n => n >= 1000 ? (Math.round(n / 100) / 10) + "K" : String(n);
 const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
 function respTokens(m){ return (Number(m.maxTokens) > 0 ? Number(m.maxTokens) : ({curta:500, media:900, longa:1500})[prefs.length] || 900) + (prefs.plan ? 220 : 0) + (gameOn(S.story) ? 380 : 0); }
+const THINK_ROOM = 1500;
 function maxBytes(){
   const m = !S.sample && activeModel(); if (!m) return MAX_BYTES;
   const ctx = ctxOf(m);
-  return Math.max(6000, Math.floor((ctx - respTokens(m) - 300) * 3));
+  return Math.max(6000, Math.floor((ctx - respTokens(m) - (m.mode ? THINK_ROOM : 0) - 300) * 3));
 }
 const HOSTED_URL = "https://lshamann.github.io/mesa-de-rp/";
 let installEvt = null;
@@ -8467,17 +8468,17 @@ function apiHttpError(status, body){
   return {code, message: msg || ("HTTP " + status), status};
 }
 /* ---------- modos do OpenRouter: um modelo principal e reservas em ordem ----------
-   Lista curta, escrita à mão. Só entra modelo jogado no app (ficha, segredos, bloco do Modo jogo, português). O OpenRouter aceita até 3 por pedido. */
+   Lista curta, escrita à mão. Só entra modelo jogado no app (ficha, segredos, bloco do Modo jogo, português). Grátis testado em 01/01/2027; os pagos ainda esperam teste com crédito. O OpenRouter aceita até 3 por pedido. */
 const OR_MODES = {
-  gratis: {n: "Grátis", d: "Só modelos gratuitos. Tem limite de pedidos por dia.", list: [["z-ai/glm-5.3:free","GLM 5.3 grátis"],["google/gemma-4-31b-it:free","Gemma 4 31B grátis"],["nvidia/nemotron-3.5-super-vl:free","Nemotron 3.5 Super grátis"]]},
+  gratis: {n: "Grátis", d: "Só modelos gratuitos. Tem limite de pedidos por dia.", list: [["z-ai/glm-5.3:free","GLM 5.3 grátis"],["particle-ai/particle-1:free","Particle 1 grátis"],["nvidia/nemotron-3-ultra-550b-a55b:free","Nemotron 3 Ultra grátis"]]},
   barato: {n: "Bom e barato", d: "Escreve melhor e custa pouco por resposta.", pay: true, list: [["deepseek/deepseek-v4.1-flash-1017","DeepSeek V4.1 Flash"],["z-ai/glm-5.3-flash","GLM 5.3 Flash"]]},
   qualidade: {n: "Qualidade", d: "Os melhores para roleplay. É o que mais gasta.", pay: true, list: [["anthropic/claude-sonnet-5.6","Claude Sonnet 5.6"],["z-ai/glm-5.4","GLM 5.4"]]}
 };
 /* provedores do caminho simples. pre: começo da chave, para não mandar a chave de um para o outro */
 const QUICK = {
   openrouter: {n: "OpenRouter", d: "Recomendado. Uma chave só, vários modelos, opção grátis e reserva automática.", key: "openrouter.ai/keys", pre: /^sk-or-/},
-  gemini: {n: "Google Gemini", d: "Um modelo só, sem reserva automática. Costuma ter cota grátis por dia.", key: "aistudio.google.com/apikey", pre: /^AIza/, list: [["gemini-flash-latest","Gemini Flash"]]},
-  groq: {n: "Groq", d: "Muito rápido. Um modelo só, sem reserva automática. Costuma ter cota grátis.", key: "console.groq.com/keys", pre: /^gsk_/, list: [["openai/gpt-oss-120b","GPT-OSS 120B"]]}
+  gemini: {n: "Google Gemini", d: "Um modelo só, sem reserva automática. Costuma ter cota grátis por dia.", key: "aistudio.google.com/apikey", pre: /^AIza/, list: [["gemini-flash-latest","Gemini Flash"],["gemini-3.8-flash","Gemini 3.8 Flash"],["gemini-3.5-flash","Gemini 3.5 Flash"]]},
+  groq: {n: "Groq", d: "Muito rápido. Um modelo só, sem reserva automática. Costuma ter cota grátis.", key: "console.groq.com/keys", pre: /^gsk_/, list: [["openai/gpt-oss-120b","GPT-OSS 120B"],["openai/gpt-oss-20b","GPT-OSS 20B"]]}
 };
 const isFree = id => /:free\s*$/i.test(id || "");
 const niceModel = id => { const x = Object.values(OR_MODES).concat(Object.values(QUICK)).flatMap(o => o.list || []).find(y => y[0] === id); return x ? x[1] : String(id || "").replace(/^.*\//, "").replace(/:free$/i, " grátis"); };
@@ -8513,7 +8514,7 @@ async function apiAsk(input, o = {}, model){
   const est = Math.ceil(messages.reduce((a, x) => a + bytes(x.content), 0) / 3);
   const ctx = ctxOf(m);
   let max = o.maxTokens || respTokens(m);
-  max = Math.max(o.minTokens || 300, Math.min(max, ctx - est - 200));
+  max = Math.max(o.minTokens || 300, Math.min(max, ctx - est - 200 - (m.mode ? THINK_ROOM : 0)));
   if (o.images && o.images.length) {
     const urls = await Promise.all([...o.images].map(b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(b); })));
     const last = messages[messages.length - 1];
@@ -8522,6 +8523,8 @@ async function apiAsk(input, o = {}, model){
   const body = {model: m.model.trim(), messages, stream: true};
   /* reservas em ordem: se o principal falhar, o próprio OpenRouter tenta o próximo neste mesmo pedido */
   const line = routeOf(m); if (line.length > 1) { body.model = line[0]; body.models = line; }
+  /* os modelos destas listas pensam antes de escrever, e o pensamento sai do mesmo limite: pede pouco e deixa folga, senão a resposta vem vazia */
+  if (m.mode) { body.reasoning = {effort: "low"}; max += THINK_ROOM; }
   const newOpenAI = m.preset === "openai" && /^(o\d|gpt-5)/i.test(m.model);
   if (newOpenAI) body.max_completion_tokens = max; else body.max_tokens = max;
   const temp = parseFloat(String(m.temp).replace(",", "."));
@@ -8664,7 +8667,7 @@ async function quickConnect(){
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000), first = !hasAI(); let m = null;
   try {
     const base = PRESETS.find(x => x.id === prov).base, pick = modePick(or ? OR_MODES[mode].list : p.list, await apiListModels({base, key}, ctl.signal), mode === "gratis"); if (!pick) throw {code: "qk_none"};
-    m = Object.assign(blankModel(), pick, {preset: prov, base, key, name: quickName(prov, mode)}); if (or) m.mode = mode; else delete m.alts;
+    m = Object.assign(blankModel(), pick, {preset: prov, base, key, name: quickName(prov, mode)}); if (or) m.mode = mode; else { delete m.alts; m.maxTokens = 2500; } /* estes também pensam antes de escrever */
     quickSay("Testando uma resposta… Modelo grátis pode demorar um pouco.");
     try { await apiAsk("Responda apenas com a palavra: ok", {maxTokens: 400, signal: ctl.signal}, m); } catch (e) { if (!e || e.code !== "empty_completion") throw e; }
   } catch (e) { m = null; Q.status = quickErr(e); }
