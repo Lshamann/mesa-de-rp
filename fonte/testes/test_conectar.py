@@ -72,7 +72,10 @@ with sync_playwright() as p:
     ok(pg.is_hidden('#banner'), 'aviso não cobre a cena')
     pg.click('#b-setai'); pg.wait_for_timeout(400); foto(pg, '4_conectar'); cabe(pg, 'conectar, 412 px')
     ok(pg.is_visible('#qk-key') and pg.evaluate("!document.querySelector('#m-adv').open") and pg.is_hidden('#m-base') and pg.is_hidden('#m-temp'), 'botão leva ao caminho simples, com Avançado fechado')
+    ok(pg.query_selector('input[name=qk-mode]') is None and 'Modo Grátis' in pg.inner_text('.qk') and not any(x in pg.inner_text('.qk') for x in ('Bom e barato', 'Qualidade')), 'modos pagos escondidos enquanto não forem testados')
+    LIGA = "M.OR_MODES.barato.off = M.OR_MODES.qualidade.off = false;"; ev(pg, LIGA); pg.check('input[name=qk-prov][value=groq]'); pg.check('input[name=qk-prov][value=openrouter]')
     ok('gasta crédito' not in pg.inner_text('.qk'), 'Grátis não fala em gasto'); pg.check('input[name=qk-mode][value=barato]'); ok('gasta crédito' in pg.inner_text('.qk'), 'modo pago avisa antes de conectar'); pg.check('input[name=qk-mode][value=gratis]')
+    ev(pg, "M.OR_MODES.barato.off = M.OR_MODES.qualidade.off = true;"); pg.check('input[name=qk-prov][value=groq]'); pg.check('input[name=qk-prov][value=openrouter]')
     st = lambda: pg.inner_text('#qk-status')
     # ---- erros claros, sem apagar a chave
     pg.click('[data-act=qk-go]'); ok('Falta colar a chave' in st(), 'sem chave: diz o que falta')
@@ -81,7 +84,7 @@ with sync_playwright() as p:
     for md, tx in (('chave', 'não aceitou esta chave'), ('cota', 'cota grátis de hoje acabou'), ('credito', 'sem crédito'), ('rede', 'Confira a internet')):
         H['mode'] = md; pg.click('[data-act=qk-go]'); pg.wait_for_timeout(500)
         ok(tx in st() and KEY not in st() and pg.input_value('#qk-key') == KEY and not saved(pg), 'erro ' + md + ': mensagem clara, sem a chave no texto, e nada apagado')
-        if md == 'cota': foto(pg, '5_cota')
+        if md == 'cota': foto(pg, '5_cota'); ok('outro modo' not in st(), 'não sugere um modo que não existe')
     ok(KEY not in ev(pg, "return M.S && document.body.innerText;"), 'a chave não aparece na tela')
     # ---- conectar com um modelo da lista fora do catálogo
     H['mode'] = ''; H['gone'] = {G[2]}; pg.click('[data-act=qk-go]'); pg.wait_for_timeout(1500); m = saved(pg)['list'][0]
@@ -104,7 +107,7 @@ with sync_playwright() as p:
     H['mode'] = 'cota'; manda(pg, 'Espero.'); t = pg.inner_text('#g-box'); foto(pg, '9_cota_na_cena')
     ok('Acabou a cota grátis de hoje' in t and 'não resolve' in t, 'cota do dia acabou no meio do jogo: mensagem clara'); H['mode'] = ''
     # ---- trocar de modo com a chave salva; backup sem chave
-    pg.click('#g-box [data-act=go-models]'); pg.wait_for_timeout(300); foto(pg, '10_lista'); cabe(pg, 'seus modelos'); pg.click('[data-act=m-new]'); pg.check('input[name=qk-mode][value=barato]'); pg.click('[data-act=qk-go]'); pg.wait_for_timeout(1200); s = saved(pg)
+    pg.click('#g-box [data-act=go-models]'); pg.wait_for_timeout(300); foto(pg, '10_lista'); cabe(pg, 'seus modelos'); ev(pg, LIGA); pg.click('[data-act=m-new]'); pg.check('input[name=qk-mode][value=barato]'); pg.click('[data-act=qk-go]'); pg.wait_for_timeout(1200); s = saved(pg)
     ok(len(s['list']) == 2 and s['active'] == s['list'][1]['id'] and s['list'][1]['mode'] == 'barato' and s['list'][1]['key'] == KEY, 'troca de modo aproveita a chave já salva')
     ok(ev(pg, 'return !M.S.error;'), 'trocar de modelo tira o erro velho da tela')
     ok(KEY not in ev(pg, "return await M.allJSON();") and KEY not in ev(pg, "return localStorage.getItem('rp.nomodel') + (localStorage.getItem('rp.log') || '');"), 'a chave não entra no backup')

@@ -4669,8 +4669,8 @@ function customStart(ch, setup, premise, sim, lg, game){
 /* ---------- novidades desta versão ---------- */
 const NEWS_V = "2026-12-31d";
 const NEWS = [
-  ["Conectar é colar a chave", "em Modelo, escolha o provedor, cole a chave, escolha Grátis, Bom e barato ou Qualidade e toque em Conectar e jogar. O formulário antigo está em Avançado, e o que você já tinha continua valendo."],
-  ["Modelos de reserva", "no OpenRouter, se o modelo principal falhar, outro responde no mesmo envio. Cada resposta mostra quem escreveu. No Grátis, só entram modelos grátis."],
+  ["Conectar é colar a chave", "em Modelo, escolha o provedor, cole a chave e toque em Conectar e jogar. No OpenRouter, os modelos são grátis. O formulário antigo está em Avançado, e o que você já tinha continua valendo."],
+  ["Modelos de reserva", "no OpenRouter, se o modelo principal falhar, outro responde no mesmo envio. Cada resposta mostra quem escreveu. Modelo pago nunca entra sozinho."],
   ["O app inteiro com cara de jogo", "menu, palco, Pausa, Memória, Ajustes e todas as outras telas no mesmo visual escuro. O Modo jogo já vem ligado em história nova."],
   ["Toque no rosto", "no palco, o rosto abre e fecha o vínculo: Confiança, Afeto e Tensão."],
   ["Foto maior na cena", "envie de novo a foto de cada personagem para ela ficar nítida na tela cheia: ⋯ do personagem, Editar, Trocar imagem. Se o rosto sair torto, use Pausa, Ajustar o rosto."],
@@ -8413,7 +8413,7 @@ if (!IN_CLAUDE) {
   window.addEventListener("appinstalled", () => { installEvt = null; if (S.view === "library") renderLibrary(); });
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch {} }
 }
-const FREE_OUT = "Acabou a cota grátis de hoje na sua conta do OpenRouter. Trocar de modelo grátis não resolve: espere até amanhã, escolha outro modo em Modelo ou use outro provedor.";
+const freeOut = () => "Acabou a cota grátis de hoje na sua conta do OpenRouter. Trocar de modelo grátis não resolve: espere até amanhã" + (modesOn().length > 1 ? ", escolha outro modo em Modelo" : "") + " ou use outro provedor.";
 const NO_MODEL = "Nenhum modelo de IA configurado.";
 function noAIText(){ return IN_CLAUDE ? NO_CLAUDE : NO_MODEL; }
 const standNote = () => "Esta é a cópia com API: histórias, personagens, modelos e chaves ficam só neste navegador, neste aparelho. Baixe backups de vez em quando (a chave de API nunca entra nos backups)." +
@@ -8429,7 +8429,7 @@ function refreshAI(){
 /* o detalhe técnico (em inglês, vindo do serviço) fica no Diagnóstico, sem pedaço de chave; na tela, só o que fazer. A tela Modelo pede o detalhe */
 function errText(e, more){
   const code = e && e.code; let t = ERR_TEXT[code] || ERR_TEXT.upstream_error; const m = activeModel();
-  if (code === "api_freelimit" && !S.sample && m && m.preset === "openrouter") t = FREE_OUT;
+  if (code === "api_freelimit" && !S.sample && m && m.preset === "openrouter") t = freeOut();
   if (code === "api_network" && !S.sample && m && /\/\/(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(m.base || "")) t += " Se o modelo roda no seu PC, ligue o CORS do servidor.";
   if (!S.sample && e && typeof e.message === "string" && e.message && /^(api_|rate_limited|prompt_too_large|upstream_error)/.test(code || "")) {
     const d = trunc(e.message.replace(/\s+/g, " ").replace(/\b(sk|gsk|pk|key|AIza)[-_]?[\w*.-]{8,}/gi, "[chave]"), 180);
@@ -8467,12 +8467,13 @@ function apiHttpError(status, body){
   return {code, message: msg || ("HTTP " + status), status};
 }
 /* ---------- modos do OpenRouter: um modelo principal e reservas em ordem ----------
-   Lista curta, escrita à mão. Só entra modelo jogado no app (ficha, segredos, bloco do Modo jogo, português). Grátis testado em 01/01/2027; os pagos ainda esperam teste com crédito. O OpenRouter aceita até 3 por pedido. */
+   Lista curta, escrita à mão. Só entra modelo jogado no app (ficha, segredos, bloco do Modo jogo, português). Grátis testado em 01/01/2027; os pagos esperam teste com crédito e ficam escondidos (off) até lá. O OpenRouter aceita até 3 por pedido. */
 const OR_MODES = {
   gratis: {n: "Grátis", d: "Só modelos gratuitos. Tem limite de pedidos por dia.", list: [["z-ai/glm-5.3:free","GLM 5.3 grátis"],["particle-ai/particle-1:free","Particle 1 grátis"],["nvidia/nemotron-3-ultra-550b-a55b:free","Nemotron 3 Ultra grátis"]]},
-  barato: {n: "Bom e barato", d: "Escreve melhor e custa pouco por resposta.", pay: true, list: [["deepseek/deepseek-v4.1-flash-1017","DeepSeek V4.1 Flash"],["z-ai/glm-5.3-flash","GLM 5.3 Flash"]]},
-  qualidade: {n: "Qualidade", d: "Os melhores para roleplay. É o que mais gasta.", pay: true, list: [["anthropic/claude-sonnet-5.6","Claude Sonnet 5.6"],["z-ai/glm-5.4","GLM 5.4"]]}
+  barato: {n: "Bom e barato", d: "Escreve melhor e custa pouco por resposta.", pay: true, off: true, list: [["deepseek/deepseek-v4.1-flash-1017","DeepSeek V4.1 Flash"],["z-ai/glm-5.3-flash","GLM 5.3 Flash"]]},
+  qualidade: {n: "Qualidade", d: "Os melhores para roleplay. É o que mais gasta.", pay: true, off: true, list: [["anthropic/claude-sonnet-5.6","Claude Sonnet 5.6"],["z-ai/glm-5.4","GLM 5.4"]]}
 };
+const modesOn = () => Object.entries(OR_MODES).filter(([, x]) => !x.off);
 /* provedores do caminho simples. pre: começo da chave, para não mandar a chave de um para o outro */
 const QUICK = {
   openrouter: {n: "OpenRouter", d: "Recomendado. Uma chave só, vários modelos, opção grátis e reserva automática.", key: "openrouter.ai/keys", pre: /^sk-or-/},
@@ -8634,7 +8635,9 @@ function renderConnect(box){
   const ka = el("div", "actions"), kt = el("button", "btn ghost sm", Q.show ? "Esconder chave" : "Mostrar chave"), kl = el("a", "btn ghost sm", "Criar chave"); kt.type = "button"; kt.dataset.act = "qk-show"; kl.href = "https://" + p.key; kl.target = "_blank"; kl.rel = "noopener"; kl.style.cssText = "display:inline-flex;align-items:center;text-decoration:none"; ka.append(kl, kt);
   kw.append(el("p", "help", "Você cria a sua em " + p.key + ". Ela fica só neste navegador, nunca entra em backup e só vai para o " + p.n + "."), ka); s.append(kw);
   if (or) {
-    s.append(el("h5", "", "3. Escolha o modo"), quickRadios("qk-mode", Object.entries(OR_MODES).map(([k, x]) => [k, x.n, x.d, x.list.map(y => y[1]).join(", depois ")]), Q.mode));
+    const ms = modesOn(); if (!ms.some(([k]) => k === Q.mode)) Q.mode = ms[0][0];
+    if (ms.length < 2) s.append(el("h5", "", "Modo " + ms[0][1].n), el("p", "hint", ms[0][1].d + " Narra: " + ms[0][1].list.map(y => y[1]).join(", depois ") + "."));
+    else s.append(el("h5", "", "3. Escolha o modo"), quickRadios("qk-mode", ms.map(([k, x]) => [k, x.n, x.d, x.list.map(y => y[1]).join(", depois ")]), Q.mode));
     s.append(el("p", "hint", OR_MODES[Q.mode].pay ? "Este modo é pago: cada resposta gasta crédito da sua conta no OpenRouter, e o teste ao conectar também." : "Só usa modelos grátis, inclusive nas reservas. Nunca passa para um modelo pago."));
     s.append(el("p", "hint", "O primeiro da lista narra. Os outros só entram se ele falhar, e a resposta mostra quem escreveu."));
   } else s.append(el("p", "hint", "Modelo sugerido: " + p.list[0][1] + ". A cota e o preço dependem da sua conta no " + p.n + "."));
@@ -8650,11 +8653,11 @@ const quickSay = t => { Q.status = t; const s = $("#qk-status"); if (s) { s.text
 function quickErr(e){
   const p = QUICK[Q.prov], keep = " O que você colou continua aqui.", c = e && e.code; errText(e);
   if (c === "api_auth") return "O " + p.n + " não aceitou esta chave. Confira em " + p.key + " se ela está ativa e se você copiou inteira." + keep;
-  if (c === "api_credit") return "Sua conta no " + p.n + " está sem crédito para este modo. Ponha crédito no site deles" + (Q.prov === "openrouter" ? " ou escolha Grátis." : ".") + keep;
-  if (c === "api_freelimit") return Q.prov === "openrouter" ? "A chave funciona, mas a cota grátis de hoje acabou nesta conta. Trocar de modelo grátis não resolve: espere até amanhã, escolha outro modo ou outro provedor." + keep : "A chave funciona, mas a cota de hoje acabou nesta conta. Espere até amanhã ou escolha outro provedor." + keep;
+  if (c === "api_credit") return "Sua conta no " + p.n + " está sem crédito para este modo. Ponha crédito no site deles" + (Q.prov === "openrouter" && OR_MODES[Q.mode].pay ? " ou escolha Grátis." : ".") + keep;
+  if (c === "api_freelimit") return Q.prov === "openrouter" ? "A chave funciona, mas a cota grátis de hoje acabou nesta conta. Trocar de modelo grátis não resolve: espere até amanhã" + (modesOn().length > 1 ? ", escolha outro modo" : "") + " ou use outro provedor." + keep : "A chave funciona, mas a cota de hoje acabou nesta conta. Espere até amanhã ou escolha outro provedor." + keep;
   if (c === "rate_limited") return "A chave funciona, mas o serviço está cheio agora. Espere um minuto e toque de novo." + keep;
   if (c === "api_network" || c === "cancelled") return "Não consegui falar com o " + p.n + ". Confira a internet e toque de novo." + keep;
-  if (c === "qk_none") return "Os modelos sugeridos não estão disponíveis agora nesta conta. " + (Q.prov === "openrouter" ? "Escolha outro modo, ou escolha um modelo à mão em Avançado." : "Escolha um modelo à mão em Avançado.") + keep;
+  if (c === "qk_none") return "Os modelos sugeridos não estão disponíveis agora nesta conta. " + (Q.prov === "openrouter" && modesOn().length > 1 ? "Escolha outro modo, ou escolha um modelo à mão em Avançado." : "Escolha um modelo à mão em Avançado.") + keep;
   return (ERR_TEXT[c] || "O " + p.n + " respondeu com erro. Espere um pouco e toque de novo.") + keep;
 }
 async function quickConnect(){
@@ -8714,7 +8717,7 @@ function renderModels(){
     li.append(ac); ul.append(li);
   });
   l.append(ul);
-  const ac = el("div", "actions"); ac.style.marginTop = "10px"; const n = el("button", "btn", "Adicionar modelo ou modo"); n.type = "button"; n.dataset.act = "m-new"; ac.append(n); l.append(ac);
+  const ac = el("div", "actions"); ac.style.marginTop = "10px"; const n = el("button", "btn", "Adicionar modelo"); n.type = "button"; n.dataset.act = "m-new"; ac.append(n); l.append(ac);
   box.append(l);
   const i = el("div"); i.append(el("h4", "", "Bom saber"));
   i.append(el("p", "hint", "Funciona com qualquer provedor no formato da OpenAI. Opções que costumam ter uso gratuito (os limites mudam, confira no site): OpenRouter com modelos :free, Google AI Studio (Gemini) e Groq. Ollama e LM Studio são grátis e rodam no seu computador."));
