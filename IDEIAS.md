@@ -99,7 +99,7 @@ Feito em 18/11/2026 (saiu desta lista): ~~cena rápida~~ (o botão Continuar já
 ## Problemas conhecidos
 
 - Os testes que dependem de servidor falso (`test_tl.py`, `test_big.py`) ainda esperam um personagem com id `tau`: use `TEST_CHAR=fonte/testes/fixtures/personagem_teste.json sh fonte/build.sh` antes de rodá-los. Os outros rodam com `sh fonte/testes/rodar_tudo.sh` (e o GitHub roda isso sozinho a cada envio).
-- No app do Claude no celular a janela de escolher arquivo não abre: cards em .png não entram por lá (use o .json colado, ou o navegador, ou o site). Isso foi confirmado só em ambiente simulado; se algum botão ainda falhar, mande o relatório de Ajustes → Diagnóstico.
+- No app do Claude no celular a janela de escolher arquivo voltou a abrir (confirmado pelo Kelvin em 02/01/2027, sem mudança no app; provavelmente atualização do Claude). Se algum botão ainda falhar, mande o relatório de Ajustes → Diagnóstico.
 - Pontos de volta só existem a partir da atualização de 07/11/2026; em histórias anteriores, use Memória → Recalcular do zero.
 - Ramos criados antes de 07/11/2026 não aparecem na árvore de Histórias.
 - Sincronização: se a mesma história mudou em dois aparelhos, fica a versão mais nova inteira (não mescla mensagens).
@@ -111,7 +111,7 @@ Feito em 18/11/2026 (saiu desta lista): ~~cena rápida~~ (o botão Continuar já
 <!-- Escreva aqui o que quer mudar, um por linha. Ex.: - O Tau esquece o nome da irmã depois de muitas mensagens. -->
 ### Pedido do Kelvin (31/12/2026): conectar modelo colando a chave, com modelos de reserva
 
-> **Situação em 01/01/2027: pronto no branch `claude/eager-mayer-41xneg`, menos uma parte.** Falta jogar os modelos de **Bom e barato** e **Qualidade** com uma conta que tenha crédito (a chave usada no teste era de conta sem crédito), e os sugeridos do Gemini e do Groq. Até lá, por decisão do Kelvin, os dois modos pagos ficam escondidos: para mostrar, tirar o `off: true` deles em `OR_MODES`.
+> **Situação em 02/01/2027: publicado na main em 01/01/2027 (commit `e1edc08`), menos uma parte.** Falta jogar os modelos de **Bom e barato** e **Qualidade** com uma conta que tenha crédito (a chave usada no teste era de conta sem crédito), e os sugeridos do Gemini e do Groq. Até lá, por decisão do Kelvin, os dois modos pagos ficam escondidos: para mostrar, tirar o `off: true` deles em `OR_MODES`.
 
 > Registrado a pedido do Kelvin depois de uma revisão do site publicado como usuário novo, sem modelo configurado. Executar na próxima rodada que ele pedir; este registro, sozinho, não é ordem para chamar a equipe (regra do projeto continua valendo).
 
